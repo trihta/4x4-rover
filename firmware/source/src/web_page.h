@@ -151,9 +151,10 @@ Standalone mode: left stick throttle, right stick steering, <b>hold LB to drive<
 </div></section>
 
 <section id="debug" hidden><div class="card">
-<div class="row" id="dbgTabs"><button class="b p" data-ch="con">Console</button><button class="b" data-ch="pi">Pi link</button><button class="b" data-ch="gnss">GNSS</button><button class="b" data-ch="i2c">I2C</button><button class="b" data-ch="rc">RC receiver</button></div>
+<div class="row" id="dbgTabs"><button class="b" data-ch="sys">System</button><button class="b p" data-ch="con">Console</button><button class="b" data-ch="pi">Pi link</button><button class="b" data-ch="gnss">GNSS</button><button class="b" data-ch="i2c">I2C</button><button class="b" data-ch="rc">RC receiver</button></div>
 <p class="note" id="dbgNote"></p>
-<div class="row" style="margin:6px 0"><button class="b" id="dbgPause">Pause</button><button class="b" id="dbgClear">Clear view</button><a class="b" id="dbgDl" href="/api/debug/text?ch=con">Download</a><button class="b" id="i2cScan" hidden>Scan the bus</button></div>
+<div id="sysView" hidden></div>
+<div class="row" style="margin:6px 0" id="dbgCtl"><button class="b" id="dbgPause">Pause</button><button class="b" id="dbgClear">Clear view</button><a class="b" id="dbgDl" href="/api/debug/text?ch=con">Download</a><button class="b" id="i2cScan" hidden>Scan the bus</button></div>
 <div id="i2cTable"></div>
 <pre id="dbgOut" class="mono" aria-live="off"></pre></div></section>
 
@@ -353,20 +354,41 @@ const showSecret=async m=>{const r=await(m?post('/api/udp-secret'):fetch('/api/u
 $('#udpShow').onclick=()=>showSecret(false);$('#udpNew').onclick=()=>{if(confirm('Make a new secret? The Pi needs the new one.'))showSecret(true)};
 
 // ---- debug views
-const DBG={con:'Everything the firmware prints on the USB console, live.',pi:'Every UDP packet from the Pi, decoded, with the reason when one is refused, and the telemetry going back once a second.',
+const DBG={sys:'Tasks, memory and processor load, updated every 2 s. CPU shares are for the last 2 s; stack shows the least that was ever free.',con:'Everything the firmware prints on the USB console, live.',pi:'Every UDP packet from the Pi, decoded, with the reason when one is refused, and the telemetry going back once a second.',
 gnss:'Raw NMEA sentences from the module on J10, with bad checksums marked. Nothing here: check the wiring and Settings › Power › J10.',
 i2c:'Failed I2C transfers as they happen. Scan the bus to see which chips answer.',rc:'The i-BUS receiver: link, frame and error counts, and all 14 channels in microseconds, 5 times a second.'};
 let dbgCh='con',dbgSeq=0,dbgPaused=false,dbgTimer=null;
 document.querySelectorAll('#dbgTabs button').forEach(b=>b.onclick=()=>{dbgCh=b.dataset.ch;dbgSeq=0;$('#dbgOut').textContent='';
 document.querySelectorAll('#dbgTabs button').forEach(x=>x.classList.toggle('p',x===b));dbgShow();dbgPoll()});
-function dbgShow(){$('#dbgNote').textContent=DBG[dbgCh];$('#dbgDl').href='/api/debug/text?ch='+dbgCh;$('#i2cScan').hidden=dbgCh!=='i2c';$('#i2cTable').innerHTML=''}
+function dbgShow(){const sys=dbgCh==='sys';$('#sysView').hidden=!sys;$('#dbgCtl').hidden=sys;$('#dbgOut').hidden=sys;$('#dbgNote').textContent=DBG[dbgCh];$('#dbgDl').href='/api/debug/text?ch='+dbgCh;$('#i2cScan').hidden=dbgCh!=='i2c';$('#i2cTable').innerHTML=''}
 async function dbgPoll(){clearTimeout(dbgTimer);if(tab!=='debug')return;
+if(dbgCh==='sys'){await sysPoll();dbgTimer=setTimeout(dbgPoll,2000);return}
 if(!dbgPaused){try{const r=await(await fetch('/api/debug?ch='+dbgCh+'&since='+dbgSeq,{cache:'no-store'})).json();const o=$('#dbgOut');
 const atEnd=o.scrollTop+o.clientHeight>=o.scrollHeight-20;if(r.lost)o.textContent+='… '+r.lost+' lines skipped\n';
 if(r.lines.length)o.textContent+=r.lines.join('\n')+'\n';dbgSeq=r.seq;
 if(o.textContent.length>200000)o.textContent=o.textContent.slice(-150000);if(atEnd)o.scrollTop=o.scrollHeight}catch(e){}}
 dbgTimer=setTimeout(dbgPoll,400)}
 function dbgStart(){dbgShow();dbgPoll()}
+const dur=s=>{const d=Math.floor(s/86400),h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;return(d?d+' d ':'')+h+' h '+m+' min'};
+const bar=(p,warn)=>`<span style="display:inline-block;width:70px;height:8px;border-radius:4px;background:var(--line);vertical-align:middle;margin-left:6px"><span style="display:block;height:8px;border-radius:4px;width:${Math.min(100,p)}%;background:${p>=warn?'var(--bad)':'var(--ok)'}"></span></span>`;
+async function sysPoll(){try{const y=await(await fetch('/api/system',{cache:'no-store'})).json();
+const mem=(m,label)=>m.total?`<div class="kv"><span>${label}</span><span>${kb(m.free)} free of ${kb(m.total)}${bar(100-m.free/m.total*100,85)}</span></div><div class="kv"><span>&nbsp;&nbsp;lowest free / largest block</span><span>${kb(m.min)} / ${kb(m.largest)}</span></div>`:`<div class="kv"><span>${label}</span><span>not found</span></div>`;
+const cd=y.coredump?`<div class="banner bad" style="margin:8px 0"><span><b>A crash dump is stored</b> (task ${esc(y.coredump.task||'?')}, PC ${y.coredump.pc||'?'}). Backtrace: <code>${esc(y.coredump.backtrace||'')}</code></span>
+<a class="b" href="/api/system/coredump">Download</a><button class="b" id="cdErase">Erase</button></div>`:'<p class="note">No crash dump stored.</p>';
+const idle=t=>t.name.startsWith('IDLE')?1:0;const rows=y.tasks.sort((a,b)=>idle(a)-idle(b)||b.cpu-a.cpu).map(t=>{const low=t.stack&&t.stackFree<t.stack*0.15||t.stackFree<600;
+return `<tr><td class="mono" style="white-space:nowrap">${esc(t.name)}</td><td>${t.core<0?'any':t.core}</td><td>${t.prio}</td><td style="text-align:left">${t.state}</td><td style="white-space:nowrap">${t.cpu.toFixed(1)} %</td>
+<td${low?' style="color:var(--bad);font-weight:600"':''}>${t.stackFree} B${t.stack?' of '+t.stack:''}</td></tr>`}).join('');
+$('#sysView').innerHTML=`<div class="grid" style="margin:8px 0">
+<div class="card"><h2>Processor</h2><div class="kv"><span>Core 0 (network, web)</span><span>${y.load[0]<0?'–':y.load[0].toFixed(0)+' %'}${y.load[0]<0?'':bar(y.load[0],80)}</span></div>
+<div class="kv"><span>Core 1 (control loop)</span><span>${y.load[1]<0?'–':y.load[1].toFixed(0)+' %'}${y.load[1]<0?'':bar(y.load[1],80)}</span></div>
+<div class="kv"><span>Chip temperature</span><span>${y.temp.toFixed(0)} °C</span></div><div class="kv"><span>Chip</span><span>${esc(y.chip)}</span></div></div>
+<div class="card"><h2>Memory</h2>${mem(y.heap,'Internal RAM')}${mem(y.psram,'PSRAM')}
+<div class="kv"><span>Program</span><span>${kb(y.flash.app)} of ${kb(y.flash.slot)} (${esc(y.flash.running)})</span></div><div class="kv"><span>Flash chip</span><span>${kb(y.flash.size)}</span></div></div>
+<div class="card"><h2>Running</h2><div class="kv"><span>Uptime</span><span>${dur(y.uptime)}</span></div><div class="kv"><span>Last restart</span><span>${esc(y.reset)}</span></div>
+<div class="kv"><span>Power-ups</span><span>${y.boots}</span></div><div class="kv"><span>Firmware</span><span>${esc(y.fw)}</span></div><div class="kv"><span>Built</span><span>${esc(y.built)}</span></div>
+<div class="kv"><span>ESP-IDF / Arduino core</span><span>${esc(y.idf)} / ${esc(y.arduino)}</span></div><div class="kv"><span>MAC</span><span class="mono">${y.mac}</span></div></div></div>
+${cd}<div style="overflow-x:auto"><table><thead><tr><th>Task</th><th>Core</th><th>Prio</th><th style="text-align:left">State</th><th>CPU</th><th>Stack free (least ever)</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+const e=$('#cdErase');if(e)e.onclick=async()=>{if(!confirm('Erase the stored crash dump?'))return;await post('/api/system/coredump/erase');sysPoll()}}catch(x){}}
 $('#dbgPause').onclick=e=>{dbgPaused=!dbgPaused;e.target.textContent=dbgPaused?'Resume':'Pause'};
 $('#dbgClear').onclick=()=>{$('#dbgOut').textContent=''};
 $('#i2cScan').onclick=async()=>{$('#i2cTable').innerHTML='<p class="note">Scanning…</p>';const r=await(await fetch('/api/debug/i2c-scan')).json();

@@ -20,6 +20,7 @@
 #include "pad.h"
 #include "ws.h"
 #include "debug.h"
+#include "sysinfo.h"
 #include "web_page.h"
 #include "docs_page.h"
 
@@ -548,6 +549,14 @@ static void handleDebugText() {
   server.send(200, "text/plain", dbgText(ch));
 }
 static void handleI2cScan() { if (!need(LVL_ADMIN)) return; sendJson(dbgI2cScanJson()); }
+static void handleSystem() { if (!need(LVL_READ)) return; sendJson(sysInfoJson()); }
+static void handleCoredump() { if (!need(LVL_ADMIN)) return; sysStreamCoredump(server); }
+static void handleCoredumpErase() {
+  if (!need(LVL_ADMIN)) return;
+  if (!sysEraseCoredump()) { bad("nothing to erase"); return; }
+  logEvent("system", "crash dump erased");
+  ok();
+}
 
 // ----------------------------------------------------------------- gamepad --
 static void handlePad() { if (!need(LVL_READ)) return; sendJson(padJson()); }
@@ -647,6 +656,10 @@ static const Endpoint ENDPOINTS[] = {
    "Live debug view: new lines since the last call. Pi, GNSS, I2C and RC views only record while someone polls them."},
   {"GET", "/api/debug/text", LVL_ADMIN, "ch|string|con, pi, gnss, i2c or rc", "Download a debug view's last 300 lines"},
   {"GET", "/api/debug/i2c-scan", LVL_ADMIN, "", "Scan the I2C bus: devices found, expected ones, error counts"},
+  {"GET", "/api/system", LVL_READ, "",
+   "System view: tasks (stack headroom, CPU share since the last call), memory, load per core, chip, last restart, crash dump"},
+  {"GET", "/api/system/coredump", LVL_ADMIN, "", "Download the crash dump saved by the last panic (ELF)"},
+  {"POST", "/api/system/coredump/erase", LVL_ADMIN, "", "Erase the stored crash dump"},
   {"GET", "/api/pad", LVL_READ, "", "Gamepad status"},
   {"POST", "/api/pad/pair", LVL_ADMIN, "", "Look for an Xbox controller in pairing mode for 30 s"},
   {"POST", "/api/pad/forget", LVL_ADMIN, "", "Forget the paired controller"},
@@ -775,6 +788,9 @@ void webTask(void *) {
   server.on("/api/debug", HTTP_GET, handleDebug);
   server.on("/api/debug/text", HTTP_GET, handleDebugText);
   server.on("/api/debug/i2c-scan", HTTP_GET, handleI2cScan);
+  server.on("/api/system", HTTP_GET, handleSystem);
+  server.on("/api/system/coredump", HTTP_GET, handleCoredump);
+  server.on("/api/system/coredump/erase", HTTP_POST, handleCoredumpErase);
   server.on("/api/pad", HTTP_GET, handlePad);
   server.on("/api/pad/pair", HTTP_POST, handlePadPair);
   server.on("/api/pad/forget", HTTP_POST, handlePadForget);

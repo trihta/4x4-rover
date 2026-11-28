@@ -4,6 +4,16 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.6.5
+
+- **System view** (Debug tab › System, or `GET /api/system`), the closest thing to `top` and `free` on the ESP32:
+  - every FreeRTOS task with core, priority, state, CPU share over the last 2 s, and the least stack it ever had free (red when low)
+  - processor load per core (core 1 runs only the control loop)
+  - internal RAM and PSRAM: free now, lowest ever, largest block
+  - program size, uptime, last restart reason, power-ups, chip temperature, ESP-IDF and Arduino core versions
+  - the crash dump saved by the last panic, with its task, address and backtrace; download it (ELF) or erase it
+- There's no SSH: the ESP32 runs FreeRTOS, not Linux. Log in to the Pi for a shell.
+
 ## New in 2.6.4
 
 - **Logging can be switched off:** Settings › Logging › Log storage › Off. Nothing is written to flash or the card; the Debug tab still works.
