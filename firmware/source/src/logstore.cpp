@@ -108,9 +108,14 @@ struct EventMsg {
   char text[100];
 };
 
-static const size_t EV_FILE_MAX = 64 * 1024, EV_BUDGET = 1536 * 1024;
-static const size_t TL_FILE_MAX = 256 * 1024, TL_BUDGET = 6 * 1024 * 1024;
-static const int CRASH_KEEP = 10;
+static const size_t EV_FILE_MAX = 64 * 1024;
+static const size_t TL_FILE_MAX = 256 * 1024;
+// Budgets follow the size of the log area: about 15 % events, 60 % telemetry,
+// the rest crash captures (186 KB each). Full 16 MB layout: 9.8 MB area.
+static size_t EV_BUDGET = 1536 * 1024, TL_BUDGET = 6 * 1024 * 1024;
+static int CRASH_KEEP = 10;
+static const char *logPart = "none";       // partition the logs live in
+static size_t logPartSize = 0;
 static const int CRASH_HZ = 50, CRASH_S = 60, CRASH_AFTER_MS = 5000;
 static const int CRASH_N = CRASH_HZ * CRASH_S;
 
@@ -427,7 +432,24 @@ void logInit() {
   evQueue = xQueueCreate(48, sizeof(EventMsg));
   conRing = (char *)ps_malloc(CON_RING);   // no PSRAM: no console ring, the rest still works
   crashRing = (TelRec *)ps_malloc(sizeof(TelRec) * CRASH_N);
-  flashOk = LittleFS.begin(true, "/lfs", 10, "logs");
+  // The 2.6 layout has a 9.8 MB "logs" area. A board updated over the web from
+  // 2.5 still has the old layout: use its 1.5 MB "spiffs" area instead.
+  for (const char *label : {"logs", "spiffs"}) {
+    const esp_partition_t *pt = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, label);
+    if (!pt) continue;
+    logPart = label;
+    logPartSize = pt->size;
+    flashOk = LittleFS.begin(true, "/lfs", 10, label);
+    break;
+  }
+  if (logPartSize) {
+    EV_BUDGET = logPartSize * 15 / 100;
+    TL_BUDGET = logPartSize * 60 / 100;
+    CRASH_KEEP = constrain((int)(logPartSize * 20 / 100 / (sizeof(TelRec) * CRASH_N + 64)), 1, 10);
+  }
+  if (strcmp(logPart, "logs") != 0)
+    Con.printf("Logs: the flash still has the old layout (%s). Install over USB with Erase Flash for the full 9.8 MB log area.\n",
+               logPartSize ? "small log area" : "no log area");
   if (flashOk) {
     ensureDir(LittleFS, "/ev");
     ensureDir(LittleFS, "/tl");
@@ -851,14 +873,16 @@ LogStatus logStatus() {
 
 String logStatusJson() {
   LogStatus st = logStatus();
-  char b[400];
+  char b[520];
   snprintf(b, sizeof(b),
            "{\"flash\":%s,\"flashUsed\":%u,\"flashTotal\":%u,\"cardWanted\":%s,\"card\":%s,\"ejected\":%s,"
-           "\"cardUsed\":%llu,\"cardTotal\":%llu,\"eventBytes\":%lu,\"telRecords\":%lu,\"telHours\":%.2f,\"crashes\":%lu}",
+           "\"cardUsed\":%llu,\"cardTotal\":%llu,\"eventBytes\":%lu,\"telRecords\":%lu,\"telHours\":%.2f,\"crashes\":%lu,"
+           "\"part\":\"%s\",\"partSize\":%u,\"telMaxHours\":%.1f,\"psram\":%u}",
            st.flashOk ? "true" : "false", (unsigned)st.flashUsed, (unsigned)st.flashTotal, st.cardWanted ? "true" : "false",
            st.cardOk ? "true" : "false", st.cardEjected ? "true" : "false", (unsigned long long)st.cardUsed,
            (unsigned long long)st.cardTotal, (unsigned long)st.events, (unsigned long)st.telRecords,
-           st.telRecords / 36000.0, (unsigned long)st.crashes);
+           st.telRecords / 36000.0, (unsigned long)st.crashes, logPart, (unsigned)logPartSize,
+           TL_BUDGET / (double)sizeof(TelRec) / 36000.0, (unsigned)ESP.getPsramSize());
   return b;
 }
 

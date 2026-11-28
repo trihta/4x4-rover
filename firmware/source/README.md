@@ -4,6 +4,11 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.6.2
+
+- **Logs work on a board still on the old flash layout** (2.6 installed through the web page from 2.5): they use the old 1.5 MB area, and the Log tab says to install over USB with Erase Flash for the full 9.8 MB. Log sizes now follow the area's size.
+- The Log tab shows how many hours of telemetry the area can hold, and whether PSRAM was found.
+
 ## New in 2.6.1
 
 - **Debug tab** with live views: the USB console; the Pi UDP link (every packet decoded, refused packets with the reason, telemetry going back); raw GNSS sentences with bad checksums marked; I²C failures plus a bus scan that names each chip and shows which expected ones are missing; and the RC receiver's 14 channels. The busy views only record while the tab is open. Each view keeps its last 300 lines and can be downloaded. API: `GET /api/debug?ch=con|pi|gnss|i2c|rc&since=N`, admin level.
