@@ -415,6 +415,7 @@ static void handleNetTest() {
   int changed = applyArgs(c, true, changes, rejected);
   if (rejected.length()) { sendJson("{\"ok\":false,\"error\":\"not accepted: " + jsonEsc(rejected.c_str()) + "\"}", 400); return; }
   if (c.wifiMode >= 2 && !c.staSsid[0]) { bad("give the name of the network to join"); return; }
+  if (!changed) { sendJson("{\"ok\":false,\"error\":\"nothing changed\"}", 400); return; }
   sendJson("{\"ok\":true,\"changed\":" + String(changed) + ",\"seconds\":" + String(NET_TEST_S) + "}");
   delay(200);                                   // let the reply leave before the network changes
   if (changed) logEvent("network", "test: %s", changes.c_str());

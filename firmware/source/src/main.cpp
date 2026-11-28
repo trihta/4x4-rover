@@ -50,15 +50,15 @@ void setup() {
   gMutex = xSemaphoreCreateMutex();
   i2cMutex = xSemaphoreCreateMutex();
 
-  logInit();                           // console ring, log storage
-  Con.printf("\nRover controller %s starting\n", FW_VERSION);
   bool loaded = settingsLoad(g.cfg);
+  controlInit();                       // motor outputs to a safe state first: brakes on, no PWM
+  logInit();                           // console ring, log storage (the first start formats it, a few seconds)
+  Con.printf("\nRover controller %s starting\n", FW_VERSION);
   if (!loaded) {
     settingsSave(g.cfg);               // first boot or new settings layout: store the defaults
     Con.println("Settings: defaults (first start of this version)");
   }
   keysInit();
-  controlInit();                       // motor outputs to a safe state: brakes on, no PWM
   systemInit();                        // counters, fault log, panel, buzzer
   gnssInit();
   netInit();                           // Ethernet, Wi-Fi
