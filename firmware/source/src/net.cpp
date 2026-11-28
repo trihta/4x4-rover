@@ -16,6 +16,7 @@
 #include "logstore.h"
 #include "protocol.h"
 #include "net.h"
+#include "debug.h"
 
 static NetworkUDP udp;
 static uint16_t udpPortNow = 0;
@@ -327,14 +328,17 @@ static void takeCommand(uint16_t seq, int16_t left, int16_t right, uint8_t flags
   g.sys.auxWanted = (g.sys.auxWanted & ~mask) | (auxValue & mask);
 }
 
+#define REJECT(why) do { if (dbgActive(DBG_PI)) dbgLine(DBG_PI, "%s:%u REJECTED %d bytes: %s", ip.toString().c_str(), port, n, why); return; } while (0)
+
 static void handlePacket(const uint8_t *buf, int n, const IPAddress &ip, uint16_t port, bool needKey) {
-  if (n < 6) return;
+  if (n < 6) REJECT("too short");
   uint16_t magic = buf[0] | (buf[1] << 8);
   uint8_t ver = buf[2];
-  if (magic != PROTO_MAGIC || (ver != PROTO_VERSION && ver != PROTO_V3)) return;
-  if (crc16_ccitt(buf, n - 2) != (uint16_t)(buf[n - 2] | (buf[n - 1] << 8))) return;
+  if (magic != PROTO_MAGIC) REJECT("wrong magic");
+  if (ver != PROTO_VERSION && ver != PROTO_V3) REJECT("unknown protocol version");
+  if (crc16_ccitt(buf, n - 2) != (uint16_t)(buf[n - 2] | (buf[n - 1] << 8))) REJECT("bad CRC");
   uint32_t now = millis();
-  if (ver == PROTO_VERSION && needKey) return;          // unsigned commands not accepted
+  if (ver == PROTO_VERSION && needKey) REJECT("version 2 not accepted: signed commands required");
 
   if (ver == PROTO_V3) {
     const uint8_t *tag;
@@ -342,12 +346,12 @@ static void handlePacket(const uint8_t *buf, int n, const IPAddress &ip, uint16_
     uint16_t seq = buf[4] | (buf[5] << 8);
     if (buf[3] == MSG_CMD && n == (int)sizeof(CmdPacketV3)) { body = offsetof(CmdPacketV3, tag); tag = buf + body; }
     else if (buf[3] == MSG_PING && n == (int)sizeof(PingPacketV3)) { body = offsetof(PingPacketV3, tag); tag = buf + body; }
-    else return;
+    else REJECT("wrong size for its type");
     if (needKey) {
-      if (!tagOk(buf, body, tag)) return;
+      if (!tagOk(buf, body, tag)) REJECT("bad signature (wrong UDP secret?)");
       // replay guard: newer sequence number, or a new session after 2 s of silence
       bool fresh = (now - lastSignedMs > 2000) || (uint16_t)(seq - lastSignedSeq) - 1u < 32767u;
-      if (!fresh) return;
+      if (!fresh) REJECT("old sequence number (replay?)");
       lastSignedSeq = seq;
       lastSignedMs = now;
     }
@@ -355,10 +359,16 @@ static void handlePacket(const uint8_t *buf, int n, const IPAddress &ip, uint16_
       CmdPacketV3 p;
       memcpy(&p, buf, sizeof(p));
       takeCommand(p.seq, p.left, p.right, p.flags, p.aux_mask, p.aux_value, now);
+      if (dbgActive(DBG_PI))
+        dbgLine(DBG_PI, "%s:%u v3 cmd seq %u L%+5d R%+5d %s%s aux %04X/%04X%s", ip.toString().c_str(), port, p.seq, p.left,
+                p.right, (p.flags & CMD_ENABLE) ? "EN" : "--", (p.flags & CMD_SHUTDOWN_ACK) ? " ACK" : "", p.aux_mask,
+                p.aux_value, needKey ? " signed ok" : "");
     } else {
       PingPacketV3 p;
       memcpy(&p, buf, sizeof(p));
       if (p.flags & CMD_SHUTDOWN_ACK) { Guard lk; g.pi.shutdownAck = true; }
+      if (dbgActive(DBG_PI)) dbgLine(DBG_PI, "%s:%u v3 ping seq %u%s", ip.toString().c_str(), port, p.seq,
+                                     (p.flags & CMD_SHUTDOWN_ACK) ? " shutdown ACK" : "");
     }
     addSubscriber(ip, port, now, PROTO_V3);
     return;
@@ -368,12 +378,17 @@ static void handlePacket(const uint8_t *buf, int n, const IPAddress &ip, uint16_
     CmdPacket p;
     memcpy(&p, buf, sizeof(p));
     takeCommand(p.seq, p.left, p.right, p.flags, p.aux_mask, p.aux_value, now);
+    if (dbgActive(DBG_PI))
+      dbgLine(DBG_PI, "%s:%u v2 cmd seq %u L%+5d R%+5d %s%s aux %04X/%04X", ip.toString().c_str(), port, p.seq, p.left,
+              p.right, (p.flags & CMD_ENABLE) ? "EN" : "--", (p.flags & CMD_SHUTDOWN_ACK) ? " ACK" : "", p.aux_mask, p.aux_value);
   } else if (buf[3] == MSG_PING && n == (int)sizeof(PingPacket)) {
     PingPacket p;
     memcpy(&p, buf, sizeof(p));
     if (p.flags & CMD_SHUTDOWN_ACK) { Guard lk; g.pi.shutdownAck = true; }
+    if (dbgActive(DBG_PI)) dbgLine(DBG_PI, "%s:%u v2 ping seq %u%s", ip.toString().c_str(), port, p.seq,
+                                   (p.flags & CMD_SHUTDOWN_ACK) ? " shutdown ACK" : "");
   } else {
-    return;
+    REJECT("wrong size for its type");
   }
   addSubscriber(ip, port, now, PROTO_VERSION);
 }
@@ -456,13 +471,21 @@ static void sendTelemetry(uint16_t seq, uint32_t now) {
   t3.pad = (pad.connected ? 1 : 0) | ((pad.buttons & PAD_LB) ? 2 : 0) | (pad.slow ? 4 : 0);
   t3.crc = crc16_ccitt((const uint8_t *)&t3, sizeof(t3) - 2);
 
+  static uint32_t lastDbg = 0;
+  bool report = dbgActive(DBG_PI) && now - lastDbg >= 1000;
+  if (report) lastDbg = now;
+  int sent = 0;
   for (int i = 0; i < 4; i++) {
     if (subs[i].port == 0 || now - subs[i].ms > SUBSCRIBER_TIMEOUT_MS) continue;
+    sent++;
+    if (report) dbgLine(DBG_PI, "telemetry %u/s to %s:%u (v%u), state %s, armed %d", TELEMETRY_HZ, subs[i].ip.toString().c_str(),
+                        subs[i].port, subs[i].version, stateName(d.state), d.armed);
     udp.beginPacket(subs[i].ip, subs[i].port);
     if (subs[i].version == PROTO_V3) udp.write((const uint8_t *)&t3, sizeof(t3));
     else udp.write((const uint8_t *)&t, sizeof(t));
     udp.endPacket();
   }
+  if (report && !sent) dbgLine(DBG_PI, "no subscribers: nothing heard from the Pi in the last %u s", SUBSCRIBER_TIMEOUT_MS / 1000);
 }
 
 // ==================================================================== init ==

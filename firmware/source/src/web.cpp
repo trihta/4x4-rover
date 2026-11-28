@@ -19,6 +19,7 @@
 #include "gnss.h"
 #include "pad.h"
 #include "ws.h"
+#include "debug.h"
 #include "web_page.h"
 #include "docs_page.h"
 
@@ -532,6 +533,22 @@ static void handleFence() {
   ok();
 }
 
+// ------------------------------------------------------------------- debug --
+static void handleDebug() {
+  if (!need(LVL_ADMIN)) return;
+  int ch = dbgChannel(server.arg("ch"));
+  if (ch < 0) { bad("ch is con, pi, gnss, i2c or rc"); return; }
+  sendJson(dbgJson(ch, (uint32_t)strtoul(server.arg("since").c_str(), nullptr, 10)));
+}
+static void handleDebugText() {
+  if (!need(LVL_ADMIN)) return;
+  int ch = dbgChannel(server.arg("ch"));
+  if (ch < 0) { bad("ch is con, pi, gnss, i2c or rc"); return; }
+  server.sendHeader("Content-Disposition", "attachment; filename=\"rover-debug-" + server.arg("ch") + ".txt\"");
+  server.send(200, "text/plain", dbgText(ch));
+}
+static void handleI2cScan() { if (!need(LVL_ADMIN)) return; sendJson(dbgI2cScanJson()); }
+
 // ----------------------------------------------------------------- gamepad --
 static void handlePad() { if (!need(LVL_READ)) return; sendJson(padJson()); }
 static void handlePadPair() { if (!need(LVL_ADMIN)) return; padPairStart(); ok(); }
@@ -626,6 +643,10 @@ static const Endpoint ENDPOINTS[] = {
   {"GET", "/api/gnss/track", LVL_READ, "", "Recent track, up to 900 points"},
   {"POST", "/api/gnss/home", LVL_ADMIN, "action|string|here, set or clear;lat|number|for set;lon|number|for set", "Home point"},
   {"POST", "/api/gnss/fence", LVL_ADMIN, "pts|string|corners as lat,lon pairs separated by semicolons (3 to 16), empty clears", "Geofence"},
+  {"GET", "/api/debug", LVL_ADMIN, "ch|string|con, pi, gnss, i2c or rc;since|integer|sequence number from the last reply (0 = all)",
+   "Live debug view: new lines since the last call. Pi, GNSS, I2C and RC views only record while someone polls them."},
+  {"GET", "/api/debug/text", LVL_ADMIN, "ch|string|con, pi, gnss, i2c or rc", "Download a debug view's last 300 lines"},
+  {"GET", "/api/debug/i2c-scan", LVL_ADMIN, "", "Scan the I2C bus: devices found, expected ones, error counts"},
   {"GET", "/api/pad", LVL_READ, "", "Gamepad status"},
   {"POST", "/api/pad/pair", LVL_ADMIN, "", "Look for an Xbox controller in pairing mode for 30 s"},
   {"POST", "/api/pad/forget", LVL_ADMIN, "", "Forget the paired controller"},
@@ -751,6 +772,9 @@ void webTask(void *) {
   server.on("/api/gnss/track", HTTP_GET, handleTrack);
   server.on("/api/gnss/home", HTTP_POST, handleHome);
   server.on("/api/gnss/fence", HTTP_POST, handleFence);
+  server.on("/api/debug", HTTP_GET, handleDebug);
+  server.on("/api/debug/text", HTTP_GET, handleDebugText);
+  server.on("/api/debug/i2c-scan", HTTP_GET, handleI2cScan);
   server.on("/api/pad", HTTP_GET, handlePad);
   server.on("/api/pad/pair", HTTP_POST, handlePadPair);
   server.on("/api/pad/forget", HTTP_POST, handlePadForget);

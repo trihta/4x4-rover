@@ -8,6 +8,7 @@
 #include "state.h"
 #include "logstore.h"
 #include "keys.h"
+#include "debug.h"
 
 void setup() {
   // Hold the power latch first, so releasing the button doesn't switch us off.
@@ -50,6 +51,7 @@ void setup() {
   gMutex = xSemaphoreCreateMutex();
   i2cMutex = xSemaphoreCreateMutex();
 
+  dbgInit();
   bool loaded = settingsLoad(g.cfg);
   controlInit();                       // motor outputs to a safe state first: brakes on, no PWM
   logInit();                           // console ring, log storage (the first start formats it, a few seconds)

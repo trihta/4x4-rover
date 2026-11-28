@@ -485,6 +485,7 @@ void controlTask(void *) {
       d.rcAlive = rcAlive;
       d.rcFrames = ibus.frames;
       d.rcErrors = ibus.errors;
+      for (int i = 0; i < 14; i++) d.rcCh[i] = ibus.ch[i];
       d.faults = faults;
     }
   }

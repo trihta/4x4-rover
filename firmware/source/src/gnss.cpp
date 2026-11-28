@@ -9,6 +9,7 @@
 #include "settings.h"
 #include "logstore.h"
 #include "gnss.h"
+#include "debug.h"
 
 static HardwareSerial gpsSer(2);
 static const uint32_t BAUDS[] = {9600, 38400, 115200, 57600, 19200, 4800};
@@ -252,7 +253,9 @@ void gnssTask(void *) {
       if (ch == '\r' || ch == '\n') {
         if (len > 6 && line[0] == '$') {
           line[len] = 0;
-          if (nmeaChecksum(line)) {
+          bool good = nmeaChecksum(line);
+          if (dbgActive(DBG_GNSS)) dbgLine(DBG_GNSS, "%s%s", line, good ? "" : "   <- BAD CHECKSUM");
+          if (good) {
             lastGood = millis();
             goodCount++;
             parseSentence(line);
@@ -280,6 +283,7 @@ void gnssTask(void *) {
       bi = (bi + 1) % (sizeof(BAUDS) / sizeof(BAUDS[0]));
       gpsSer.updateBaudRate(BAUDS[bi]);
       baudSince = now;
+      dbgLine(DBG_GNSS, "-- no valid sentences, trying %lu baud", (unsigned long)BAUDS[bi]);
     }
 
     // publish once a GGA and an RMC of the same epoch arrived (or every GGA)

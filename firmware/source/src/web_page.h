@@ -16,7 +16,7 @@ a{color:var(--acc)}
 .pill.ok{background:var(--ok);color:#fff}.pill.bad{background:var(--bad);color:#fff}.pill.warn{background:var(--warn);color:#fff}
 #bat{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mut)}
 nav{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:14px}
-nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);padding:9px 10px;font:inherit;cursor:pointer;white-space:nowrap}
+nav button{flex:none;background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);padding:9px 10px;font:inherit;cursor:pointer;white-space:nowrap}
 nav button.on{color:var(--fg);border-color:var(--acc);font-weight:600}
 .banner{border-radius:10px;padding:10px 14px;margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .banner.bad{background:color-mix(in srgb,var(--bad) 16%,var(--card));border:1px solid var(--bad)}
@@ -48,10 +48,15 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
 .aux td{text-align:center}.aux td:first-child{text-align:left}.aux input[type=text]{width:100%;min-width:110px}
 [hidden]{display:none!important}
 #mapC{width:100%;height:min(62vh,520px);border-radius:10px;border:1px solid var(--line);touch-action:none;display:block;background:var(--card)}
+#dbgOut{height:min(60vh,520px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;margin:0;white-space:pre;font-size:12px;line-height:1.45}
 code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;overflow-wrap:anywhere}
 .keybox{padding:10px;border-radius:8px;background:var(--bg);border:1px dashed var(--acc);margin-top:8px}
 details summary{cursor:pointer;color:var(--mut);margin-top:8px}
 progress{width:100%}
+input[type=file]{max-width:100%}
+@media(max-width:600px){.aux thead{display:none}.aux tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.aux td{border:0;padding:0;text-align:left;display:flex;align-items:center;gap:8px}.aux td:first-child{grid-column:1/-1}
+.aux td[data-l]::before{content:attr(data-l);color:var(--mut);font-size:13px;flex:1}}
 @media(prefers-reduced-motion:reduce){.tog::after{transition:none}}
 </style></head><body>
 <header><h1>Rover</h1><span id="state" class="pill">…</span><span id="modeTag" class="pill"></span><a href="/docs" target="_blank">API docs</a><span id="bat"></span></header>
@@ -61,7 +66,7 @@ progress{width:100%}
 <nav>
 <button data-t="status" class="on">Status</button><button data-t="drive">Drive</button><button data-t="power">Power</button>
 <button data-t="map">Map</button><button data-t="settings">Settings</button><button data-t="network">Network</button>
-<button data-t="log">Log</button><button data-t="access">Access</button><button data-t="fw">Firmware</button>
+<button data-t="log">Log</button><button data-t="debug">Debug</button><button data-t="access">Access</button><button data-t="fw">Firmware</button>
 </nav>
 
 <section id="status"><div class="grid">
@@ -124,7 +129,7 @@ Standalone mode: left stick throttle, right stick steering, <b>hold LB to drive<
 
 <section id="network" hidden><div class="grid">
 <div class="card"><h2>Now</h2><div id="netNow" class="note">…</div></div>
-<div class="card" style="grid-column:span 2"><h2>Network settings</h2><form id="netForm" onsubmit="return false"></form>
+<div class="card" style="grid-column:1/-1"><h2>Network settings</h2><form id="netForm" onsubmit="return false"></form>
 <div class="row" style="margin-top:12px"><button class="b p" id="netTestB">Test these settings</button><span id="netMsg" class="note"></span></div>
 <p class="note">Test applies them for 2 minutes. Click Keep in the yellow bar to save them; if you can't reach the rover any more, wait 2 minutes and it goes back by itself. If the address changes, open the new one (or http://name.local) and click Keep there. Lost for good: hold the panel button 10 s while switching on, or type <code>net reset</code> on the USB console.</p></div>
 </div></section>
@@ -145,12 +150,19 @@ Standalone mode: left stick throttle, right stick steering, <b>hold LB to drive<
 <div class="row" style="margin-top:10px"><button class="b d" id="logClear">Clear internal logs</button></div></div>
 </div></section>
 
+<section id="debug" hidden><div class="card">
+<div class="row" id="dbgTabs"><button class="b p" data-ch="con">Console</button><button class="b" data-ch="pi">Pi link</button><button class="b" data-ch="gnss">GNSS</button><button class="b" data-ch="i2c">I2C</button><button class="b" data-ch="rc">RC receiver</button></div>
+<p class="note" id="dbgNote"></p>
+<div class="row" style="margin:6px 0"><button class="b" id="dbgPause">Pause</button><button class="b" id="dbgClear">Clear view</button><a class="b" id="dbgDl" href="/api/debug/text?ch=con">Download</a><button class="b" id="i2cScan" hidden>Scan the bus</button></div>
+<div id="i2cTable"></div>
+<pre id="dbgOut" class="mono" aria-live="off"></pre></div></section>
+
 <section id="access" hidden><div class="grid">
 <div class="card"><h2>Web password</h2><p class="note" id="passState"></p>
 <label class="f"><span>New password (user admin)</span><input type="password" id="newPass" autocomplete="new-password" maxlength="23"></label>
 <div class="row" style="margin-top:10px"><button class="b p" id="passSet">Set password</button><button class="b" id="passDel">Remove password</button></div>
 <p class="note">The browser asks for it once. Lost it: type <code>access reset</code> on the USB console.</p></div>
-<div class="card" style="grid-column:span 2"><h2>API keys</h2>
+<div class="card" style="grid-column:1/-1"><h2>API keys</h2>
 <div style="overflow-x:auto"><table><thead><tr><th>Name</th><th>Level</th><th>Last used</th><th></th></tr></thead><tbody id="keyRows"></tbody></table></div>
 <div class="row" style="margin-top:10px"><input id="keyName" placeholder="Name, e.g. pi" maxlength="15">
 <select id="keyLevel"><option value="read">Read</option><option value="drive" selected>Drive</option><option value="admin">Admin</option></select>
@@ -181,9 +193,10 @@ const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':(n/1024).toFixed(0)+' KB';
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
 function show(t){tab=t;document.querySelectorAll('section').forEach(e=>e.hidden=e.id!==t);
-document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('on',b.dataset.t===t);if(b.dataset.t===t)b.scrollIntoView({block:'nearest',inline:'nearest'})});
 if(t==='settings')loadSettings();if(t==='network')loadNet();if(t==='log')loadLog();if(t==='access')loadAccess();
 if(t==='power')loadAux();if(t==='map'){loadGeo();sizeMap()}if(t==='drive')loadPad();
+if(t==='debug')dbgStart();
 if(t!=='drive'){joy.x=joy.y=0;knob(0,0);if(S&&S.armed&&S.src==='web')post('/api/arm',{on:0})}}
 
 // ---- live status: WebSocket when it works, polling otherwise
@@ -252,10 +265,10 @@ $('#padForget').onclick=()=>post('/api/pad/forget').then(loadPad);
 let auxL=null;
 async function loadAux(){auxL=await(await fetch('/api/aux')).json();
 $('#auxRows').innerHTML=auxL.map(a=>`<tr><td><input type="text" id="an${a.ch}" value="${esc(a.name)}" maxlength="15" aria-label="Name of channel ${a.ch}"></td>
-<td><button class="tog" id="tg${a.ch}" aria-label="Switch ${esc(a.name)}"></button><br><small class="note" id="ax${a.ch}"></small></td>
-<td><input type="checkbox" id="ab${a.ch}" ${a.boot?'checked':''}></td>
-<td><input type="checkbox" id="ap${a.ch}" ${a.pi?'checked':''} ${a.protected?'disabled':''}></td>
-<td><input type="checkbox" id="al${a.ch}" ${a.lowOff?'checked':''} ${a.protected?'disabled':''}></td></tr>`).join('');
+<td data-l="On"><button class="tog" id="tg${a.ch}" aria-label="Switch ${esc(a.name)}"></button><small class="note" id="ax${a.ch}"></small></td>
+<td data-l="On at power-up"><input type="checkbox" id="ab${a.ch}" ${a.boot?'checked':''}></td>
+<td data-l="Pi may switch"><input type="checkbox" id="ap${a.ch}" ${a.pi?'checked':''} ${a.protected?'disabled':''}></td>
+<td data-l="Off at battery cutoff"><input type="checkbox" id="al${a.ch}" ${a.lowOff?'checked':''} ${a.protected?'disabled':''}></td></tr>`).join('');
 auxL.forEach(a=>$('#tg'+a.ch).onclick=async()=>{if(!S)return;const on=!((S.auxw>>a.ch)&1);
 if(a.ch===1&&!on&&!confirm('Switch off the Raspberry Pi without shutting it down?'))return;await post('/api/aux',{ch:a.ch,on:on?1:0})});
 renderAuxState()}
@@ -336,6 +349,28 @@ $('#keyShow').innerHTML=r.ok?`<div class="keybox">Copy this key now, it won't be
 if(r.ok){$('#copyKey').onclick=()=>navigator.clipboard.writeText(r.key).then(()=>$('#copyKey').textContent='Copied',()=>{});loadAccess()}};
 const showSecret=async m=>{const r=await(m?post('/api/udp-secret'):fetch('/api/udp-secret')).then(x=>x.json());$('#udpBox').innerHTML=`<div class="keybox"><code>${esc(r.secret)}</code></div>`};
 $('#udpShow').onclick=()=>showSecret(false);$('#udpNew').onclick=()=>{if(confirm('Make a new secret? The Pi needs the new one.'))showSecret(true)};
+
+// ---- debug views
+const DBG={con:'Everything the firmware prints on the USB console, live.',pi:'Every UDP packet from the Pi, decoded, with the reason when one is refused, and the telemetry going back once a second.',
+gnss:'Raw NMEA sentences from the module on J10, with bad checksums marked. Nothing here: check the wiring and Settings › Power › J10.',
+i2c:'Failed I2C transfers as they happen. Scan the bus to see which chips answer.',rc:'The i-BUS receiver: link, frame and error counts, and all 14 channels in microseconds, 5 times a second.'};
+let dbgCh='con',dbgSeq=0,dbgPaused=false,dbgTimer=null;
+document.querySelectorAll('#dbgTabs button').forEach(b=>b.onclick=()=>{dbgCh=b.dataset.ch;dbgSeq=0;$('#dbgOut').textContent='';
+document.querySelectorAll('#dbgTabs button').forEach(x=>x.classList.toggle('p',x===b));dbgShow();dbgPoll()});
+function dbgShow(){$('#dbgNote').textContent=DBG[dbgCh];$('#dbgDl').href='/api/debug/text?ch='+dbgCh;$('#i2cScan').hidden=dbgCh!=='i2c';$('#i2cTable').innerHTML=''}
+async function dbgPoll(){clearTimeout(dbgTimer);if(tab!=='debug')return;
+if(!dbgPaused){try{const r=await(await fetch('/api/debug?ch='+dbgCh+'&since='+dbgSeq,{cache:'no-store'})).json();const o=$('#dbgOut');
+const atEnd=o.scrollTop+o.clientHeight>=o.scrollHeight-20;if(r.lost)o.textContent+='… '+r.lost+' lines skipped\n';
+if(r.lines.length)o.textContent+=r.lines.join('\n')+'\n';dbgSeq=r.seq;
+if(o.textContent.length>200000)o.textContent=o.textContent.slice(-150000);if(atEnd)o.scrollTop=o.scrollHeight}catch(e){}}
+dbgTimer=setTimeout(dbgPoll,400)}
+function dbgStart(){dbgShow();dbgPoll()}
+$('#dbgPause').onclick=e=>{dbgPaused=!dbgPaused;e.target.textContent=dbgPaused?'Resume':'Pause'};
+$('#dbgClear').onclick=()=>{$('#dbgOut').textContent=''};
+$('#i2cScan').onclick=async()=>{$('#i2cTable').innerHTML='<p class="note">Scanning…</p>';const r=await(await fetch('/api/debug/i2c-scan')).json();
+$('#i2cTable').innerHTML='<div style="overflow-x:auto"><table><thead><tr><th>Address</th><th>Chip</th><th>Answers</th><th>Errors since power-up</th></tr></thead><tbody>'+
+r.devices.map(d=>`<tr><td class="mono">${d.addr}</td><td style="text-align:left">${esc(d.name)}</td><td>${d.present?'yes':(d.expected?'<b>missing</b>':'no')}</td><td>${d.errors}</td></tr>`).join('')+
+'</tbody></table></div><p class="note">Scan took '+r.ms+' ms.</p>'};
 
 // ---- firmware
 $('#fwBtn').onclick=()=>{const file=$('#fwFile').files[0];if(!file){$('#fwMsg').textContent='Choose a .bin file first.';return}

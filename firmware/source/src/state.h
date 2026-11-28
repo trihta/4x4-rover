@@ -141,6 +141,7 @@ struct DriveData {
   bool rcLight = false;
   bool rcAlive = false;
   uint32_t rcFrames = 0, rcErrors = 0;
+  uint16_t rcCh[14] = {0};          // raw i-BUS channels (us), for the Debug tab
   uint32_t faults = 0;
 };
 

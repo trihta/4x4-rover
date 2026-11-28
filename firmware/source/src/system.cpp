@@ -13,6 +13,7 @@
 #include "drivers/sensors_hw.h"
 #include "drivers/oled.h"
 #include "net.h"
+#include "debug.h"
 
 static const uint32_t STATS_MAGIC = 0x52565354;   // "RVST"
 
@@ -508,6 +509,14 @@ void systemTask(void *) {
       s2.usedMah = usedMah;
       s2.usedWh = usedWh;
       drawScreen(screen, sdPhase, sdLeft, c, sn, d, s2, st, faults | sysFaults, gn);
+    }
+
+    // ---- RC receiver view on the Debug tab, 5 Hz
+    if (tick % 2 == 0 && dbgActive(DBG_RC)) {
+      dbgLine(DBG_RC, "%s frames %lu errors %lu | CH1-7 %4u %4u %4u %4u %4u %4u %4u | CH8-14 %4u %4u %4u %4u %4u %4u %4u",
+              d.rcAlive ? "LINK" : "LOST", (unsigned long)d.rcFrames, (unsigned long)d.rcErrors, d.rcCh[0], d.rcCh[1],
+              d.rcCh[2], d.rcCh[3], d.rcCh[4], d.rcCh[5], d.rcCh[6], d.rcCh[7], d.rcCh[8], d.rcCh[9], d.rcCh[10], d.rcCh[11],
+              d.rcCh[12], d.rcCh[13]);
     }
 
     // ---- serial status, 1 Hz

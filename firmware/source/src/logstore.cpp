@@ -20,6 +20,7 @@
 #include "logstore.h"
 #include "net.h"
 #include "drivers/i2cbus.h"
+#include "debug.h"
 
 // ---------------------------------------------------------------- console --
 static const size_t CON_RING = 64 * 1024;
@@ -38,8 +39,29 @@ static void conPut(const uint8_t *b, size_t n) {
   }
   portEXIT_CRITICAL(&conMux);
 }
-size_t ConsoleTee::write(uint8_t c) { conPut(&c, 1); return Serial.write(c); }
-size_t ConsoleTee::write(const uint8_t *buf, size_t n) { conPut(buf, n); return Serial.write(buf, n); }
+// complete lines also go to the Debug tab's console view
+static char conLine[150];
+static size_t conLineLen = 0;
+static portMUX_TYPE lineMux = portMUX_INITIALIZER_UNLOCKED;
+static void conLines(const uint8_t *b, size_t n) {
+  for (size_t i = 0; i < n; i++) {
+    char done[150];
+    bool have = false;
+    portENTER_CRITICAL(&lineMux);
+    if (b[i] == '\n') {
+      conLine[conLineLen] = 0;
+      strlcpy(done, conLine, sizeof(done));
+      conLineLen = 0;
+      have = true;
+    } else if (b[i] != '\r' && conLineLen < sizeof(conLine) - 1) {
+      conLine[conLineLen++] = (char)b[i];
+    }
+    portEXIT_CRITICAL(&lineMux);
+    if (have && done[0]) dbgRaw(DBG_CON, done);
+  }
+}
+size_t ConsoleTee::write(uint8_t c) { conPut(&c, 1); conLines(&c, 1); return Serial.write(c); }
+size_t ConsoleTee::write(const uint8_t *buf, size_t n) { conPut(buf, n); conLines(buf, n); return Serial.write(buf, n); }
 String ConsoleTee::tail(size_t maxBytes) {
   String s;
   if (!conRing) return s;

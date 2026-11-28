@@ -3,6 +3,7 @@
 // tasks can share the bus.
 #include <Wire.h>
 #include "../state.h"
+#include "../debug.h"
 
 struct I2CLock {
   I2CLock() { xSemaphoreTake(i2cMutex, portMAX_DELAY); }
@@ -20,7 +21,9 @@ inline bool i2cWrite8(uint8_t a, uint8_t reg, uint8_t v) {
   Wire.beginTransmission(a);
   Wire.write(reg);
   Wire.write(v);
-  return Wire.endTransmission() == 0;
+  uint8_t e = Wire.endTransmission();
+  if (e) dbgI2cError(a, reg, "write", e);
+  return e == 0;
 }
 
 inline bool i2cWrite16(uint8_t a, uint8_t reg, uint16_t v) {   // big-endian
@@ -29,7 +32,9 @@ inline bool i2cWrite16(uint8_t a, uint8_t reg, uint16_t v) {   // big-endian
   Wire.write(reg);
   Wire.write((uint8_t)(v >> 8));
   Wire.write((uint8_t)(v & 0xFF));
-  return Wire.endTransmission() == 0;
+  uint8_t e = Wire.endTransmission();
+  if (e) dbgI2cError(a, reg, "write", e);
+  return e == 0;
 }
 
 inline bool i2cWriteBuf(uint8_t a, uint8_t prefix, const uint8_t *buf, size_t n) {
@@ -37,15 +42,18 @@ inline bool i2cWriteBuf(uint8_t a, uint8_t prefix, const uint8_t *buf, size_t n)
   Wire.beginTransmission(a);
   Wire.write(prefix);
   Wire.write(buf, n);
-  return Wire.endTransmission() == 0;
+  uint8_t e = Wire.endTransmission();
+  if (e) dbgI2cError(a, prefix, "write", e);
+  return e == 0;
 }
 
 inline bool i2cRead(uint8_t a, uint8_t reg, uint8_t *buf, size_t n) {
   I2CLock l;
   Wire.beginTransmission(a);
   Wire.write(reg);
-  if (Wire.endTransmission(false) != 0) return false;
-  if (Wire.requestFrom((uint16_t)a, n) != n) return false;
+  uint8_t e = Wire.endTransmission(false);
+  if (e) { dbgI2cError(a, reg, "read", e); return false; }
+  if (Wire.requestFrom((uint16_t)a, n) != n) { dbgI2cError(a, reg, "read", -1); return false; }
   for (size_t i = 0; i < n; i++) buf[i] = Wire.read();
   return true;
 }
