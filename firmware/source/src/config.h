@@ -7,7 +7,7 @@
 // ============================================================================
 #include <Arduino.h>
 
-#define FW_VERSION "2.6.6"
+#define FW_VERSION "2.7.0"
 
 // ---------------------------------------------------------------- Ethernet --
 // W5500 on SPI. Defaults match the Waveshare ESP32-S3-ETH.
@@ -98,7 +98,7 @@ static const int PIN_BRAKE[2] = {45, 46};            // header pins 27, 26
 #define WEB_TIMEOUT_MS      400
 #define TELEMETRY_HZ        20
 #define SUBSCRIBER_TIMEOUT_MS 3000
-#define DIR_CHANGE_HOLD_MS  150
+#define REV_MAX_WAIT_MS     3000     // reversing: longest wait for the wheels to stop
 #define PRECHARGE_MS       1500     // precharge resistor charges the controllers' capacitors
 #define PRECHARGE_OVERLAP_MS 300    // precharge stays on briefly after the contactor closes
 #define CONTACTOR_SETTLE_MS 500     // controllers boot after the contactor closes

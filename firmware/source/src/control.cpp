@@ -33,6 +33,7 @@ static float sideOut[2] = {0, 0};
 static bool sideFwd[2] = {true, true};
 static bool sideBrake[2] = {true, true};
 static uint32_t sideZeroSince[2] = {0, 0};
+static bool pulsesSeen = false;           // wheel pulses wired: seen at least once since power-up
 
 static bool rcArmed = false, armSwPrev = true;
 static bool piArmed = false, piEnPrev = true;
@@ -66,7 +67,19 @@ static void mix(float throttle, float steer, float &L, float &R) {
   if (m > 1.0f) { L /= m; R /= m; }
 }
 
-static void stepSide(int s, float target, bool brakeReq, bool cut, float dt, uint32_t now, const Settings &c) {
+// One side (two wheels) towards its target, gently.
+//  - Speed changes are ramped (accel / decel per second).
+//  - Reversing: slow to zero, wait the reverse pause and, when wheel pulses
+//    are wired, until the wheels have actually stopped (at most
+//    REV_MAX_WAIT_MS), and only then flip the direction pin. Flipping while
+//    the wheels still turn is plugging: a current spike in the controller and
+//    a jolt through the frame and the axle clamps.
+//  - The controllers' brake shorts the motor windings, which is harsh at
+//    speed. On a plain stop (stick released) it is applied only once the
+//    wheels are slow (or, without wheel pulses, after the reverse pause).
+//    A requested brake (failsafe, space bar, gamepad dead-man) is immediate.
+static void stepSide(int s, float target, bool brakeReq, bool cut, float dt, uint32_t now,
+                     const Settings &c, float spd) {
   if (cut) {
     sideOut[s] = 0;
     sideBrake[s] = true;
@@ -75,24 +88,34 @@ static void stepSide(int s, float target, bool brakeReq, bool cut, float dt, uin
   }
   float out = sideOut[s];
   bool wantFwd = target > 0 ? true : (target < 0 ? false : sideFwd[s]);
-  if (wantFwd != sideFwd[s]) {
-    // Reverse: slow to zero, pause, then flip the direction pin.
+  bool reversing = wantFwd != sideFwd[s];
+  if (reversing) {
     out = approach(out, 0, c.decel * dt);
-    if (out == 0) {
-      if (sideZeroSince[s] == 0) sideZeroSince[s] = now;
-      if (now - sideZeroSince[s] >= DIR_CHANGE_HOLD_MS) {
-        sideFwd[s] = wantFwd;
-        sideZeroSince[s] = 0;
-      }
-    }
   } else {
     float rate = fabsf(target) > fabsf(out) ? c.accel : c.decel;
     out = approach(out, target, rate * dt);
+  }
+  if (out == 0) {
+    if (sideZeroSince[s] == 0) sideZeroSince[s] = now ? now : 1;
+  } else {
     sideZeroSince[s] = 0;
+  }
+  uint32_t zeroFor = sideZeroSince[s] ? now - sideZeroSince[s] : 0;
+  float stopPps = fmaxf(3.0f, 0.03f * c.maxPps);
+  float slowPps = fmaxf(10.0f, 0.15f * c.maxPps);
+  bool slow = pulsesSeen ? spd < slowPps : zeroFor >= c.revPauseMs;
+  if (reversing && out == 0) {
+    bool stopped = !(c.revWaitStop && pulsesSeen) || spd < stopPps || zeroFor >= REV_MAX_WAIT_MS;
+    if (zeroFor >= c.revPauseMs && stopped) {
+      sideFwd[s] = wantFwd;
+      sideZeroSince[s] = 0;
+      reversing = false;
+    }
   }
   sideOut[s] = out;
   // Hold the wheels at standstill so the rover doesn't roll on slopes.
-  sideBrake[s] = (out == 0) && (brakeReq || target == 0);
+  bool releasing = target == 0 || reversing;
+  sideBrake[s] = (out == 0) && (brakeReq || (releasing && (!c.softBrake || slow)));
 }
 
 // ================================================================== init ==
@@ -172,6 +195,7 @@ void controlTask(void *) {
       uint32_t cnt = pulseCount[w];
       uint32_t d = cnt - lastPulse[w];
       lastPulse[w] = cnt;
+      if (d) pulsesSeen = true;
       int sign = sideFwd[w < 2 ? 0 : 1] ? 1 : -1;
       ticks[w] += sign * (int32_t)d;
       pps[w] = pps[w] * 0.8f + (sign * (float)d / dt) * 0.2f;
@@ -363,7 +387,8 @@ void controlTask(void *) {
         } else {
           state = ST_WEB;
           src = SRC_WEB;
-          mix(constrain(web.y, -1.0f, 1.0f), constrain(web.x, -1.0f, 1.0f) * c.steerGain, L, R);
+          if (web.brake) brake = true;                   // space bar / brake button held
+          else mix(constrain(web.y, -1.0f, 1.0f), constrain(web.x, -1.0f, 1.0f) * c.steerGain, L, R);
         }
       } else if (padArmed) {
         state = ST_PAD;
@@ -402,7 +427,8 @@ void controlTask(void *) {
     for (int s = 0; s < 2; s++) {
       if (fabsf(target[s]) < 0.05f) { stallLatch[2 * s] = stallLatch[2 * s + 1] = false; }
       sideStall[s] = stallLatch[2 * s] || stallLatch[2 * s + 1];
-      stepSide(s, sideStall[s] ? 0 : target[s], brake || sideStall[s], cut, dt, now, c);
+      float spd = fmaxf(fabsf(pps[2 * s]), fabsf(pps[2 * s + 1]));
+      stepSide(s, sideStall[s] ? 0 : target[s], brake || sideStall[s], cut, dt, now, c, spd);
     }
 
     // ---- slip detection

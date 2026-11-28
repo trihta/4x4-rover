@@ -5,7 +5,8 @@
 #include <stddef.h>
 
 static const uint32_t SETTINGS_MAGIC = 0x52565331;   // "RVS1"
-static const uint16_t SETTINGS_VERSION = 5;
+static const uint16_t SETTINGS_VERSION = 6;
+static const uint16_t SETTINGS_V5_SIZE = offsetof(Settings, revPauseMs);   // v5 ended before the v6 fields
 
 #define OFS(member) (uint16_t)offsetof(Settings, member)
 #define TRIM(i) (uint16_t)(offsetof(Settings, trim) + sizeof(float) * (i))
@@ -29,6 +30,9 @@ const SettingDesc SETTINGS[] = {
   {"turnCap",     "Turn-in-place cap (0-1)",     "Driving",     T_FLOAT, OFS(turnCap), 0.05f, 1, 0, nullptr},
   {"accel",       "Acceleration (per s)",        "Driving",     T_FLOAT, OFS(accel), 0.1f, 10, 0, nullptr},
   {"decel",       "Deceleration (per s)",        "Driving",     T_FLOAT, OFS(decel), 0.1f, 20, 0, nullptr},
+  {"revPauseMs",  "Pause before reversing (ms)", "Driving",     T_U16,   OFS(revPauseMs), 100, 3000, 0, nullptr},
+  {"revWaitStop", "Reverse only once the wheels have stopped (needs wheel pulses)", "Driving", T_BOOL, OFS(revWaitStop), 0, 1, 0, nullptr},
+  {"softBrake",   "Stick released: brake only once slow (needs wheel pulses)", "Driving", T_BOOL, OFS(softBrake), 0, 1, 0, nullptr},
   {"steerGain",   "RC steering gain",            "Driving",     T_FLOAT, OFS(steerGain), 0.1f, 1, 0, nullptr},
   {"speedCtl",    "Per-wheel speed control",     "Speed control", T_BOOL, OFS(speedCtl), 0, 1, 0, nullptr},
   {"kp",          "Kp",                          "Speed control", T_FLOAT, OFS(kp), 0, 5, 0, nullptr},
@@ -69,8 +73,8 @@ const SettingDesc SETTINGS[] = {
   {"expDir",      "Expansion J18 pins as inputs (bit mask, 65535 = all inputs)", "Expansion", T_U16, OFS(expDir), 0, 65535, 0, nullptr},
   {"sh1106",      "Display is SH1106 (1.3 in)",  "Panel",       T_BOOL,  OFS(sh1106), 0, 1, SF_REBOOT, nullptr},
   {"webMode",     "Mode without panel",          "Panel",       T_SEL,   OFS(webMode), 0, 2, 0, "Standalone|RC|Pi"},
-  {"webPass",     "Web password (user admin, - to remove)", "Access", T_PASS, OFS(webPass), 0, 23, 0, nullptr},
-  {"udpKey",      "Pi UDP commands need the UDP secret", "Access", T_BOOL, OFS(udpKey), 0, 1, 0, nullptr},
+  {"webPass",     "Web password (user admin, - to remove)", "Access", T_PASS, OFS(webPass), 0, 23, SF_HIDDEN, nullptr},
+  {"udpKey",      "Pi UDP commands need the UDP secret", "Access", T_BOOL, OFS(udpKey), 0, 1, SF_HIDDEN, nullptr},
   {"logStore",    "Log storage",                 "Logging",     T_SEL,   OFS(logStore), 0, 3, 0, "Internal flash|SD card|Both|Off (nothing is written)"},
   {"logIdle",     "Record telemetry while parked (once a second)", "Logging", T_BOOL, OFS(logIdle), 0, 1, 0, nullptr},
   {"fenceAction", "Leaving the geofence",        "GNSS",        T_SEL,   OFS(fenceAction), 0, 2, 0, "Ignore|Slow down|Stop"},
@@ -128,6 +132,12 @@ void settingsNetDefaults(Settings &s) {
   strlcpy(s.hostname, "rover", sizeof(s.hostname));
   s.udpPort = 9000;
   s.httpPort = 80;
+}
+
+static void v6Defaults(Settings &s) {
+  s.revPauseMs = 400;
+  s.revWaitStop = true;
+  s.softBrake = true;
 }
 
 void settingsDefaults(Settings &s) {
@@ -193,6 +203,7 @@ void settingsDefaults(Settings &s) {
   s.padEnabled = true;
   s.padNormal = 0.7f;
   s.padSlow = 0.35f;
+  v6Defaults(s);
 }
 
 static void terminateStrings(Settings &s) {
@@ -204,16 +215,30 @@ static void terminateStrings(Settings &s) {
 
 bool settingsLoad(Settings &s) {
   Preferences p;
+  bool migrated = false;
   bool ok = false;
   if (p.begin("rover", true)) {
-    if (p.getBytesLength("cfg") == sizeof(Settings)) {
+    size_t len = p.getBytesLength("cfg");
+    if (len == sizeof(Settings)) {
       p.getBytes("cfg", &s, sizeof(Settings));
       ok = s.magic == SETTINGS_MAGIC && s.version == SETTINGS_VERSION && s.size == sizeof(Settings);
+    } else if (len == SETTINGS_V5_SIZE) {
+      // 2.6.x settings: keep everything, add the v6 fields with their defaults
+      memset(&s, 0, sizeof(s));
+      p.getBytes("cfg", &s, SETTINGS_V5_SIZE);
+      ok = s.magic == SETTINGS_MAGIC && s.version == 5 && s.size == SETTINGS_V5_SIZE;
+      if (ok) {
+        v6Defaults(s);
+        s.version = SETTINGS_VERSION;
+        s.size = sizeof(Settings);
+        migrated = true;
+      }
     }
     p.end();
   }
   if (!ok) settingsDefaults(s);
   terminateStrings(s);
+  if (migrated) settingsSave(s);
   return ok;
 }
 

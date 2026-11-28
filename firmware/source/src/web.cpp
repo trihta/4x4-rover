@@ -220,6 +220,7 @@ static void handleDrive() {
     Guard lk;
     g.web.x = constrain(x, -1.0f, 1.0f);
     g.web.y = constrain(y, -1.0f, 1.0f);
+    g.web.brake = server.arg("b") == "1";
     g.web.ms = millis();
     g.web.valid = true;
   }
@@ -233,6 +234,7 @@ static void handleArm() {
     Guard lk;
     g.web.armEvent = on ? 1 : 2;
     g.web.x = g.web.y = 0;
+    g.web.brake = false;
     g.web.ms = millis();
     g.web.valid = true;
   }
@@ -615,7 +617,7 @@ static const Endpoint ENDPOINTS[] = {
   {"GET", "/api/status", LVL_READ, "", "Live state: mode, battery, wheels, temperatures, aux outputs, GNSS, gamepad, faults"},
   {"GET", "/api/meta", LVL_READ, "", "Code tables: states, modes, sources, fault bits, aux channels"},
   {"GET", "/api/ws-token", LVL_READ, "", "One-use token (60 s) for the live WebSocket ws://<rover>:81/ws?token=..."},
-  {"POST", "/api/drive", LVL_DRIVE, "x|number|steering -1..1 (right +);y|number|throttle -1..1 (forward +)",
+  {"POST", "/api/drive", LVL_DRIVE, "x|number|steering -1..1 (right +);y|number|throttle -1..1 (forward +);b|integer|1 = brake held (x and y ignored)",
    "Web joystick. Repeat at least every 400 ms while driving, or the rover stops."},
   {"POST", "/api/arm", LVL_DRIVE, "on|integer|1 arm, 0 disarm", "Arm or disarm web driving (Standalone mode)"},
   {"POST", "/api/mode", LVL_DRIVE, "mode|integer|0 Standalone, 1 RC, 2 Pi", "Mode when no panel switch is fitted"},

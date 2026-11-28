@@ -91,6 +91,7 @@ struct WebInput {
   bool valid = false;
   uint32_t ms = 0;
   float x = 0, y = 0;
+  bool brake = false;     // brake held (space bar)
   uint8_t armEvent = 0;   // 1 arm, 2 disarm; consumed by the control task
 };
 

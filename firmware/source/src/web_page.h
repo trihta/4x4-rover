@@ -89,13 +89,17 @@ input[type=file]{max-width:100%}
 <p class="note" id="dNote"></p>
 <div class="row" id="modeRow" hidden><span>Mode</span><button class="b" data-m="0">Standalone</button><button class="b" data-m="1">RC</button><button class="b" data-m="2">Pi</button></div>
 <div class="row" style="margin-top:10px"><button class="b p" id="arm">Arm</button><button class="b d" id="disarm">Disarm</button><span id="dState" class="note"></span></div>
+<div class="row" id="lvlRow" style="margin-top:10px"><span>Speed</span><button class="b" data-l="0.25">Slow</button><button class="b" data-l="0.5">Normal</button><button class="b" data-l="1">Fast</button><span id="inSrc" class="note"></span></div>
 <div id="joy"><div id="knob"></div></div>
-<p class="note" style="text-align:center">Hold and drag to drive, let go to stop. Keyboard: arrow keys or WASD, space stops. Leaving this tab stops and disarms.</p>
+<p class="note" style="text-align:center">Hold and drag to drive, let go to stop. Leaving this tab stops and disarms.</p>
+<p class="note"><b>Keyboard:</b> W A S D or arrows to drive, hold <b>Shift</b> for full speed, hold <b>Space</b> to brake, <b>1 2 3</b> pick the speed. Letting go of the keys rolls to a stop. The rover ramps the speed up and down itself, so tapping keys can't jerk it.</p>
 </div>
 <div class="card"><h2>Gamepad</h2><div id="padInfo" class="note">…</div>
 <div class="row" style="margin-top:10px"><button class="b p" id="padPair">Pair gamepad</button><button class="b" id="padForget">Forget</button></div>
 <p class="note">Xbox Wireless Controller. Click Pair, then hold the pad's pair button until the Xbox logo flashes fast.<br>
-Standalone mode: left stick throttle, right stick steering, <b>hold LB to drive</b>, hold A 1 s to arm, B disarms, X light bar, Y slow mode, RT boost.</p></div>
+Standalone mode: left stick throttle, right stick steering, <b>hold LB to drive</b>, hold A 1 s to arm, B disarms, X light bar, Y slow mode, RT boost.</p>
+<h2 style="margin-top:14px">Gamepad or joystick on this computer</h2><div id="bpadInfo" class="note">Plug it in (USB or Bluetooth to the laptop) and press a button.</div>
+<p class="note">Read by this browser, sent like the on-screen joystick. Gamepad: left stick throttle, right stick steering, <b>hold LB to drive</b>, RT boost to full, B brakes, Start arms, Back disarms. Joystick: stick drives, <b>hold the trigger to drive</b>. The speed buttons set the normal limit.</p></div>
 </div></section>
 
 <section id="power" hidden><div class="grid">
@@ -171,7 +175,8 @@ Standalone mode: left stick throttle, right stick steering, <b>hold LB to drive<
 <p class="note">Read: status, logs, settings. Drive: read, plus arm, drive, mode and the aux channels the Pi may switch. Admin: everything. Programs send the key as the header <code>X-Api-Key</code>. Up to 8 keys.</p></div>
 <div class="card"><h2>Pi link (UDP)</h2><p class="note">The Pi's drive commands come over UDP. They can be signed with a secret (protocol v3), for when they travel over Wi-Fi.</p>
 <div class="row"><button class="b" id="udpShow">Show secret</button><button class="b" id="udpNew">New secret</button></div><div id="udpBox"></div>
-<p class="note">Turn on "Pi UDP commands need the UDP secret" in Settings › Access, then run <code>rover_link.py --secret &lt;secret&gt;</code> on the Pi.</p></div>
+<label class="f" style="margin-top:10px"><span><input type="checkbox" id="udpKey"> Pi commands must be signed with the secret</span></label>
+<p class="note" id="udpKeyMsg">Run <code>rover_link.py --secret &lt;secret&gt;</code> on the Pi before you turn this on, or the Pi can't drive.</p></div>
 </div></section>
 
 <section id="fw" hidden><div class="card"><h2>Firmware update</h2>
@@ -183,7 +188,7 @@ Standalone mode: left stick throttle, right stick steering, <b>hold LB to drive<
 {
 const $=s=>document.querySelector(s);
 const MODES=['Standalone','RC','Pi'];
-let S=null,tab='status',joy={x:0,y:0},keysDown={},settingsList=null;
+let S=null,tab='status',joy={x:0,y:0},keysDown={},settingsList=null,lvl=0.5,ptr=false,brk=false,armBtn=[0,0];
 const post=(u,d)=>fetch(u,{method:'POST',body:new URLSearchParams(d||{})});
 const jpost=async(u,d)=>{const r=await post(u,d);let j={};try{j=await r.json()}catch(e){j={ok:r.ok,error:r.status+' '+r.statusText}}return j};
 const f=(v,d=1,u='')=>v==null?'–':(+v).toFixed(d)+u;
@@ -198,7 +203,7 @@ document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('on',b.da
 if(t==='settings')loadSettings();if(t==='network')loadNet();if(t==='log')loadLog();if(t==='access')loadAccess();
 if(t==='power')loadAux();if(t==='map'){loadGeo();sizeMap()}if(t==='drive')loadPad();
 if(t==='debug')dbgStart();
-if(t!=='drive'){joy.x=joy.y=0;knob(0,0);if(S&&S.armed&&S.src==='web')post('/api/arm',{on:0})}}
+if(t!=='drive'){allStop();if(S&&S.armed&&S.src==='web')post('/api/arm',{on:0})}}
 
 // ---- live status: WebSocket when it works, polling otherwise
 let ws=null,wsOk=false,lastMsg=0;
@@ -242,19 +247,52 @@ if(tab==='map')drawMap()}
 
 // ---- drive
 document.querySelectorAll('#modeRow button').forEach(b=>b.onclick=()=>post('/api/mode',{mode:b.dataset.m}));
-$('#arm').onclick=()=>post('/api/arm',{on:1});$('#disarm').onclick=()=>{joy.x=joy.y=0;knob(0,0);post('/api/arm',{on:0})};
-function keyJoy(){const k=keysDown;let y=(k.ArrowUp||k.w?1:0)-(k.ArrowDown||k.s?1:0),x=(k.ArrowRight||k.d?1:0)-(k.ArrowLeft||k.a?1:0);
-if(x||y||Object.keys(k).length){joy.x=x*0.6;joy.y=y*0.6;knob(joy.x,joy.y)}}
-addEventListener('keydown',e=>{if(tab!=='drive'||e.target.tagName==='INPUT')return;const k=e.key.length===1?e.key.toLowerCase():e.key;
-if(k===' '){keysDown={};joy.x=joy.y=0;knob(0,0);post('/api/drive',{x:0,y:0});e.preventDefault();return}
-if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].includes(k)){keysDown[k]=1;keyJoy();e.preventDefault()}});
-addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(keysDown[k]){delete keysDown[k];if(!Object.keys(keysDown).length){joy.x=joy.y=0;knob(0,0)}else keyJoy()}});
-setInterval(()=>{if(tab==='drive'&&S&&S.mode===0)post('/api/drive',{x:joy.x.toFixed(2),y:joy.y.toFixed(2)})},100);
+$('#arm').onclick=()=>post('/api/arm',{on:1});$('#disarm').onclick=()=>{allStop();post('/api/arm',{on:0})};
+// Web driving inputs: on-screen joystick, keyboard, and a gamepad or joystick
+// plugged into this computer (browser Gamepad API). Brake (space / pad B)
+// wins, then the on-screen joystick, then keys, then the pad. The speed
+// level scales them all; Shift or RT goes to full.
+try{lvl=+localStorage.getItem('lvl')||0.5}catch(e){}
+function setLvl(v){lvl=v;try{localStorage.setItem('lvl',v)}catch(e){}document.querySelectorAll('#lvlRow [data-l]').forEach(b=>b.classList.toggle('p',+b.dataset.l===v))}
+document.querySelectorAll('#lvlRow [data-l]').forEach(b=>b.onclick=()=>setLvl(+b.dataset.l));setLvl(lvl);
+const KEYS=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'];
+const kname=e=>e.key.length===1?e.key.toLowerCase():e.key;
+function allStop(){keysDown={};brk=false;ptr=false;joy.x=joy.y=0;knob(0,0)}
+addEventListener('keydown',e=>{if(tab!=='drive'||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const k=kname(e);
+if(k===' '){brk=true;e.preventDefault();return}
+if(k==='1'||k==='2'||k==='3'){setLvl([0.25,0.5,1][+k-1]);return}
+if(KEYS.includes(k)){keysDown[k]=1;e.preventDefault()}});
+addEventListener('keyup',e=>{const k=kname(e);if(k===' ')brk=false;delete keysDown[k]});
+// a key held while the window loses focus never sends keyup: stop instead
+addEventListener('blur',allStop);document.addEventListener('visibilitychange',()=>{if(document.hidden)allStop()});
+const dz=v=>Math.abs(v)<0.12?0:(v-Math.sign(v)*0.12)/0.88;
+let padSeen='';
+function readPad(){const P=(navigator.getGamepads?[...navigator.getGamepads()]:[]).filter(p=>p&&p.connected);
+if(!P.length){if(padSeen){padSeen='';$('#bpadInfo').textContent='Disconnected. Plug it in and press a button.'}return null}
+const p=P[0],std=p.mapping==='standard',bt=i=>p.buttons[i]&&p.buttons[i].pressed,bv=i=>p.buttons[i]?p.buttons[i].value:0;
+let r;if(std){const arm=bt(9),dis=bt(8);
+if(arm&&!armBtn[0])post('/api/arm',{on:1});if(dis&&!armBtn[1])post('/api/arm',{on:0});armBtn=[arm,dis];
+r={live:bt(4),brake:bt(1),y:-dz(p.axes[1]||0),x:dz(p.axes[2]||0),boost:bv(7)}}
+else r={live:bt(0),brake:false,y:-dz(p.axes[1]||0),x:dz(p.axes[0]||0),boost:0};
+const t=`<b>${esc(p.id.slice(0,40))}</b> · `+(std?'gamepad':'joystick')+(r.live?' · <b>driving</b>':std?' · hold LB to drive':' · hold the trigger to drive');
+if(t!==padSeen){padSeen=t;$('#bpadInfo').innerHTML=t}return r}
+function webInput(){let x=0,y=0,b=brk,src='';const pd=readPad();
+if(b)src='brake';
+else if(ptr){x=joy.x*lvl;y=joy.y*lvl;src='screen'}
+else if(Object.keys(keysDown).length){const k=keysDown;y=(k.ArrowUp||k.w?1:0)-(k.ArrowDown||k.s?1:0);x=(k.ArrowRight||k.d?1:0)-(k.ArrowLeft||k.a?1:0);
+const l=window.shiftHeld?1:lvl;if(y)x*=0.5;x*=l;y*=l;knob(x,y);src='keyboard'+(l===1?', full':'')}
+else if(pd){if(pd.brake){b=true;src='pad brake'}else if(pd.live){const l=lvl+pd.boost*(1-lvl);x=pd.x*l;y=pd.y*l;knob(x,y);src='pad'}}
+if(!ptr&&!src)knob(0,0);
+$('#inSrc').textContent=src?'· '+src:'';return{x,y,b}}
+addEventListener('keydown',e=>{if(e.key==='Shift')window.shiftHeld=true});addEventListener('keyup',e=>{if(e.key==='Shift')window.shiftHeld=false});
+addEventListener('blur',()=>{window.shiftHeld=false});
+setInterval(()=>{if(tab!=='drive')return;const v=webInput();
+if(S&&S.mode===0)post('/api/drive',{x:v.x.toFixed(2),y:v.y.toFixed(2),b:v.b?1:0})},100);
 const J=$('#joy');function knob(x,y){$('#knob').style.left=(50+x*40)+'%';$('#knob').style.top=(50-y*40)+'%'}
 function jmove(e){const r=J.getBoundingClientRect();let x=(e.clientX-r.left)/r.width*2-1,y=-((e.clientY-r.top)/r.height*2-1);
 const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}joy.x=x;joy.y=y;knob(x,y)}
-J.onpointerdown=e=>{J.setPointerCapture(e.pointerId);jmove(e)};J.onpointermove=e=>{if(J.hasPointerCapture(e.pointerId))jmove(e)};
-J.onpointerup=J.onpointercancel=()=>{joy.x=joy.y=0;knob(0,0);post('/api/drive',{x:0,y:0})};
+J.onpointerdown=e=>{J.setPointerCapture(e.pointerId);ptr=true;jmove(e)};J.onpointermove=e=>{if(J.hasPointerCapture(e.pointerId))jmove(e)};
+J.onpointerup=J.onpointercancel=()=>{ptr=false;joy.x=joy.y=0;knob(0,0);post('/api/drive',{x:0,y:0})};
 async function loadPad(){try{const p=await(await fetch('/api/pad')).json();
 $('#padInfo').innerHTML=!p.enabled?'Gamepad is off (Settings › Gamepad).':p.connected?`<b>${esc(p.name)}</b> connected`+(p.battery!=null?`, battery ${p.battery} %`:'')+(p.deadman?', LB held':''):
 esc(p.status)+(p.paired?' · paired with '+esc(p.address):'');$('#padForget').disabled=!p.paired;
@@ -341,6 +379,7 @@ delete b.dataset.c;b.textContent='Clear internal logs';await post('/api/log/clea
 // ---- access
 async function loadAccess(){const L=await(await fetch('/api/settings')).json();const p=L.find(s=>s.k==='webPass');
 $('#passState').textContent=p.set?'A web password is set.':'No web password is set.';
+const u=L.find(s=>s.k==='udpKey');$('#udpKey').checked=!!(u&&u.v);
 try{const K=await(await fetch('/api/keys')).json();
 $('#keyRows').innerHTML=K.length?K.map(k=>`<tr><td>${esc(k.name)}</td><td>${k.level}</td><td>${k.usedAgo==null?'not since power-up':k.usedAgo+' s ago'}</td><td><button class="b" data-del="${k.i}">Delete</button></td></tr>`).join(''):'<tr><td colspan="4" class="note">No keys</td></tr>';
 document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this key? Programs using it stop working.'))return;await post('/api/keys/delete',{i:b.dataset.del});loadAccess()})}catch(e){}}
@@ -351,6 +390,8 @@ $('#keyNew').onclick=async()=>{const r=await jpost('/api/keys',{name:$('#keyName
 $('#keyShow').innerHTML=r.ok?`<div class="keybox">Copy this key now, it won't be shown again:<br><code id="newKey">${esc(r.key)}</code> <button class="b" id="copyKey">Copy</button></div>`:`<p class="note">${esc(r.error||'Not created')}</p>`;
 if(r.ok){$('#copyKey').onclick=()=>navigator.clipboard.writeText(r.key).then(()=>$('#copyKey').textContent='Copied',()=>{});loadAccess()}};
 const showSecret=async m=>{const r=await(m?post('/api/udp-secret'):fetch('/api/udp-secret')).then(x=>x.json());$('#udpBox').innerHTML=`<div class="keybox"><code>${esc(r.secret)}</code></div>`};
+$('#udpKey').onchange=async e=>{const r=await jpost('/api/settings',{udpKey:e.target.checked?1:0});
+$('#udpKeyMsg').textContent=r.ok?(e.target.checked?'On: unsigned Pi commands are now refused.':'Off: the Pi may send unsigned commands.'):'Not saved: '+(r.error||'');loadAccess()};
 $('#udpShow').onclick=()=>showSecret(false);$('#udpNew').onclick=()=>{if(confirm('Make a new secret? The Pi needs the new one.'))showSecret(true)};
 
 // ---- debug views

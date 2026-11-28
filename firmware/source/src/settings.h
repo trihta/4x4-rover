@@ -66,6 +66,10 @@ struct Settings {
   // gamepad
   bool padEnabled;
   float padNormal, padSlow;    // speed limits without boost and in slow mode (0-1)
+  // v6: reversing and stopping (appended; v5 settings are carried over)
+  uint16_t revPauseMs;         // standstill pause before the direction pin flips
+  bool revWaitStop;            // with wheel pulses: reverse only once the wheels have stopped
+  bool softBrake;              // with wheel pulses: when the stick is released, brake only once slow
 };
 
 // SettingType: T_STR and T_PASS are char buffers of (max + 1) bytes, min = shortest

@@ -4,6 +4,18 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.7.0
+
+- **Keyboard driving (Drive tab):** W A S D or arrows. Hold Shift for full speed, hold Space to brake, keys 1 2 3 pick the speed (Slow 25 %, Normal 50 %, Fast 100 %). The speed buttons on the Drive tab set the same limit for the on-screen joystick too. If the browser window loses focus with a key held, the rover stops. Ctrl is not used, because Ctrl+W closes the browser tab.
+- **Gamepad or joystick on the laptop:** the Drive tab reads a gamepad or joystick plugged into the computer (USB or Bluetooth) through the browser and sends it like the on-screen joystick. Gamepad: left stick throttle, right stick steering, hold LB to drive, RT boost to full, B brakes, Start arms, Back disarms. Joystick: stick drives, hold the trigger to drive. Works in Edge and Chrome over plain http (some Firefox versions only allow gamepads on https).
+- **Gentler reversing and stopping** (Settings › Driving):
+  - *Pause before reversing* (default 400 ms, was a fixed 150 ms).
+  - *Reverse only once the wheels have stopped* (default on): with the wheel-speed pulses wired, the direction pin only flips once both wheels on that side have stopped (at most 3 s wait). Flipping while they still turn is plugging: a current spike in the controller and a jolt through the frame and the axle clamps.
+  - *Stick released: brake only once slow* (default on): the controllers' brake shorts the motor windings, which is harsh at speed. It now comes on below 15 % of top speed (without wheel pulses: after the reverse pause). A requested brake (Space, pad B, failsafe, gamepad dead-man, low battery) is still immediate.
+- **Access settings in one place:** the web password and "Pi commands must be signed" are now only on the Access tab, no longer also under Settings.
+- `POST /api/drive` takes `b=1` for brake held.
+- Settings from 2.6.x are kept; the new ones start at their defaults. Same flash layout: the web update is enough, no erase.
+
 ## New in 2.6.6
 
 - **More internal RAM free:**
