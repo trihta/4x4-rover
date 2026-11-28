@@ -6,6 +6,7 @@
 #include <esp_task_wdt.h>
 #include "config.h"
 #include "state.h"
+#include "logstore.h"
 #include "protocol.h"
 #include "ibus.h"
 
@@ -36,6 +37,9 @@ static uint32_t sideZeroSince[2] = {0, 0};
 static bool rcArmed = false, armSwPrev = true;
 static bool piArmed = false, piEnPrev = true;
 static bool webArmed = false;
+static bool padArmed = false;
+static uint32_t padLostMs = 0;
+static bool fenceLimitPrev = false;
 static uint8_t prevMode = 0xFF;
 static bool batCutoff = false;
 static float curScale = 1.0f;     // battery current limit, 0.25-1
@@ -138,7 +142,9 @@ void controlTask(void *) {
     SensorData sn;
     PiInput pi;
     WebInput web;
-    uint8_t webEvt, webMode;
+    PadInput pad;
+    GnssData gn;
+    uint8_t webEvt, padEvt, webMode;
     bool shutdown, ota;
     uint16_t auxState;
     uint32_t motorsOnSince;
@@ -150,6 +156,10 @@ void controlTask(void *) {
       web = g.web;
       webEvt = g.web.armEvent;
       g.web.armEvent = 0;
+      pad = g.pad;
+      padEvt = g.pad.armEvent;
+      g.pad.armEvent = 0;
+      gn = g.gnss;
       shutdown = g.sys.shutdownActive;
       ota = g.sys.otaActive;
       auxState = g.sys.auxState;
@@ -185,15 +195,22 @@ void controlTask(void *) {
     if (!piEn) piArmed = false;
     piEnPrev = piEn;
     bool webAlive = web.valid && (now - web.ms) < WEB_TIMEOUT_MS;
-    if (webEvt == 1) webArmed = true;
+    // Gamepad: the Bluetooth link itself is the heartbeat. A lost pad is
+    // reported as disconnected within the 400 ms supervision timeout.
+    bool padAlive = c.padEnabled && pad.connected;
+    if (webEvt == 1 && !padArmed) webArmed = true;    // standalone: first one to arm keeps it
     if (webEvt == 2) webArmed = false;
+    if (padEvt == 1 && !webArmed && padAlive) padArmed = true;
+    if (padEvt == 2) padArmed = false;
+    if (padArmed && !padAlive) { padArmed = false; padLostMs = now; }
+    if (padLostMs && now - padLostMs < 3000) faults |= F_PAD_LOST;
     if (!rcAlive) faults |= F_RC_LOST;
     if (!piAlive) faults |= F_PI_LOST;
 
     // ---- mode; changing it disarms everything
     uint8_t mode = sn.panelOk ? sn.panelMode : webMode;
     if (mode != prevMode) {
-      rcArmed = piArmed = webArmed = false;
+      rcArmed = piArmed = webArmed = padArmed = false;
       piEnPrev = true;
       prevMode = mode;
     }
@@ -263,8 +280,21 @@ void controlTask(void *) {
     bool brake = false, cut = false;
     uint8_t state = ST_DISARMED, src = SRC_NONE;
 
-    if (shutdown || ota || estop || tiltLatched || batCutoff || tempStop)
-      rcArmed = piArmed = webArmed = false;
+    // ---- geofence (GNSS): outside, or no fix when that is set to stop
+    bool fenceActive = c.fenceAction != 0 && gn.fenceSet;
+    bool fixOk = gn.active && gn.fix > 0 && (now - gn.ms) < 3000;
+    bool fenceOutside = fenceActive && fixOk && gn.outside;
+    bool fenceNoFix = fenceActive && !fixOk && c.fixLostStop;
+    if (c.j10Mode == 2 && !fixOk) faults |= F_GNSS_NOFIX;
+    if (fenceOutside) faults |= F_GEOFENCE;
+    bool fenceLimit = fenceOutside || fenceNoFix;
+    // "Stop" disarms once on the way out; after re-arming the rover may drive
+    // at the fence speed limit, so it can be brought back inside.
+    bool fenceStop = fenceLimit && !fenceLimitPrev && (c.fenceAction == 2 || fenceNoFix);
+    fenceLimitPrev = fenceLimit;
+
+    if (shutdown || ota || estop || tiltLatched || batCutoff || tempStop || fenceStop)
+      rcArmed = piArmed = webArmed = padArmed = false;
 
     if (estop) {
       faults |= F_ESTOP;
@@ -320,26 +350,43 @@ void controlTask(void *) {
         L = constrain(pi.left, -1000, 1000) / 1000.0f;
         R = constrain(pi.right, -1000, 1000) / 1000.0f;
       }
-    } else {                                             // standalone: web joystick
+    } else {                                             // standalone: web joystick or gamepad
       if (rcAlive && !armSw) {
         cut = true;
-        webArmed = false;
-      } else if (!webArmed) {
-        cut = true;
-      } else if (!webAlive) {
-        state = ST_FAILSAFE;
-        brake = true;
-        webArmed = false;
-        faults |= F_WEB_LOST;
+        webArmed = padArmed = false;
+      } else if (webArmed) {
+        if (!webAlive) {
+          state = ST_FAILSAFE;
+          brake = true;
+          webArmed = false;
+          faults |= F_WEB_LOST;
+        } else {
+          state = ST_WEB;
+          src = SRC_WEB;
+          mix(constrain(web.y, -1.0f, 1.0f), constrain(web.x, -1.0f, 1.0f) * c.steerGain, L, R);
+        }
+      } else if (padArmed) {
+        state = ST_PAD;
+        src = SRC_PAD;
+        if (!(pad.buttons & PAD_LB)) {                   // dead-man button released: brake
+          brake = true;
+        } else {
+          float lim = pad.slow ? c.padSlow : c.padNormal + constrain(pad.rt, 0.0f, 1.0f) * (1.0f - c.padNormal);
+          mix(deadband(constrain(pad.ly, -1.0f, 1.0f)), deadband(constrain(pad.rx, -1.0f, 1.0f)) * c.steerGain, L, R);
+          L *= lim;
+          R *= lim;
+        }
       } else {
-        state = ST_WEB;
-        src = SRC_WEB;
-        mix(constrain(web.y, -1.0f, 1.0f), constrain(web.x, -1.0f, 1.0f) * c.steerGain, L, R);
+        cut = true;
       }
     }
     bool armed = src != SRC_NONE;
 
     // ---- shaping
+    if (fenceLimit) {
+      float m = fmaxf(fabsf(L), fabsf(R));
+      if (m > c.fenceSlow) { L *= c.fenceSlow / m; R *= c.fenceSlow / m; }
+    }
     if (sn.bumperFront) { faults |= F_BUMPER; if (L > 0) L = 0; if (R > 0) R = 0; }
     if (sn.bumperRear)  { faults |= F_BUMPER; if (L < 0) L = 0; if (R < 0) R = 0; }
     if (L * R < 0) {                                     // turning in place
@@ -368,7 +415,10 @@ void controlTask(void *) {
     }
 
     // ---- per-wheel duty
-    float maxDuty = c.maxDuty * powerScale * curScale;
+    // 36 V motors on a 48 V pack: cap the average voltage at the motor rating.
+    float voltCap = 1.0f;
+    if (c.motorVolts > 0 && sn.vbatValid && sn.vbat > c.motorVolts) voltCap = c.motorVolts / sn.vbat;
+    float maxDuty = fminf(c.maxDuty, voltCap) * powerScale * curScale;
     for (int w = 0; w < 4; w++) {
       int s = w < 2 ? 0 : 1;
       float mag = fabsf(sideOut[s]);

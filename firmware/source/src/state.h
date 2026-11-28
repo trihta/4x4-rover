@@ -7,11 +7,13 @@
 #include "settings.h"
 
 enum OpMode : uint8_t { MODE_STANDALONE = 0, MODE_RC = 1, MODE_PI = 2 };
-enum DriveSrc : uint8_t { SRC_NONE = 0, SRC_RC = 1, SRC_PI = 2, SRC_WEB = 3 };
+enum DriveSrc : uint8_t { SRC_NONE = 0, SRC_RC = 1, SRC_PI = 2, SRC_WEB = 3, SRC_PAD = 4 };
 enum RoverState : uint8_t {
   ST_DISARMED = 0, ST_RC = 1, ST_PI = 2, ST_WEB = 3, ST_FAILSAFE = 4,
-  ST_LOWBAT = 5, ST_ESTOP = 6, ST_TILT = 7, ST_SHUTDOWN = 8,
+  ST_LOWBAT = 5, ST_ESTOP = 6, ST_TILT = 7, ST_SHUTDOWN = 8, ST_PAD = 9,
 };
+static const int STATE_COUNT = 10;
+static const int SRC_COUNT = 5;
 
 // Fault bits (same numbering as the Pi protocol)
 enum : uint32_t {
@@ -38,16 +40,23 @@ enum : uint32_t {
   F_BAT_COLD     = 1u << 24,
   F_SHUTDOWN     = 1u << 25,
   F_CUR_LIMIT    = 1u << 26,   // battery current limit is reducing power
+  F_J10_MISMATCH = 1u << 27,   // J10 set to Pololu but a GNSS module is talking on it
+  F_GEOFENCE     = 1u << 28,   // outside the geofence
+  F_GNSS_NOFIX   = 1u << 29,   // GNSS fitted but no fix
+  F_LOG_CARD     = 1u << 30,   // SD card chosen for logs but missing, full or failing
+  F_PAD_LOST     = 1u << 31,   // gamepad link lost while armed
 };
-static const int FAULT_COUNT = 27;
+static const int FAULT_COUNT = 32;
 // Faults written to the fault log when they appear
 static const uint32_t F_LOGGED = F_BAT_CUTOFF | F_ESTOP | F_TILT | (0xFu << 10) | (0x3u << 14) |
                                  F_TEMP_LIMIT | F_TEMP_CUTOFF | F_BUMPER | F_IMU_MISSING |
-                                 F_INA_MISSING | F_ADS_MISSING | F_RC_LOST | F_PI_LOST;
+                                 F_INA_MISSING | F_ADS_MISSING | F_RC_LOST | F_PI_LOST |
+                                 F_J10_MISMATCH | F_GEOFENCE | F_LOG_CARD | F_PAD_LOST;
 
 // Aux channels
 enum : uint8_t { AUX_MOTORS = 0, AUX_PI = 1, AUX_LIDAR = 2, AUX_LIGHT = 3, AUX_1 = 4, AUX_2 = 5, AUX_COUNT = 6 };
-static const uint16_t AUX_PI_ALLOWED = (1 << AUX_LIDAR) | (1 << AUX_LIGHT) | (1 << AUX_1) | (1 << AUX_2);
+// Channels the Pi or a drive-level API key may never switch, whatever auxPi says
+static const uint16_t AUX_PROTECTED = (1 << AUX_MOTORS) | (1 << AUX_PI);
 
 struct SensorData {
   bool imuOk = false, inaOk = false, adsOk = false, panelOk = false;
@@ -85,6 +94,40 @@ struct WebInput {
   uint8_t armEvent = 0;   // 1 arm, 2 disarm; consumed by the control task
 };
 
+// Gamepad (Xbox Wireless Controller over Bluetooth LE), written by the pad task
+struct PadInput {
+  bool connected = false;
+  uint32_t ms = 0;                   // last report
+  float lx = 0, ly = 0, rx = 0, ry = 0;   // -1..1, up and right positive
+  float lt = 0, rt = 0;              // 0..1
+  uint32_t buttons = 0;              // PAD_* bits
+  uint8_t armEvent = 0;              // 1 arm (A held 1 s), 2 disarm (B); consumed by the control task
+  bool slow = false;                 // Y toggles
+  uint8_t battery = 255;             // %, 255 unknown
+  char name[24] = "";
+};
+enum : uint32_t {
+  PAD_A = 1u << 0, PAD_B = 1u << 1, PAD_X = 1u << 2, PAD_Y = 1u << 3, PAD_LB = 1u << 4, PAD_RB = 1u << 5,
+  PAD_VIEW = 1u << 6, PAD_MENU = 1u << 7, PAD_XBOX = 1u << 8, PAD_LS = 1u << 9, PAD_RS = 1u << 10,
+  PAD_SHARE = 1u << 11,
+};
+
+// GNSS receiver on J10 (or position from the Pi later)
+struct GnssData {
+  bool active = false;               // J10 set to GNSS and data arriving
+  uint32_t ms = 0;                   // last position
+  uint32_t baud = 0;
+  uint8_t fix = 0;                   // 0 none, 1 GPS, 2 DGPS, 4 RTK fixed, 5 RTK float, 6 estimated
+  uint8_t sats = 0;
+  float hdop = 99;
+  double lat = 0, lon = 0;           // degrees
+  float alt = 0;                     // m
+  float speed = 0;                   // m/s
+  float course = 0;                  // degrees, 0 north
+  bool fenceSet = false, outside = false;
+  float homeDist = -1;               // m, -1 = no home
+};
+
 struct DriveData {
   uint8_t state = ST_DISARMED, mode = MODE_RC, src = SRC_NONE;
   bool armed = false;
@@ -114,6 +157,10 @@ struct SysData {
   float soc = -1;              // % or -1 unknown
   float usedMah = 0, usedWh = 0;
   bool ethUp = false;
+  bool wifiUp = false;                // joined a network
+  bool j10Mismatch = false;
+  bool logCardOk = false;
+  bool clockSet = false;              // real time known (browser, internet or GNSS)
   uint32_t faults = 0;
 };
 
@@ -142,6 +189,8 @@ struct Shared {
   SysData sys;
   Stats stats;
   FaultLog log;
+  PadInput pad;
+  GnssData gnss;
 };
 
 extern Shared g;
@@ -161,7 +210,8 @@ const char *stateName(uint8_t s);
 const char *modeName(uint8_t m);
 const char *srcName(uint8_t s);
 const char *faultName(int bit);
-const char *auxName(int ch);
+// Aux channel name from the settings (copies into buf, returns buf)
+const char *auxName(int ch, char *buf, size_t n);
 
 // Task entry points
 void controlInit();
@@ -172,6 +222,16 @@ void netTask(void *);
 void systemInit();
 void systemTask(void *);
 void systemSaveNow();
+void logFlush();          // write buffered log records now (before power-off)
 void powerLatchInit();
-void powerOff();
 void webTask(void *);
+void logInit();
+void logTask(void *);
+void gnssInit();
+void gnssTask(void *);
+void padInit();
+void padTask(void *);
+void wsTask(void *);
+void consoleTask(void *);
+// Event log (any task; never blocks, drops if the queue is full)
+void logEvent(const char *type, const char *fmt, ...);

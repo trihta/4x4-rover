@@ -147,11 +147,12 @@ private:
   uint8_t addr;
 };
 
-// 10 k B3950 NTC to GND with 10 k to 3.3 V. Returns NAN when open or shorted.
-inline float ntcCelsius(float v) {
+// 10 k NTC (B value from the settings, 3950 typical) to GND with 10 k to
+// 3.3 V. Returns NAN when open or shorted.
+inline float ntcCelsius(float v, float beta = 3950.0f) {
   if (v < 0.05f || v > 3.25f) return NAN;
   float r = 10000.0f * v / (3.3f - v);
-  return 1.0f / (1.0f / 298.15f + logf(r / 10000.0f) / 3950.0f) - 273.15f;
+  return 1.0f / (1.0f / 298.15f + logf(r / 10000.0f) / beta) - 273.15f;
 }
 
 // --------------------------------------------------------------- MCP23017 --

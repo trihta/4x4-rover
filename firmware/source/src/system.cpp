@@ -9,8 +9,10 @@
 #include <WiFi.h>
 #include "config.h"
 #include "state.h"
+#include "logstore.h"
 #include "drivers/sensors_hw.h"
 #include "drivers/oled.h"
+#include "net.h"
 
 static const uint32_t STATS_MAGIC = 0x52565354;   // "RVST"
 
@@ -25,22 +27,41 @@ static void outputsOff() {        // contactor, precharge, aux and LEDs off
 static Oled oled;
 static bool oledOk = false;
 
-// ------------------------------------------------------------- power latch --
+// ------------------------------------------------------- power, header J10 --
+// J10 pin 2 (GPIO 42) is either the Pololu OFF line or the GNSS data input,
+// chosen by the j10Mode setting. The carrier's 10 k pull-down keeps it low.
+// The pin is only ever an input, except for the 100 ms Pololu OFF pulse, and
+// that pulse is refused if anything is driving the line (a GNSS module's TX
+// idles high), so a wrong setting can't make two outputs fight.
+static bool j10Driven = false;     // something other than us pulled J10 pin 2 high
+
 void powerLatchInit() {
-  pinMode(PIN_HOLD, OUTPUT);
-  digitalWrite(PIN_HOLD, POWER_LATCH_POLOLU ? LOW : HIGH);   // stay on
+  pinMode(PIN_J10, INPUT);           // low through the pull-down = Pololu stays on
 }
 
-void powerOff() {
-  Serial.println("Switching power off");
-  Serial.flush();
-  if (POWER_LATCH_POLOLU) {
-    digitalWrite(PIN_HOLD, HIGH);      // pulse the Pololu OFF pin
-    delay(100);
-    digitalWrite(PIN_HOLD, LOW);       // still running = powered over USB
-  } else {
-    digitalWrite(PIN_HOLD, LOW);
+static void j10Watch(uint8_t mode) {
+  if (mode == 1 && !j10Driven && digitalRead(PIN_J10) == HIGH) {
+    j10Driven = true;
+    Guard lk;
+    g.sys.j10Mismatch = true;
   }
+}
+
+// true = power was cut by the Pololu (or we're still running on USB)
+static bool powerOff(uint8_t mode) {
+  Con.println("Switching power off");
+  Serial.flush();
+  if (mode != 1) return false;                         // 1-0-2 switch: the user switches off
+  if (j10Driven || digitalRead(PIN_J10) == HIGH) {     // GNSS on J10: never drive against it
+    Con.println("J10 is driven by something else; not pulsing the Pololu OFF pin");
+    return false;
+  }
+  pinMode(PIN_J10, OUTPUT);
+  digitalWrite(PIN_J10, HIGH);       // pulse the Pololu OFF pin
+  delay(100);
+  digitalWrite(PIN_J10, LOW);
+  pinMode(PIN_J10, INPUT);           // still running = powered over USB
+  return true;
 }
 
 // ------------------------------------------------------------- persistence --
@@ -125,10 +146,11 @@ static float socFromCell(float v, uint8_t chem) {
 void systemInit() {
   loadStats();
   g.sys.auxWanted = g.cfg.auxBoot & 0x3F;
+  if (g.cfg.j10Mode == 1) j10Watch(1);
   g.sys.webMode = g.cfg.webMode;
   mcpOk = mcp.begin();
   oledOk = oled.begin(g.cfg.sh1106);
-  Serial.printf("Panel: MCP23017 %s (0x%02X), display %s\n", mcpOk ? "ok" : "missing", g_mcpAddr, oledOk ? "ok" : "missing");
+  Con.printf("Panel: MCP23017 %s (0x%02X), display %s\n", mcpOk ? "ok" : "missing", g_mcpAddr, oledOk ? "ok" : "missing");
 }
 
 // ================================================================ display ==
@@ -142,18 +164,24 @@ static void line(int row, const char *fmt, ...) {
 }
 
 static int topFault(uint32_t f) {
-  static const int order[] = {8, 9, 4, 18, 10, 11, 12, 13, 25, 0, 1, 2, 17, 26, 16, 3, 24, 19, 14, 15, 7, 5, 20, 21, 23, 22, 6};
+  static const int order[] = {8, 9, 4, 18, 28, 31, 10, 11, 12, 13, 25, 27, 0, 1, 2, 17, 26, 16, 3, 24, 19, 14, 15, 30,
+                              29, 7, 5, 20, 21, 23, 22, 6};
   for (int b : order) if (f & (1u << b)) return b;
   return -1;
 }
 
 static void drawScreen(int screen, int sdPhase, uint32_t sdLeft, const Settings &c, const SensorData &sn,
-                       const DriveData &d, const SysData &sy, const Stats &st, uint32_t faults) {
+                       const DriveData &d, const SysData &sy, const Stats &st, uint32_t faults, const GnssData &gn) {
   oled.clear();
-  if (sdPhase == 2) {
+  if (sdPhase == 2 && c.j10Mode == 1 && !sy.j10Mismatch) {
     oled.text(1, 0, "POWER OFF", 2);
     line(4, "Release the button");
     line(5, "or unplug USB");
+  } else if (sdPhase == 2) {
+    oled.text(0, 0, "SAFE TO", 2);
+    oled.text(2, 0, "SWITCH OFF", 2);
+    line(5, "Main switch to 0");
+    line(7, "Button: start again");
   } else if (sdPhase == 1) {
     oled.text(0, 0, "SHUTDOWN", 2);
     line(3, "Waiting for the Pi");
@@ -167,7 +195,8 @@ static void drawScreen(int screen, int sdPhase, uint32_t sdLeft, const Settings 
     int tf = topFault(faults);
     line(5, "%s", tf >= 0 ? faultName(tf) : "No faults");
     if (sy.ethUp) line(7, "%s", ETH.localIP().toString().c_str());
-    else if (c.apEnabled) line(7, "WiFi %s", WiFi.softAPIP().toString().c_str());
+    else if (sy.wifiUp) line(7, "%s", WiFi.localIP().toString().c_str());
+    else if (c.wifiMode == 1 || c.wifiMode == 3) line(7, "WiFi %s", WiFi.softAPIP().toString().c_str());
   } else if (screen == 1) {
     line(0, "DRIVE  L%+4.0f R%+4.0f", d.sideOut[0] * 100, d.sideOut[1] * 100);
     static const char *nm[] = {"FL", "RL", "FR", "RR"};
@@ -187,13 +216,27 @@ static void drawScreen(int screen, int sdPhase, uint32_t sdLeft, const Settings 
     }
     line(3, "T L%s R%s B%s A%s", t[0], t[1], t[2], t[3]);
     line(4, "Roll %+5.1f Pit %+5.1f", sn.roll, sn.pitch);
-    line(5, "Aux M%c P%d L%d B%d 1%d 2%d", sy.precharge ? 'p' : (sy.auxState & 1) ? '1' : '0', (sy.auxState >> 1) & 1, (sy.auxState >> 2) & 1,
-         (sy.auxState >> 3) & 1, (sy.auxState >> 4) & 1, (sy.auxState >> 5) & 1);
-    if (c.apEnabled) {
+    if (c.j10Mode == 2) {
+      if (gn.active && gn.fix) line(5, "GNSS fix %u sats %u", gn.fix, gn.sats);
+      else line(5, "GNSS %s", gn.active ? "no fix" : "no data");
+    } else if (sy.j10Mismatch) {
+      line(5, "J10 MISMATCH");
+    }
+    if (c.wifiMode == 1 || c.wifiMode == 3) {
       line(6, "WiFi %s", c.apSsid);
       line(7, "Pass %s", c.apPass);
+    } else if (c.wifiMode == 2) {
+      line(6, "WiFi %s", sy.wifiUp ? "joined" : "joining");
+      line(7, "%s", c.staSsid);
     } else {
       line(6, "WiFi off");
+    }
+  } else if (screen == 3) {
+    line(0, "AUX OUTPUTS");
+    for (int i = 0; i < AUX_COUNT; i++) {
+      bool on = (sy.auxState >> i) & 1;
+      const char *st = (i == 0 && sy.precharge) ? "pre" : on ? "on" : "off";
+      line(1 + i, "%-15.15s %s", c.auxName[i], st);
     }
   } else {
     line(0, "COUNTERS");
@@ -213,7 +256,7 @@ void systemTask(void *) {
   TickType_t last = xTaskGetTickCount();
   uint32_t tick = 0;
   int screen = 0;
-  bool btnSeenUp = false, btnDown = false, longFired = false;
+  bool btnSeenUp = false, btnDown = false, longFired = false, netResetDone = false;
   uint32_t btnSince = 0;
   bool offDown = false;
   uint32_t offSince = 0;
@@ -244,6 +287,7 @@ void systemTask(void *) {
     DriveData d;
     SysData sy;
     Stats st;
+    GnssData gn;
     uint32_t faults;
     bool ack;
     {
@@ -253,29 +297,46 @@ void systemTask(void *) {
       d = g.drv;
       sy = g.sys;
       st = g.stats;
+      gn = g.gnss;
       faults = allFaults(g);
       ack = g.pi.shutdownAck;
     }
+    j10Watch(c.j10Mode);
 
     // ---- panel chip plugged in later
     if (!mcpOk && tick % 50 == 0) mcpOk = mcp.begin();
 
+    // ---- held from power-up for 10 s = network settings back to the defaults
+    if (!btnSeenUp && sn.btn && !netResetDone && now >= 10000) {
+      netResetDone = true;
+      netResetDefaults();
+      play({{1500, 2}, {2000, 2}, {2700, 2}, {3000, 4}});
+    }
+
     // ---- power button: short press = next screen, 3 s = shutdown, 10 s = forced off
     bool startShutdown = sy.shutdownRequest;
-    if (!sn.btn) btnSeenUp = true;                 // ignore the press that powered us on
+    if (sn.panelOk && !sn.btn) btnSeenUp = true;  // ignore a press held since power-up
     if (btnSeenUp) {
       if (sn.btn) {
         if (!btnDown) { btnDown = true; btnSince = now; longFired = false; }
         if (!longFired && now - btnSince >= 3000) { longFired = true; startShutdown = true; }
-        if (now - btnSince >= 10000) {
+        if (now - btnSince >= 10000 && sdPhase != 2) {
           systemSaveNow();
           outputsOff();
           sdPhase = 2;
-          powerOff();
+          logEvent("power", "forced off (button held 10 s)");
+          powerOff(c.j10Mode);
         }
       } else if (btnDown) {
         btnDown = false;
-        if (!longFired && now - btnSince >= 50) screen = (screen + 1) % 4;
+        if (!longFired && now - btnSince >= 50) {
+          if (sdPhase == 2) {                    // safe to switch off, but the user wants to go on
+            Con.println("Restarting");
+            Serial.flush();
+            ESP.restart();
+          }
+          screen = (screen + 1) % 5;
+        }
       }
     }
 
@@ -283,11 +344,12 @@ void systemTask(void *) {
     if (sn.offBtn) {
       if (!offDown) { offDown = true; offSince = now; }
       if (now - offSince >= 1000) startShutdown = true;
-      if (now - offSince >= 10000) {
+      if (now - offSince >= 10000 && sdPhase != 2) {
         systemSaveNow();
         outputsOff();
         sdPhase = 2;
-        powerOff();
+        logEvent("power", "forced off (OFF button held 10 s)");
+        powerOff(c.j10Mode);
       }
     } else {
       offDown = false;
@@ -296,6 +358,7 @@ void systemTask(void *) {
     // ---- shutdown sequence
     if (startShutdown && sdPhase == 0) {
       sdPhase = 1;
+      logEvent("power", "shutdown started");
       sdSince = now;
       ackSince = 0;
       play({{2700, 2}, {0, 1}, {2000, 2}, {0, 1}, {1500, 4}});
@@ -317,17 +380,20 @@ void systemTask(void *) {
       sdLeft = now < deadline ? (deadline - now) / 1000 : 0;
       if (!piPowered || now >= deadline) {
         sdPhase = 2;
+        logEvent("power", ack ? "Pi confirmed, outputs off" : "outputs off without Pi confirmation");
         systemSaveNow();
+        logFlush();
         outputsOff();
         { Guard lk; g.sys.auxState = 0; g.sys.precharge = false; }
         vTaskDelay(pdMS_TO_TICKS(200));
-        powerOff();
+        if (!powerOff(c.j10Mode)) play({{2700, 1}, {0, 1}, {2700, 1}});   // 1-0-2 switch: two beeps = safe
       }
     }
 
     // ---- aux outputs
     uint16_t wanted = sy.auxWanted & 0x3F;
     if (d.rcLight) wanted |= 1 << AUX_LIGHT;
+    if (faults & F_BAT_CUTOFF) wanted &= ~(c.auxLowOff & ~AUX_PROTECTED);
     bool motors = (d.armed || (d.lastArmedMs && now - d.lastArmedMs < c.motorsOffS * 1000UL) || (wanted & 1)) &&
                   !(faults & F_ESTOP) && sdPhase == 0;
     if (sdPhase == 2) motors = false;
@@ -359,6 +425,9 @@ void systemTask(void *) {
     if (mcpOk && sdPhase != 2) {
       mcp.writeB((aux & 0x3F) | (green << PANEL_LED_GREEN_BIT) | (red << PANEL_LED_RED_BIT));
       mcp.writeA((precharge ? (1 << PANEL_PRECHARGE_BIT) : 0) | (buzzerOn ? (1 << PANEL_BUZZER_BIT) : 0));
+    } else if (mcpOk && sdPhase == 2) {
+      mcp.writeB(1 << PANEL_LED_GREEN_BIT);   // all outputs off, steady green = safe to switch off
+      mcp.writeA(buzzerOn ? (1 << PANEL_BUZZER_BIT) : 0);
     }
 
     // ---- energy and state of charge
@@ -379,6 +448,7 @@ void systemTask(void *) {
       }
       if (soc >= 0 && soc < 20) sysFaults |= F_BAT_WARN;
     }
+    if (j10Driven) sysFaults |= F_J10_MISMATCH;
     if ((faults | sysFaults) & F_BAT_WARN && now - lastBatBeep > 30000) {
       lastBatBeep = now;
       play({{3000, 1}, {0, 1}, {3000, 1}, {0, 1}, {3000, 1}});
@@ -410,7 +480,7 @@ void systemTask(void *) {
       g.sys.soc = soc;
       g.sys.usedMah = usedMah;
       g.sys.usedWh = usedWh;
-      g.sys.faults = (g.sys.faults & (F_ETH_DOWN | F_SHUTDOWN)) | sysFaults;
+      g.sys.faults = (g.sys.faults & (F_ETH_DOWN | F_SHUTDOWN | F_LOG_CARD)) | sysFaults;
       Stats &s = g.stats;
       if (tick % 10 == 0) s.poweredS++;
       if (drivingMs >= 1000) { s.drivingS++; drivingMs -= 1000; }
@@ -437,13 +507,13 @@ void systemTask(void *) {
       s2.soc = soc;
       s2.usedMah = usedMah;
       s2.usedWh = usedWh;
-      drawScreen(screen, sdPhase, sdLeft, c, sn, d, s2, st, faults | sysFaults);
+      drawScreen(screen, sdPhase, sdLeft, c, sn, d, s2, st, faults | sysFaults, gn);
     }
 
     // ---- serial status, 1 Hz
     if (tick % 10 == 0) {
       int tf = topFault(faults | sysFaults);
-      Serial.printf("%-8s %-10s src %-4s bat %5.2fV %5.1fA soc %3.0f%%  L%+.2f R%+.2f  aux 0x%02X  rc %lu/%lu  %s\n",
+      Con.printf("%-8s %-10s src %-4s bat %5.2fV %5.1fA soc %3.0f%%  L%+.2f R%+.2f  aux 0x%02X  rc %lu/%lu  %s\n",
                     stateName(d.state), modeName(d.mode), srcName(d.src), sn.vbat, sn.current, soc,
                     d.sideOut[0], d.sideOut[1], aux, (unsigned long)d.rcFrames, (unsigned long)d.rcErrors,
                     tf >= 0 ? faultName(tf) : "no faults");

@@ -1,12 +1,18 @@
 #pragma once
-// UDP protocol v2 between the Raspberry Pi and the ESP32.
+// UDP protocol between the Raspberry Pi and the ESP32, versions 2 and 3.
 // Little-endian, packed, CRC16-CCITT (init 0xFFFF) over all bytes before crc.
 // Mirrored in tools/rover_link.py.
+//
+// The rover answers each subscriber in the version it speaks. Version 3 adds
+// an 8-byte signature to commands and pings (first 8 bytes of HMAC-SHA256
+// with the UDP secret over all bytes before the tag; zeros when the "UDP
+// needs the secret" setting is off) and GNSS fields to telemetry.
 #include <stdint.h>
 #include <stddef.h>
 
 #define PROTO_MAGIC    0x5652   // bytes 'R','V'
 #define PROTO_VERSION  2
+#define PROTO_V3       3
 
 enum : uint8_t { MSG_CMD = 1, MSG_TELEM = 2, MSG_PING = 3 };
 
@@ -79,7 +85,52 @@ struct __attribute__((packed)) TelemPacket {
   uint16_t crc;
 };
 
+// ---- version 3
+struct __attribute__((packed)) CmdPacketV3 {
+  uint16_t magic;
+  uint8_t  version;    // 3
+  uint8_t  type;       // MSG_CMD
+  uint16_t seq;
+  int16_t  left;
+  int16_t  right;
+  uint8_t  flags;
+  uint8_t  reserved;
+  uint16_t aux_mask;
+  uint16_t aux_value;
+  uint8_t  tag[8];
+  uint16_t crc;
+};
+
+struct __attribute__((packed)) PingPacketV3 {
+  uint16_t magic;
+  uint8_t  version;    // 3
+  uint8_t  type;       // MSG_PING
+  uint16_t seq;
+  uint8_t  flags;
+  uint8_t  reserved;
+  uint8_t  tag[8];
+  uint16_t crc;
+};
+
+struct __attribute__((packed)) TelemPacketV3 {
+  uint8_t  v2[84];        // a version-2 telemetry packet without its crc (version byte = 3)
+  int32_t  lat_e7;        // degrees x 1e7
+  int32_t  lon_e7;
+  int16_t  alt_dm;        // 0.1 m
+  uint16_t speed_cms;     // cm/s
+  uint16_t course_cd;     // 0.01 deg
+  uint8_t  fix;           // 0 none, 1 GPS, 2 DGPS, 4 RTK fixed, 5 RTK float
+  uint8_t  sats;
+  uint16_t hdop_c;        // 0.01
+  uint8_t  gnss_flags;    // bit 0 fence set, bit 1 outside, bit 2 data arriving
+  uint8_t  pad;           // gamepad: bit 0 connected, bit 1 dead-man held, bit 2 slow mode
+  uint16_t crc;
+};
+
 static_assert(sizeof(CmdPacket) == 18, "CmdPacket size");
+static_assert(sizeof(CmdPacketV3) == 26, "CmdPacketV3 size");
+static_assert(sizeof(PingPacketV3) == 18, "PingPacketV3 size");
+static_assert(sizeof(TelemPacketV3) == 106, "TelemPacketV3 size");
 static_assert(sizeof(PingPacket) == 10, "PingPacket size");
 static_assert(sizeof(TelemPacket) == 86, "TelemPacket size");
 

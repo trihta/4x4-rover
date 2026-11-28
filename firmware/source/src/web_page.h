@@ -1,5 +1,6 @@
 #pragma once
-// The test page served at http://<rover>/  (plain HTML, CSS and JS, no CDN).
+// The web page served at http://<rover>/  (plain HTML, CSS and JS, no CDN).
+// Map tiles come from OpenStreetMap only when the phone or laptop has internet.
 static const char WEB_PAGE[] = R"rawpage(<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -7,43 +8,60 @@ static const char WEB_PAGE[] = R"rawpage(<!doctype html>
 <style>
 :root{--bg:#f3f4f2;--card:#fff;--fg:#1d2126;--mut:#68707a;--line:#d9ddd8;--acc:#c46f12;--ok:#2f7d3b;--warn:#b7791f;--bad:#c0392b;--knob:#1d2126}
 @media(prefers-color-scheme:dark){:root{--bg:#121518;--card:#1b1f24;--fg:#e7e9ea;--mut:#949ba3;--line:#2c3238;--acc:#f0a03c;--ok:#5cbf6b;--warn:#e0a83e;--bad:#ef6b5d;--knob:#e7e9ea}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:0 max(14px,env(safe-area-inset-left)) 40px}
-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 0 8px}
-h1{font-size:20px;margin:0;letter-spacing:.02em}
-.pill{padding:3px 10px;border-radius:99px;font-weight:600;font-size:13px;background:var(--line)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:0 max(14px,env(safe-area-inset-left)) 40px}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 0 8px}
+h1{font-size:20px;margin:0}
+a{color:var(--acc)}
+.pill{padding:3px 10px;border-radius:99px;font-weight:600;font-size:13px;background:var(--line);white-space:nowrap}
 .pill.ok{background:var(--ok);color:#fff}.pill.bad{background:var(--bad);color:#fff}.pill.warn{background:var(--warn);color:#fff}
 #bat{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mut)}
-nav{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:14px}
+nav{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:14px}
 nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);padding:9px 10px;font:inherit;cursor:pointer;white-space:nowrap}
 nav button.on{color:var(--fg);border-color:var(--acc);font-weight:600}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
-.card h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:0 0 8px}
+.banner{border-radius:10px;padding:10px 14px;margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.banner.bad{background:color-mix(in srgb,var(--bad) 16%,var(--card));border:1px solid var(--bad)}
+.banner.warn{background:color-mix(in srgb,var(--warn) 18%,var(--card));border:1px solid var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card h2{font-size:13px;color:var(--mut);margin:0 0 8px;font-weight:600}
 .big{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:4px 6px;text-align:right;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}th{color:var(--mut);font-weight:500;font-size:13px}
-.kv{display:flex;justify-content:space-between;gap:8px;padding:2px 0}.kv span:last-child{font-variant-numeric:tabular-nums;font-weight:550}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:5px 6px;text-align:right;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}th{color:var(--mut);font-weight:500;font-size:13px}
+.kv{display:flex;justify-content:space-between;gap:8px;padding:2px 0}.kv span:last-child{font-variant-numeric:tabular-nums;font-weight:550;text-align:right}
 .faults span{display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad);font-size:13px}
-button.b{font:inherit;font-weight:600;padding:10px 18px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
-button.b.p{background:var(--acc);border-color:var(--acc);color:#111}button.b.d{background:var(--bad);border-color:var(--bad);color:#fff}
-button.b:focus-visible,nav button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button.b,a.b{font:inherit;font-weight:600;padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;text-decoration:none;display:inline-block;min-height:40px}
+button.b.p,a.b.p{background:var(--acc);border-color:var(--acc);color:#111}button.b.d{background:var(--bad);border-color:var(--bad);color:#fff}
+button.b:disabled{opacity:.5;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #joy{width:min(78vw,300px);aspect-ratio:1;border-radius:50%;border:2px solid var(--line);background:radial-gradient(circle,var(--card) 0 60%,var(--bg) 100%);position:relative;touch-action:none;margin:14px auto}
 #knob{width:64px;height:64px;border-radius:50%;background:var(--knob);opacity:.85;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
 .note{color:var(--mut);font-size:14px}
 .sw{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.sw:last-child{border:0}
-.tog{width:52px;height:30px;border-radius:99px;border:0;background:var(--line);position:relative;cursor:pointer}
+.tog{width:52px;height:30px;border-radius:99px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}
 .tog::after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s}
 .tog.on{background:var(--ok)}.tog.on::after{left:25px}
 label.f{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
-label.f input[type=number],label.f input[type=password],label.f input[type=text]{width:110px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;text-align:right}
+input,select{font:inherit;font-size:16px;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+label.f input[type=number],label.f input[type=password],label.f input[type=text],label.f select{width:min(190px,50vw)}
+label.f input[type=number]{text-align:right}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+.aux td{text-align:center}.aux td:first-child{text-align:left}.aux input[type=text]{width:100%;min-width:110px}
+[hidden]{display:none!important}
+#mapC{width:100%;height:min(62vh,520px);border-radius:10px;border:1px solid var(--line);touch-action:none;display:block;background:var(--card)}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;overflow-wrap:anywhere}
+.keybox{padding:10px;border-radius:8px;background:var(--bg);border:1px dashed var(--acc);margin-top:8px}
+details summary{cursor:pointer;color:var(--mut);margin-top:8px}
 progress{width:100%}
 @media(prefers-reduced-motion:reduce){.tog::after{transition:none}}
 </style></head><body>
-<header><h1>Rover</h1><span id="state" class="pill">…</span><span id="modeTag" class="pill"></span><span id="bat"></span></header>
+<header><h1>Rover</h1><span id="state" class="pill">…</span><span id="modeTag" class="pill"></span><a href="/docs" target="_blank">API docs</a><span id="bat"></span></header>
+<div id="bannerOpen" class="banner bad" hidden><b>Open access.</b><span>No web password and no API keys are set: anyone on this network can drive the rover.</span><button class="b" data-go="access">Set a password</button></div>
+<div id="bannerNet" class="banner warn" hidden><b>Testing network settings.</b><span id="netLeft"></span><button class="b p" id="netKeepB">Keep</button><button class="b" id="netRevertB">Go back now</button></div>
+<div id="bannerJ10" class="banner bad" hidden><b>J10 mismatch.</b><span>J10 is set to Pololu, but something is driving its pin (a GNSS module?). The Pololu OFF pulse is blocked. Check Settings › Power.</span></div>
 <nav>
 <button data-t="status" class="on">Status</button><button data-t="drive">Drive</button><button data-t="power">Power</button>
-<button data-t="settings">Settings</button><button data-t="log">Log</button><button data-t="fw">Firmware</button>
+<button data-t="map">Map</button><button data-t="settings">Settings</button><button data-t="network">Network</button>
+<button data-t="log">Log</button><button data-t="access">Access</button><button data-t="fw">Firmware</button>
 </nav>
 
 <section id="status"><div class="grid">
@@ -52,67 +70,139 @@ progress{width:100%}
 <div class="kv"><span>State of charge</span><span id="sSoc">–</span></div><div class="kv"><span>Used since power-up</span><span id="sUsed">–</span></div></div>
 <div class="card"><h2>Drive</h2><table><thead><tr><th>Wheel</th><th>Duty</th><th>Pulses/s</th></tr></thead><tbody id="wheels"></tbody></table>
 <div class="kv"><span>Source</span><span id="sSrc">–</span></div></div>
-<div class="card"><h2>Sensors</h2><div class="kv"><span>Controllers L / R</span><span id="sTc">–</span></div>
+<div class="card"><h2>Sensors and links</h2><div class="kv"><span>Controllers L / R</span><span id="sTc">–</span></div>
 <div class="kv"><span>Battery / ambient</span><span id="sTb">–</span></div><div class="kv"><span>Roll / pitch</span><span id="sTilt">–</span></div>
-<div class="kv"><span>RC link</span><span id="sRc">–</span></div><div class="kv"><span>Ethernet</span><span id="sEth">–</span></div>
+<div class="kv"><span>RC link</span><span id="sRc">–</span></div><div class="kv"><span>Ethernet / Wi-Fi joined</span><span id="sEth">–</span></div>
+<div class="kv"><span>Gamepad</span><span id="sPad">–</span></div><div class="kv"><span>GNSS</span><span id="sGnss">–</span></div>
+<div class="kv"><span>Log storage</span><span id="sLog">–</span></div>
 <div class="kv"><span>Uptime</span><span id="sUp">–</span></div><div class="kv"><span>Firmware</span><span id="sFw">–</span></div></div>
 <div class="card"><h2>Faults</h2><div class="faults" id="sF"></div></div>
 </div></section>
 
-<section id="drive" hidden>
+<section id="drive" hidden><div class="grid">
 <div class="card">
 <p class="note" id="dNote"></p>
 <div class="row" id="modeRow" hidden><span>Mode</span><button class="b" data-m="0">Standalone</button><button class="b" data-m="1">RC</button><button class="b" data-m="2">Pi</button></div>
 <div class="row" style="margin-top:10px"><button class="b p" id="arm">Arm</button><button class="b d" id="disarm">Disarm</button><span id="dState" class="note"></span></div>
 <div id="joy"><div id="knob"></div></div>
-<p class="note" style="text-align:center">Hold and drag to drive. Let go to stop. Leaving this tab stops and disarms.</p>
+<p class="note" style="text-align:center">Hold and drag to drive, let go to stop. Keyboard: arrow keys or WASD, space stops. Leaving this tab stops and disarms.</p>
+</div>
+<div class="card"><h2>Gamepad</h2><div id="padInfo" class="note">…</div>
+<div class="row" style="margin-top:10px"><button class="b p" id="padPair">Pair gamepad</button><button class="b" id="padForget">Forget</button></div>
+<p class="note">Xbox Wireless Controller. Click Pair, then hold the pad's pair button until the Xbox logo flashes fast.<br>
+Standalone mode: left stick throttle, right stick steering, <b>hold LB to drive</b>, hold A 1 s to arm, B disarms, X light bar, Y slow mode, RT boost.</p></div>
 </div></section>
 
 <section id="power" hidden><div class="grid">
-<div class="card"><h2>Power channels</h2><div id="auxList"></div></div>
+<div class="card" style="grid-column:1/-1"><h2>Aux outputs</h2>
+<div style="overflow-x:auto"><table class="aux"><thead><tr><th>Name</th><th>On</th><th>On at power-up</th><th>Pi may switch</th><th>Off at battery cutoff</th></tr></thead><tbody id="auxRows"></tbody></table></div>
+<p class="note">Channel 0 (motor contactor) and 1 (Raspberry Pi) keep their safety roles: the Pi can't switch them, and they don't follow the cutoff setting.</p>
+<div class="row"><button class="b p" id="auxSave">Save names and options</button><span id="auxMsg" class="note"></span></div></div>
 <div class="card" id="expCard" hidden><h2>Expansion (J18, J19)</h2>
 <p class="note">Analog in AN0-AN3 (0-3.3 V)</p><div class="row" id="anRow"></div>
-<p class="note" style="margin-top:10px">J18 pins: filled = high. Pins set as outputs in Settings &rsaquo; Expansion can be switched here.</p>
+<p class="note" style="margin-top:10px">J18 pins: filled = high. Pins set as outputs in Settings › Expansion can be switched here.</p>
 <div id="expPins" style="display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:6px"></div></div>
-<div class="card"><h2>Shutdown</h2><p class="note">Stops the rover, tells the Pi to power off, saves the counters and switches everything off.</p>
+<div class="card"><h2>Shutdown</h2><p class="note">Stops the rover, tells the Pi to power off, opens the contactor and saves the logs. With the 1-0-2 switch the display then shows "safe to switch off".</p>
 <button class="b d" id="sdBtn">Shut down</button></div>
 </div></section>
 
-<section id="settings" hidden><div class="card"><form id="setForm"></form>
-<div class="row" style="margin-top:12px"><button class="b p" id="saveSet">Save settings</button><span id="setMsg" class="note"></span></div></div></section>
+<section id="map" hidden><div class="card">
+<div class="row" style="margin-bottom:8px"><span id="gInfo" class="note">…</span></div>
+<canvas id="mapC"></canvas>
+<div class="row" style="margin-top:8px">
+<button class="b" id="mCenter">Centre on rover</button><button class="b" id="mZin">+</button><button class="b" id="mZout">−</button>
+<label class="row note"><input type="checkbox" id="mTiles" checked> Map background (needs internet)</label></div>
+<div class="row" style="margin-top:8px">
+<button class="b" id="hHere">Set home at the rover</button><button class="b" id="hClear">Clear home</button>
+<button class="b" id="fDraw">Draw geofence</button><button class="b p" id="fSave" hidden>Save geofence</button><button class="b" id="fUndo" hidden>Undo corner</button><button class="b" id="fCancel" hidden>Cancel</button><button class="b" id="fClear">Clear geofence</button></div>
+<p class="note" id="mNote">Drag to move, wheel or +/− to zoom. Geofence: click Draw, then click 3 to 16 corners on the map. What leaving it does is set in Settings › GNSS.</p>
+<p class="note">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors.</p>
+</div></section>
+
+<section id="settings" hidden><div class="card"><form id="setForm" onsubmit="return false"></form>
+<div class="row" style="margin-top:12px"><button class="b p" id="saveSet">Save settings</button><button class="b" id="restartB">Restart controller</button><span id="setMsg" class="note"></span></div></div></section>
+
+<section id="network" hidden><div class="grid">
+<div class="card"><h2>Now</h2><div id="netNow" class="note">…</div></div>
+<div class="card" style="grid-column:span 2"><h2>Network settings</h2><form id="netForm" onsubmit="return false"></form>
+<div class="row" style="margin-top:12px"><button class="b p" id="netTestB">Test these settings</button><span id="netMsg" class="note"></span></div>
+<p class="note">Test applies them for 2 minutes. Click Keep in the yellow bar to save them; if you can't reach the rover any more, wait 2 minutes and it goes back by itself. If the address changes, open the new one (or http://name.local) and click Keep there. Lost for good: hold the panel button 10 s while switching on, or type <code>net reset</code> on the USB console.</p></div>
+</div></section>
 
 <section id="log" hidden><div class="grid">
 <div class="card"><h2>Counters</h2><div id="counters"></div></div>
+<div class="card"><h2>Storage</h2><div id="storage"></div>
+<div class="row" style="margin-top:8px"><button class="b" id="cardEject">Eject SD card</button><button class="b" id="cardMount">Mount SD card</button></div>
+<p class="note">Choose internal flash, SD card or both in Settings › Logging. Eject before pulling the card out.</p></div>
+<div class="card"><h2>Download</h2>
+<div class="row"><a class="b p" href="/api/support">Support bundle</a><a class="b" href="/api/log/events.csv">Events</a></div>
+<div class="row" style="margin-top:8px"><a class="b" href="/api/log/telemetry.csv?minutes=60">Telemetry, last hour</a><a class="b" href="/api/log/telemetry.csv?minutes=0">Telemetry, all</a></div>
+<p class="note">Something went wrong? Send the support bundle: it holds the settings (no passwords), events, the last 10 minutes and the crash captures.</p></div>
+<div class="card"><h2>Crash captures</h2><p class="note">The 60 s before each serious fault, 50 times a second.</p><div id="crashes"></div></div>
 <div class="card"><h2>Last faults</h2><table><thead><tr><th>Work time</th><th>Fault</th></tr></thead><tbody id="logRows"></tbody></table></div>
+<div class="card"><h2>Files</h2><details><summary>Internal flash</summary><div id="filesInt"></div></details>
+<details><summary>SD card</summary><div id="filesCard"></div></details>
+<div class="row" style="margin-top:10px"><button class="b d" id="logClear">Clear internal logs</button></div></div>
+</div></section>
+
+<section id="access" hidden><div class="grid">
+<div class="card"><h2>Web password</h2><p class="note" id="passState"></p>
+<label class="f"><span>New password (user admin)</span><input type="password" id="newPass" autocomplete="new-password" maxlength="23"></label>
+<div class="row" style="margin-top:10px"><button class="b p" id="passSet">Set password</button><button class="b" id="passDel">Remove password</button></div>
+<p class="note">The browser asks for it once. Lost it: type <code>access reset</code> on the USB console.</p></div>
+<div class="card" style="grid-column:span 2"><h2>API keys</h2>
+<div style="overflow-x:auto"><table><thead><tr><th>Name</th><th>Level</th><th>Last used</th><th></th></tr></thead><tbody id="keyRows"></tbody></table></div>
+<div class="row" style="margin-top:10px"><input id="keyName" placeholder="Name, e.g. pi" maxlength="15">
+<select id="keyLevel"><option value="read">Read</option><option value="drive" selected>Drive</option><option value="admin">Admin</option></select>
+<button class="b p" id="keyNew">Create key</button></div><div id="keyShow"></div>
+<p class="note">Read: status, logs, settings. Drive: read, plus arm, drive, mode and the aux channels the Pi may switch. Admin: everything. Programs send the key as the header <code>X-Api-Key</code>. Up to 8 keys.</p></div>
+<div class="card"><h2>Pi link (UDP)</h2><p class="note">The Pi's drive commands come over UDP. They can be signed with a secret (protocol v3), for when they travel over Wi-Fi.</p>
+<div class="row"><button class="b" id="udpShow">Show secret</button><button class="b" id="udpNew">New secret</button></div><div id="udpBox"></div>
+<p class="note">Turn on "Pi UDP commands need the UDP secret" in Settings › Access, then run <code>rover_link.py --secret &lt;secret&gt;</code> on the Pi.</p></div>
 </div></section>
 
 <section id="fw" hidden><div class="card"><h2>Firmware update</h2>
-<p class="note">Choose the firmware.bin from the PlatformIO build (.pio/build/rover/firmware.bin). The rover stops while it installs, then restarts.</p>
+<p class="note">Choose the firmware .bin made for web updates. The rover stops while it installs, then restarts.</p>
 <input type="file" id="fwFile" accept=".bin"><div class="row" style="margin-top:10px"><button class="b p" id="fwBtn">Install</button></div>
 <progress id="fwProg" value="0" max="100" hidden></progress><p id="fwMsg" class="note"></p></div></section>
 
 <script>
+{
 const $=s=>document.querySelector(s);
-const AUX=['Motor contactor','Raspberry Pi','LiDAR','Light bar','Aux 1','Aux 2'];
 const MODES=['Standalone','RC','Pi'];
-let S=null,tab='status',joy={x:0,y:0};
+let S=null,tab='status',joy={x:0,y:0},keysDown={},settingsList=null;
 const post=(u,d)=>fetch(u,{method:'POST',body:new URLSearchParams(d||{})});
+const jpost=async(u,d)=>{const r=await post(u,d);let j={};try{j=await r.json()}catch(e){j={ok:r.ok,error:r.status+' '+r.statusText}}return j};
 const f=(v,d=1,u='')=>v==null?'–':(+v).toFixed(d)+u;
 const hm=s=>Math.floor(s/3600)+':'+String(Math.floor(s/60)%60).padStart(2,'0')+' h';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':(n/1024).toFixed(0)+' KB';
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
 function show(t){tab=t;document.querySelectorAll('section').forEach(e=>e.hidden=e.id!==t);
 document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-if(t==='settings')loadSettings();if(t==='log')loadLog();if(t!=='drive'){joy.x=joy.y=0;knob(0,0)}}
+if(t==='settings')loadSettings();if(t==='network')loadNet();if(t==='log')loadLog();if(t==='access')loadAccess();
+if(t==='power')loadAux();if(t==='map'){loadGeo();sizeMap()}if(t==='drive')loadPad();
+if(t!=='drive'){joy.x=joy.y=0;knob(0,0);if(S&&S.armed&&S.src==='web')post('/api/arm',{on:0})}}
 
-async function poll(){try{const r=await fetch('/api/status',{cache:'no-store'});S=await r.json();render()}
-catch(e){$('#state').textContent='offline';$('#state').className='pill bad'}setTimeout(poll,250)}
+// ---- live status: WebSocket when it works, polling otherwise
+let ws=null,wsOk=false,lastMsg=0;
+async function startWs(){try{const t=await(await fetch('/api/ws-token',{cache:'no-store'})).json();
+ws=new WebSocket('ws://'+location.hostname+':'+t.port+'/ws?token='+t.token);
+ws.onmessage=e=>{try{S=JSON.parse(e.data);lastMsg=Date.now();wsOk=true;render()}catch(x){}};
+ws.onclose=()=>{wsOk=false;setTimeout(startWs,3000)};ws.onerror=()=>{try{ws.close()}catch(x){}}}catch(e){setTimeout(startWs,5000)}}
+async function poll(){if(!wsOk||Date.now()-lastMsg>1500){try{const r=await fetch('/api/status',{cache:'no-store'});S=await r.json();lastMsg=Date.now();render()}
+catch(e){$('#state').textContent='offline';$('#state').className='pill bad'}}setTimeout(poll,wsOk?1000:300)}
 
 function render(){
 const st=$('#state');st.textContent=S.st;
-st.className='pill '+(['RC','PI','WEB'].includes(S.st)?'ok':['ESTOP','TILT','LOWBAT','FAILSAFE'].includes(S.st)?'bad':S.st==='SHUTDOWN'?'warn':'');
+st.className='pill '+(['RC','PI','WEB','PAD'].includes(S.st)?'ok':['ESTOP','TILT','LOWBAT','FAILSAFE'].includes(S.st)?'bad':S.st==='SHUTDOWN'?'warn':'');
 $('#modeTag').textContent=MODES[S.mode]+' mode';
 $('#bat').textContent=(S.v?f(S.v,2,' V'):'no battery')+(S.soc!=null?' · '+S.soc+' %':'');
+$('#bannerOpen').hidden=!S.open;$('#bannerJ10').hidden=!S.j10mm;
+$('#bannerNet').hidden=S.netTest==null;if(S.netTest!=null)$('#netLeft').textContent='Going back in '+S.netTest+' s unless you keep them.';
+if(tab!=='status'&&tab!=='drive'&&tab!=='map'&&tab!=='power')return;
 $('#sV').textContent=f(S.v,2,' V');$('#sI').textContent=f(S.i,2,' A');$('#sP').textContent=f(S.p,0,' W');
 $('#sSoc').textContent=S.soc==null?'unknown':S.soc+' %';$('#sUsed').textContent=f(S.mah,0,' mAh')+' · '+f(S.wh,1,' Wh');
 const nm=['Front-left','Rear-left','Front-right','Rear-right'];
@@ -121,17 +211,60 @@ $('#sSrc').textContent=S.src;
 const t=S.t.map(v=>v==null?'–':v.toFixed(0)+' °C');
 $('#sTc').textContent=t[0]+' / '+t[1];$('#sTb').textContent=t[2]+' / '+t[3];
 $('#sTilt').textContent=f(S.roll,1,'°')+' / '+f(S.pitch,1,'°');
-$('#sRc').textContent=S.rc?'connected':'lost';$('#sEth').textContent=S.eth?'up':'down';
+$('#sRc').textContent=S.rc?'connected':'lost';$('#sEth').textContent=(S.eth?'up':'down')+' / '+(S.wifi?'yes':'no');
+$('#sPad').textContent=S.pad.c?('connected'+(S.pad.bat!=null?', '+S.pad.bat+' %':'')+(S.pad.slow?', slow mode':'')):'not connected';
+$('#sGnss').textContent=S.j10!==2?'not set up':!S.gnss.a?'no data on J10':S.gnss.fix?('fix, '+S.gnss.sats+' sats'+(S.gnss.hd!=null&&S.gnss.hd>=0?', '+f(S.gnss.hd,0,' m')+' from home':'')):'no fix ('+S.gnss.sats+' sats)';
+$('#sLog').textContent=['internal flash','SD card','flash and SD'][S.store]+(S.store&&!S.card?' (card missing)':'');
 $('#sUp').textContent=hm(S.up)+' (total '+hm(S.work)+')';$('#sFw').textContent=S.fw;
-$('#sF').innerHTML=S.faults.length?S.faults.map(x=>`<span>${x}</span>`).join(''):'<span class="note">None</span>';
+$('#sF').innerHTML=S.faults.length?S.faults.map(x=>`<span>${esc(x)}</span>`).join(''):'<span class="note">None</span>';
 const sa=S.mode===0;
-$('#dNote').textContent=sa?'Standalone mode: drive from this page. If the RC transmitter is on, its arm switch must be on too.':
+$('#dNote').textContent=sa?'Standalone mode: drive from this page or the gamepad, whichever arms first. If the RC transmitter is on, its arm switch must be on too.':
 (S.panel?'Set the panel mode switch to Standalone to drive from here.':'Switch the mode to Standalone below to drive from here.');
 $('#modeRow').hidden=S.panel;
 document.querySelectorAll('#modeRow button').forEach(b=>b.classList.toggle('p',+b.dataset.m===S.mode));
-$('#arm').disabled=!sa;$('#dState').textContent=S.armed?'Armed':'Disarmed';
-renderAux();renderExp();}
+$('#arm').disabled=!sa;$('#dState').textContent=S.armed?'Armed ('+S.src+')':'Disarmed';
+if(tab==='power'){renderAuxState();renderExp()}
+if(tab==='map')drawMap()}
 
+// ---- drive
+document.querySelectorAll('#modeRow button').forEach(b=>b.onclick=()=>post('/api/mode',{mode:b.dataset.m}));
+$('#arm').onclick=()=>post('/api/arm',{on:1});$('#disarm').onclick=()=>{joy.x=joy.y=0;knob(0,0);post('/api/arm',{on:0})};
+function keyJoy(){const k=keysDown;let y=(k.ArrowUp||k.w?1:0)-(k.ArrowDown||k.s?1:0),x=(k.ArrowRight||k.d?1:0)-(k.ArrowLeft||k.a?1:0);
+if(x||y||Object.keys(k).length){joy.x=x*0.6;joy.y=y*0.6;knob(joy.x,joy.y)}}
+addEventListener('keydown',e=>{if(tab!=='drive'||e.target.tagName==='INPUT')return;const k=e.key.length===1?e.key.toLowerCase():e.key;
+if(k===' '){keysDown={};joy.x=joy.y=0;knob(0,0);post('/api/drive',{x:0,y:0});e.preventDefault();return}
+if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].includes(k)){keysDown[k]=1;keyJoy();e.preventDefault()}});
+addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(keysDown[k]){delete keysDown[k];if(!Object.keys(keysDown).length){joy.x=joy.y=0;knob(0,0)}else keyJoy()}});
+setInterval(()=>{if(tab==='drive'&&S&&S.mode===0)post('/api/drive',{x:joy.x.toFixed(2),y:joy.y.toFixed(2)})},100);
+const J=$('#joy');function knob(x,y){$('#knob').style.left=(50+x*40)+'%';$('#knob').style.top=(50-y*40)+'%'}
+function jmove(e){const r=J.getBoundingClientRect();let x=(e.clientX-r.left)/r.width*2-1,y=-((e.clientY-r.top)/r.height*2-1);
+const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}joy.x=x;joy.y=y;knob(x,y)}
+J.onpointerdown=e=>{J.setPointerCapture(e.pointerId);jmove(e)};J.onpointermove=e=>{if(J.hasPointerCapture(e.pointerId))jmove(e)};
+J.onpointerup=J.onpointercancel=()=>{joy.x=joy.y=0;knob(0,0);post('/api/drive',{x:0,y:0})};
+async function loadPad(){try{const p=await(await fetch('/api/pad')).json();
+$('#padInfo').innerHTML=!p.enabled?'Gamepad is off (Settings › Gamepad).':p.connected?`<b>${esc(p.name)}</b> connected`+(p.battery!=null?`, battery ${p.battery} %`:'')+(p.deadman?', LB held':''):
+esc(p.status)+(p.paired?' · paired with '+esc(p.address):'');$('#padForget').disabled=!p.paired;
+if(tab==='drive')setTimeout(loadPad,1500)}catch(e){}}
+$('#padPair').onclick=()=>post('/api/pad/pair').then(loadPad);
+$('#padForget').onclick=()=>post('/api/pad/forget').then(loadPad);
+
+// ---- power: aux table
+let auxL=null;
+async function loadAux(){auxL=await(await fetch('/api/aux')).json();
+$('#auxRows').innerHTML=auxL.map(a=>`<tr><td><input type="text" id="an${a.ch}" value="${esc(a.name)}" maxlength="15" aria-label="Name of channel ${a.ch}"></td>
+<td><button class="tog" id="tg${a.ch}" aria-label="Switch ${esc(a.name)}"></button><br><small class="note" id="ax${a.ch}"></small></td>
+<td><input type="checkbox" id="ab${a.ch}" ${a.boot?'checked':''}></td>
+<td><input type="checkbox" id="ap${a.ch}" ${a.pi?'checked':''} ${a.protected?'disabled':''}></td>
+<td><input type="checkbox" id="al${a.ch}" ${a.lowOff?'checked':''} ${a.protected?'disabled':''}></td></tr>`).join('');
+auxL.forEach(a=>$('#tg'+a.ch).onclick=async()=>{if(!S)return;const on=!((S.auxw>>a.ch)&1);
+if(a.ch===1&&!on&&!confirm('Switch off the Raspberry Pi without shutting it down?'))return;await post('/api/aux',{ch:a.ch,on:on?1:0})});
+renderAuxState()}
+function renderAuxState(){if(!auxL||!S)return;auxL.forEach(a=>{const w=(S.auxw>>a.ch)&1,on=(S.aux>>a.ch)&1;const tg=$('#tg'+a.ch);if(!tg)return;tg.classList.toggle('on',!!w);
+$('#ax'+a.ch).textContent=(a.ch===0&&S.pre)?'precharging':on?'on':(a.ch===0?'closes when armed':'off')})}
+$('#auxSave').onclick=async()=>{const d={};let b=0,p=0,l=0;auxL.forEach(a=>{d['auxName'+a.ch]=$('#an'+a.ch).value;
+if($('#ab'+a.ch).checked)b|=1<<a.ch;if($('#ap'+a.ch).checked)p|=1<<a.ch;if($('#al'+a.ch).checked)l|=1<<a.ch});
+d.auxBoot=b;d.auxPi=p;d.auxLowOff=l;const r=await jpost('/api/settings',d);
+$('#auxMsg').textContent=r.ok?'Saved'+(r.rejected?' (not accepted: '+r.rejected+')':''):'Not saved: '+(r.error||'');loadAux()};
 function renderExp(){const has=S.an!=null||S.exp!=null;$('#expCard').hidden=!has;if(!has)return;
 $('#anRow').innerHTML=S.an?S.an.map((v,i)=>`<span class="pill">AN${i} ${v.toFixed(3)} V</span>`).join(''):'<span class="note">ADS1115 0x49 not fitted</span>';
 const P=$('#expPins');if(!S.exp){P.innerHTML='<span class="note" style="grid-column:1/-1">MCP23017 0x21 not fitted</span>';return}
@@ -139,47 +272,129 @@ if(P.children.length!==16){P.innerHTML='';for(let i=0;i<16;i++){const b=document
 b.textContent=(i<8?'A':'B')+(i%8);b.onclick=()=>{if((S.exp.dir>>i)&1)return;post('/api/exp',{pin:i,on:((S.exp.out>>i)&1)?0:1})};P.appendChild(b)}}
 for(let i=0;i<16;i++){const b=$('#ep'+i),inp=(S.exp.dir>>i)&1,hi=inp?(S.exp.in>>i)&1:(S.exp.out>>i)&1;
 b.classList.toggle('p',!!hi);b.title=inp?'input':'output, click to toggle';b.style.opacity=inp?0.75:1}}
-
-function renderAux(){const L=$('#auxList');if(!L.children.length){L.innerHTML=AUX.map((n,i)=>
-`<div class="sw"><span>${n}<br><small class="note" id="ax${i}"></small></span><button class="tog" id="tg${i}" aria-label="${n}"></button></div>`).join('');
-AUX.forEach((n,i)=>$('#tg'+i).onclick=async()=>{const on=!((S.auxw>>i)&1);
-if(i===1&&!on&&!confirm('Switch off the Raspberry Pi without shutting it down?'))return;await post('/api/aux',{ch:i,on:on?1:0})})}
-AUX.forEach((n,i)=>{const w=(S.auxw>>i)&1,a=(S.aux>>i)&1;$('#tg'+i).classList.toggle('on',!!w);
-$('#ax'+i).textContent=(i===0&&S.pre)?'precharging':a?'on':(i===0?'off · closes automatically when armed':'off')})}
-
-document.querySelectorAll('#modeRow button').forEach(b=>b.onclick=()=>post('/api/mode',{mode:b.dataset.m}));
-$('#arm').onclick=()=>post('/api/arm',{on:1});$('#disarm').onclick=()=>{joy.x=joy.y=0;knob(0,0);post('/api/arm',{on:0})};
-setInterval(()=>{if(tab==='drive'&&S&&S.mode===0)post('/api/drive',{x:joy.x.toFixed(2),y:joy.y.toFixed(2)})},100);
-
-const J=$('#joy');function knob(x,y){$('#knob').style.left=(50+x*40)+'%';$('#knob').style.top=(50-y*40)+'%'}
-function jmove(e){const r=J.getBoundingClientRect();let x=(e.clientX-r.left)/r.width*2-1,y=-((e.clientY-r.top)/r.height*2-1);
-const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}joy.x=x;joy.y=y;knob(x,y)}
-J.onpointerdown=e=>{J.setPointerCapture(e.pointerId);jmove(e)};J.onpointermove=e=>{if(J.hasPointerCapture(e.pointerId))jmove(e)};
-J.onpointerup=J.onpointercancel=()=>{joy.x=joy.y=0;knob(0,0);post('/api/drive',{x:0,y:0})};
-
 $('#sdBtn').onclick=async e=>{const b=e.target;if(b.dataset.c){await post('/api/shutdown');b.textContent='Shutting down…';b.disabled=true}
 else{b.dataset.c=1;b.textContent='Tap again to confirm';setTimeout(()=>{if(!b.disabled){delete b.dataset.c;b.textContent='Shut down'}},4000)}};
 
-async function loadSettings(){const L=await(await fetch('/api/settings')).json();let h='',g='';
-for(const s of L){if(s.g!==g){g=s.g;h+=`<h2 style="margin-top:14px">${g}</h2>`}
-const inp=s.t==='b'?`<input type="checkbox" name="${s.k}" ${s.v?'checked':''}>`:s.t==='p'?`<input type="password" name="${s.k}" placeholder="${s.set?'set':'none'}" autocomplete="new-password">`:
-s.t==='s'?`<input type="text" name="${s.k}" value="${s.v}" maxlength="23">`:
-`<input type="number" step="any" name="${s.k}" value="${s.v}" min="${s.min}" max="${s.max}">`;h+=`<label class="f"><span>${s.l}</span>${inp}</label>`}
-$('#setForm').innerHTML=h;$('#setMsg').textContent=''}
-$('#saveSet').onclick=async()=>{const d={};$('#setForm').querySelectorAll('input').forEach(i=>{if(i.type==='checkbox')d[i.name]=i.checked?1:0;
-else if(i.type!=='password'||i.value)d[i.name]=i.value});const r=await(await post('/api/settings',d)).json();
-await loadSettings();$('#setMsg').textContent=r.ok?'Saved ('+r.changed+' values)':'Not saved'};
+// ---- settings forms
+function field(s){const dis=s.f&4?' <small class="note">(after restart)</small>':'';let inp;
+if(s.t==='b')inp=`<input type="checkbox" name="${s.k}" ${s.v?'checked':''}>`;
+else if(s.t==='p')inp=`<input type="password" name="${s.k}" placeholder="${s.set?'set, type to change':'not set'}" autocomplete="new-password" maxlength="${s.max}">`;
+else if(s.t==='s')inp=`<input type="text" name="${s.k}" value="${esc(s.v)}" maxlength="${s.max}">`;
+else if(s.t==='ip')inp=`<input type="text" name="${s.k}" value="${esc(s.v)}" inputmode="decimal" pattern="[0-9.]+">`;
+else if(s.t==='sel')inp=`<select name="${s.k}">${s.o.map((o,i)=>`<option value="${i}" ${i===s.v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+else inp=`<input type="number" step="any" name="${s.k}" value="${s.v}" min="${s.min}" max="${s.max}">`;
+return `<label class="f"><span>${esc(s.l)}${dis}</span>${inp}</label>`}
+function form(L,keep){let h='',g='';for(const s of L){if(!keep(s))continue;if(s.g!==g){g=s.g;h+=`<h2 style="margin-top:14px">${esc(g)}</h2>`}h+=field(s)}return h}
+function collect(sel){const d={};document.querySelectorAll(sel+' input,'+sel+' select').forEach(i=>{if(i.type==='checkbox')d[i.name]=i.checked?1:0;
+else if(i.type!=='password'||i.value)d[i.name]=i.value});return d}
+async function loadSettings(){settingsList=await(await fetch('/api/settings')).json();
+$('#setForm').innerHTML=form(settingsList,s=>!(s.f&3));$('#setMsg').textContent=''}
+$('#saveSet').onclick=async()=>{const r=await jpost('/api/settings',collect('#setForm'));await loadSettings();
+$('#setMsg').textContent=r.ok?'Saved ('+r.changed+' changed)'+(r.rejected?'. Not accepted: '+r.rejected:''):'Not saved: '+(r.error||'')};
+$('#restartB').onclick=async e=>{const b=e.target;if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to restart';return}
+await post('/api/restart');b.textContent='Restarting…';setTimeout(()=>location.reload(),8000)};
 
+// ---- network
+async function loadNet(){const [L,N]=await Promise.all([fetch('/api/settings').then(r=>r.json()),fetch('/api/net').then(r=>r.json())]);
+$('#netForm').innerHTML=form(L,s=>s.f&2);
+$('#netNow').innerHTML=[['Ethernet',N.eth.link?N.eth.ip:'no link'],['Wi-Fi joined',N.wifi.joined?N.wifi.ip+' ('+N.wifi.rssi+' dBm)':'no'],
+['Hotspot',N.wifi.ap?N.wifi.apIp+', '+N.wifi.apClients+' connected':'off'],['Name',N.name],['Pi UDP port',N.udp],['Web port',N.http],
+['Clock',N.time>1700000000?new Date(N.time*1000).toLocaleString():'not set']].map(r=>`<div class="kv"><span>${r[0]}</span><span>${esc(r[1])}</span></div>`).join('')}
+$('#netTestB').onclick=async()=>{const r=await jpost('/api/net/test',collect('#netForm'));
+$('#netMsg').textContent=r.ok?'Testing for '+r.seconds+' s. Click Keep in the yellow bar when everything works.':'Not tested: '+(r.error||'')};
+$('#netKeepB').onclick=async()=>{await post('/api/net/keep');loadNet()};
+$('#netRevertB').onclick=async()=>{await post('/api/net/revert');setTimeout(loadNet,1500)};
+
+// ---- log
 async function loadLog(){const L=await(await fetch('/api/log')).json();
 $('#counters').innerHTML=[['Total work time',hm(L.work)],['Driving time',hm(L.drive)],['Odometer',(L.odo/1000).toFixed(2)+' km'],
 ['Energy used',L.wh.toFixed(0)+' Wh'],['Power cycles',L.boots],['E-stops',L.estops]].map(r=>`<div class="kv"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('');
-$('#logRows').innerHTML=L.log.length?L.log.map(e=>`<tr><td>${hm(e.at)}</td><td style="text-align:left">${e.f}</td></tr>`).join(''):'<tr><td colspan="2" class="note">No faults logged</td></tr>'}
+const s=L.storage;$('#storage').innerHTML=[['Internal flash',s.flash?kb(s.flashUsed)+' of '+kb(s.flashTotal):'not working'],
+['Telemetry kept',s.telHours.toFixed(1)+' h at 10/s'],['Events',kb(s.eventBytes)],['Crash captures',s.crashes],
+['SD card',!s.cardWanted?'not used':s.card?kb(s.cardUsed)+' of '+kb(s.cardTotal):s.ejected?'ejected':'missing or faulty']].map(r=>`<div class="kv"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('');
+$('#crashes').innerHTML=L.crashes.length?'<table>'+L.crashes.map(c=>`<tr><td>${esc(c.reason)}</td><td>${c.time||hm(c.powered)}</td><td><a href="/api/log/crash.csv?i=${c.i}">CSV</a></td></tr>`).join('')+'</table>':'<span class="note">None</span>';
+$('#logRows').innerHTML=L.log.length?L.log.map(e=>`<tr><td>${hm(e.at)}</td><td style="text-align:left">${esc(e.f)}</td></tr>`).join(''):'<tr><td colspan="2" class="note">No faults logged</td></tr>';
+const fl=async(card,el)=>{const F=await(await fetch('/api/log/files?card='+card)).json();
+$(el).innerHTML=F.length?'<table>'+F.map(x=>`<tr><td class="mono">${esc(x.p)}</td><td>${kb(x.s)}</td><td><a href="/api/log/file?card=${card}&path=${encodeURIComponent(x.p)}">get</a></td></tr>`).join('')+'</table>':'<p class="note">No files</p>'};
+fl(0,'#filesInt');fl(1,'#filesCard')}
+$('#cardEject').onclick=()=>post('/api/log/card',{action:'eject'}).then(loadLog);
+$('#cardMount').onclick=()=>post('/api/log/card',{action:'mount'}).then(()=>setTimeout(loadLog,1500));
+$('#logClear').onclick=async e=>{const b=e.target;if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to delete';return}
+delete b.dataset.c;b.textContent='Clear internal logs';await post('/api/log/clear');loadLog()};
 
+// ---- access
+async function loadAccess(){const L=await(await fetch('/api/settings')).json();const p=L.find(s=>s.k==='webPass');
+$('#passState').textContent=p.set?'A web password is set.':'No web password is set.';
+try{const K=await(await fetch('/api/keys')).json();
+$('#keyRows').innerHTML=K.length?K.map(k=>`<tr><td>${esc(k.name)}</td><td>${k.level}</td><td>${k.usedAgo==null?'not since power-up':k.usedAgo+' s ago'}</td><td><button class="b" data-del="${k.i}">Delete</button></td></tr>`).join(''):'<tr><td colspan="4" class="note">No keys</td></tr>';
+document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this key? Programs using it stop working.'))return;await post('/api/keys/delete',{i:b.dataset.del});loadAccess()})}catch(e){}}
+$('#passSet').onclick=async()=>{const v=$('#newPass').value;if(v.length<4){alert('Use at least 4 characters.');return}
+const r=await jpost('/api/settings',{webPass:v});$('#newPass').value='';if(r.ok)location.reload()};
+$('#passDel').onclick=async()=>{if(!confirm('Remove the web password?'))return;await jpost('/api/settings',{webPass:'-'});location.reload()};
+$('#keyNew').onclick=async()=>{const r=await jpost('/api/keys',{name:$('#keyName').value,level:$('#keyLevel').value});
+$('#keyShow').innerHTML=r.ok?`<div class="keybox">Copy this key now, it won't be shown again:<br><code id="newKey">${esc(r.key)}</code> <button class="b" id="copyKey">Copy</button></div>`:`<p class="note">${esc(r.error||'Not created')}</p>`;
+if(r.ok){$('#copyKey').onclick=()=>navigator.clipboard.writeText(r.key).then(()=>$('#copyKey').textContent='Copied',()=>{});loadAccess()}};
+const showSecret=async m=>{const r=await(m?post('/api/udp-secret'):fetch('/api/udp-secret')).then(x=>x.json());$('#udpBox').innerHTML=`<div class="keybox"><code>${esc(r.secret)}</code></div>`};
+$('#udpShow').onclick=()=>showSecret(false);$('#udpNew').onclick=()=>{if(confirm('Make a new secret? The Pi needs the new one.'))showSecret(true)};
+
+// ---- firmware
 $('#fwBtn').onclick=()=>{const file=$('#fwFile').files[0];if(!file){$('#fwMsg').textContent='Choose a .bin file first.';return}
 const fd=new FormData();fd.append('firmware',file,file.name);const x=new XMLHttpRequest();const p=$('#fwProg');p.hidden=false;
 x.upload.onprogress=e=>{if(e.lengthComputable)p.value=e.loaded/e.total*100};
-x.onload=()=>{let ok=false;try{ok=JSON.parse(x.responseText).ok}catch(e){}$('#fwMsg').textContent=ok?'Installed. Restarting, the page reloads in 10 s.':'Install failed: '+x.responseText;
-if(ok)setTimeout(()=>location.reload(),10000)};x.onerror=()=>$('#fwMsg').textContent='Upload failed. Check the connection.';
+x.onload=()=>{let ok=false;try{ok=JSON.parse(x.responseText).ok}catch(e){}$('#fwMsg').textContent=ok?'Installed. Restarting, the page reloads in 12 s.':'Install failed: '+x.responseText;
+if(ok)setTimeout(()=>location.reload(),12000)};x.onerror=()=>$('#fwMsg').textContent='Upload failed. Check the connection.';
 x.open('POST','/api/update');x.send(fd);$('#fwMsg').textContent='Uploading…'};
-poll();
+
+// ---- map: Web Mercator, OSM tiles when online, grid otherwise
+const C=$('#mapC'),ctx=C.getContext('2d');let G=null,track=[],view={lat:0,lon:0,z:17,set:false},drawPts=null,tiles={};
+const TS=256,ll2p=(la,lo,z)=>{const s=TS*2**z,sn=Math.sin(la*Math.PI/180);return[(lo+180)/360*s,(0.5-Math.log((1+sn)/(1-sn))/(4*Math.PI))*s]};
+const p2ll=(x,y,z)=>{const s=TS*2**z,n=Math.PI-2*Math.PI*y/s;return[180/Math.PI*Math.atan(Math.sinh(n)),x/s*360-180]};
+function sizeMap(){const r=C.getBoundingClientRect(),d=devicePixelRatio||1;C.width=r.width*d;C.height=r.height*d;drawMap()}
+addEventListener('resize',()=>{if(tab==='map')sizeMap()});
+async function loadGeo(){try{G=await(await fetch('/api/gnss')).json();track=await(await fetch('/api/gnss/track')).json();
+if(!view.set){const p=G.fix?[G.lat,G.lon]:G.home?G.home:G.fence.length?G.fence[0]:null;if(p){view.lat=p[0];view.lon=p[1];view.set=true}}
+const inf=G.enabled?(G.active?(G.fix?`Fix ${G.fix}, ${G.sats} satellites, HDOP ${G.hdop.toFixed(1)}, ${G.speed.toFixed(1)} m/s`+(G.homeDist>=0?`, ${G.homeDist.toFixed(0)} m from home`:'')+(G.fence.length?(G.outside?', OUTSIDE the geofence':', inside the geofence'):''):`No fix yet, ${G.sats} satellites`):'No data from the GNSS module on J10'):'GNSS is off: set Settings › Power › J10 to GNSS module and restart.';
+$('#gInfo').textContent=inf;drawMap()}catch(e){}if(tab==='map')setTimeout(loadGeo,2000)}
+function toScr(la,lo){const d=devicePixelRatio||1,[cx,cy]=ll2p(view.lat,view.lon,view.z),[x,y]=ll2p(la,lo,view.z);return[(x-cx)*d+C.width/2,(y-cy)*d+C.height/2]}
+function fromScr(sx,sy){const d=devicePixelRatio||1,[cx,cy]=ll2p(view.lat,view.lon,view.z);return p2ll(cx+(sx*d-C.width/2)/d,cy+(sy*d-C.height/2)/d,view.z)}
+function drawMap(){if(tab!=='map'||!C.width)return;const d=devicePixelRatio||1,W=C.width,H=C.height,cs=getComputedStyle(document.body);
+ctx.fillStyle=cs.getPropertyValue('--card');ctx.fillRect(0,0,W,H);const z=view.z,[cx,cy]=ll2p(view.lat,view.lon,z);
+// grid + scale bar
+const mpp=156543.03*Math.cos(view.lat*Math.PI/180)/2**z;let step=10;for(const s of[1,2,5,10,20,50,100,200,500,1000,2000,5000])if(s/mpp>60){step=s;break}
+ctx.strokeStyle=cs.getPropertyValue('--line');ctx.lineWidth=1;const gp=step/mpp*d;
+{for(let x=(W/2)%gp;x<W;x+=gp){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=(H/2)%gp;y<H;y+=gp){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}}
+if($('#mTiles').checked&&view.set){const n=2**z,x0=Math.floor((cx-W/2/d)/TS),x1=Math.floor((cx+W/2/d)/TS),y0=Math.floor((cy-H/2/d)/TS),y1=Math.floor((cy+H/2/d)/TS);
+for(let tx=x0;tx<=x1;tx++)for(let ty=y0;ty<=y1;ty++){if(ty<0||ty>=n)continue;const k=z+'/'+((tx%n+n)%n)+'/'+ty;let im=tiles[k];
+if(!im){im=new Image();im.onload=()=>drawMap();im.src='https://tile.openstreetmap.org/'+k+'.png';tiles[k]=im}
+if(im.complete&&im.naturalWidth)ctx.drawImage(im,(tx*TS-cx)*d+W/2,(ty*TS-cy)*d+H/2,TS*d,TS*d)}}
+ctx.fillStyle=cs.getPropertyValue('--fg');ctx.fillRect(12*d,H-14*d,gp,3*d);ctx.font=(12*d)+'px system-ui';ctx.fillText(step+' m',12*d,H-20*d);
+if(!view.set){ctx.fillText('No position yet',W/2-50*d,H/2);return}
+const acc=cs.getPropertyValue('--acc'),bad=cs.getPropertyValue('--bad'),ok=cs.getPropertyValue('--ok');
+const poly=(pts,close,col,fill)=>{if(!pts.length)return;ctx.beginPath();pts.forEach((p,i)=>{const[x,y]=toScr(p[0],p[1]);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});if(close)ctx.closePath();
+ctx.strokeStyle=col;ctx.lineWidth=2.5*d;ctx.stroke();if(fill){ctx.globalAlpha=.12;ctx.fillStyle=col;ctx.fill();ctx.globalAlpha=1}};
+if(G&&G.fence.length)poly(G.fence,true,G.outside?bad:ok,true);
+if(drawPts){poly(drawPts,false,acc,false);drawPts.forEach(p=>{const[x,y]=toScr(p[0],p[1]);ctx.fillStyle=acc;ctx.beginPath();ctx.arc(x,y,5*d,0,7);ctx.fill()})}
+if(track.length>1){ctx.globalAlpha=.7;poly(track,false,acc,false);ctx.globalAlpha=1}
+if(G&&G.home){const[x,y]=toScr(G.home[0],G.home[1]);ctx.fillStyle=cs.getPropertyValue('--fg');ctx.fillRect(x-6*d,y-6*d,12*d,12*d);ctx.fillText('Home',x+9*d,y+4*d)}
+if(G&&G.fix){const[x,y]=toScr(G.lat,G.lon),a=(G.course||0)*Math.PI/180;ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle=acc;ctx.strokeStyle='#fff';ctx.lineWidth=2*d;
+ctx.beginPath();ctx.moveTo(0,-14*d);ctx.lineTo(9*d,10*d);ctx.lineTo(0,5*d);ctx.lineTo(-9*d,10*d);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}}
+let drag=null;C.onpointerdown=e=>{C.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,moved:false}};
+C.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;if(!drag.moved)return;
+const[cx,cy]=ll2p(view.lat,view.lon,view.z);[view.lat,view.lon]=p2ll(cx-dx,cy-dy,view.z);view.set=true;drag.x=e.clientX;drag.y=e.clientY;drawMap()};
+C.onpointerup=e=>{if(drag&&!drag.moved&&drawPts){const r=C.getBoundingClientRect();if(drawPts.length<16)drawPts.push(fromScr(e.clientX-r.left,e.clientY-r.top));drawMap()}drag=null};
+C.onwheel=e=>{e.preventDefault();view.z=Math.max(3,Math.min(19,view.z+(e.deltaY<0?1:-1)));drawMap()};
+$('#mZin').onclick=()=>{view.z=Math.min(19,view.z+1);drawMap()};$('#mZout').onclick=()=>{view.z=Math.max(3,view.z-1);drawMap()};
+$('#mTiles').onchange=drawMap;$('#mCenter').onclick=()=>{if(G&&G.fix){view.lat=G.lat;view.lon=G.lon;view.set=true;drawMap()}};
+$('#hHere').onclick=async()=>{const r=await jpost('/api/gnss/home',{action:'here'});if(!r.ok)alert(r.error||'Not set');loadGeo()};
+$('#hClear').onclick=async()=>{await post('/api/gnss/home',{action:'clear'});loadGeo()};
+const drawMode=on=>{drawPts=on?[]:null;['#fSave','#fUndo','#fCancel'].forEach(s=>$(s).hidden=!on);$('#fDraw').hidden=on;drawMap()};
+$('#fDraw').onclick=()=>{if(!view.set){alert('No position on the map yet.');return}drawMode(true)};$('#fCancel').onclick=()=>drawMode(false);
+$('#fUndo').onclick=()=>{drawPts.pop();drawMap()};
+$('#fSave').onclick=async()=>{if(drawPts.length<3){alert('A geofence needs at least 3 corners.');return}
+const r=await jpost('/api/gnss/fence',{pts:drawPts.map(p=>p[0].toFixed(7)+','+p[1].toFixed(7)).join(';')});if(!r.ok)alert(r.error||'Not saved');drawMode(false);loadGeo()};
+$('#fClear').onclick=async()=>{if(!confirm('Remove the geofence?'))return;await post('/api/gnss/fence',{pts:''});loadGeo()};
+
+post('/api/time',{t:Math.floor(Date.now()/1000)});
+poll();startWs();
+}
 </script></body></html>)rawpage";

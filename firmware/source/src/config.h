@@ -7,7 +7,7 @@
 // ============================================================================
 #include <Arduino.h>
 
-#define FW_VERSION "2.5.1"
+#define FW_VERSION "2.6.0"
 
 // ---------------------------------------------------------------- Ethernet --
 // W5500 on SPI. Defaults match the Waveshare ESP32-S3-ETH.
@@ -19,18 +19,14 @@
 #define ETH_RST         9
 #define ETH_SPI_MHZ    20
 
-#define ROVER_IP    IPAddress(192, 168, 50, 10)
-#define ROVER_GW    IPAddress(192, 168, 50, 1)
-#define ROVER_MASK  IPAddress(255, 255, 255, 0)
-#define UDP_PORT    9000
-
-// Wi-Fi hotspot (name and password are settings, shown on the panel)
+// Addresses, ports and Wi-Fi are settings (Network tab). Defaults: Ethernet
+// 192.168.50.10/24, gateway .1, UDP 9000, web 80, hotspot 192.168.4.1.
 #define AP_IP       IPAddress(192, 168, 4, 1)
 #define AP_MASK     IPAddress(255, 255, 255, 0)
-#define AP_CHANNEL  6
 #define AP_MAX_CLIENTS 4
-#define AP_DEFAULT_PASS "MyRobot123!"   // used on first boot or after a flash erase
-#define HTTP_PORT   80
+#define AP_DEFAULT_PASS "MyRobot123!"   // used on first boot, after a flash erase or a network reset
+#define WS_PORT     81                  // live status WebSocket, ws://<rover>:81/ws
+#define NET_TEST_S  120                 // network test: settings revert unless kept within this time
 
 // ------------------------------------------------------------------- GPIO --
 // Waveshare ESP32-S3-ETH header. Not on the header or not usable:
@@ -44,13 +40,16 @@ static const int PIN_DIR[2]   = {3, 44};             // header pins 14, 19
 static const int PIN_BRAKE[2] = {45, 46};            // header pins 27, 26
 #define PIN_IBUS_RX    2
 #define PIN_VBAT       1     // backup battery divider (ADC1), 200 k / 10 k for up to 60 V
-#define PIN_HOLD      42     // power latch control, see POWER_LATCH_POLOLU
-// Power latch type:
-//  1 = Pololu Big Pushbutton Power Switch: GPIO 42 drives its OFF pin.
-//      Low = stay on, a high pulse switches everything off. Add a 10 k
-//      pull-down from GPIO 42 to GND so the pin can't float high at boot.
-//  0 = own MOSFET/relay latch: GPIO 42 high = stay on, low = off.
-#define POWER_LATCH_POLOLU 1
+// Carrier J10 pin 2 = GPIO 42, with a 10 k pull-down. The j10Mode setting
+// picks its use: Off (1-0-2 main switch), Pololu power switch (a high pulse
+// on its OFF pin switches everything off) or GNSS module (its TX wire, UART RX).
+#define PIN_J10       42
+// microSD slot on the Waveshare board (SPI, own bus)
+#define SD_SCK         7
+#define SD_MISO        5
+#define SD_MOSI        6
+#define SD_CS          4
+#define SD_SPI_MHZ    20
 #define PIN_ESTOP     21     // NC contact to GND; HIGH = pressed or wire broken
 #define PIN_SDA       47
 #define PIN_SCL       48

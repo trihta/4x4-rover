@@ -4,6 +4,28 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.6
+
+**Install 2.6 once over USB with "Erase flash" first** (the flash layout changed to use the board's full 16 MB and its 8 MB PSRAM). Settings, counters and logs start fresh. After that, web updates work again.
+
+- **48 V pack, 36 V motors:** defaults for the 13S 17.5 Ah pack, max duty 0.60, current limit 24 A. New setting **Motor rated voltage** (36 V): wheel output is capped at motor voltage ÷ battery voltage (0.66 on a full 54.6 V pack), so the motors never see more than 36 V on average.
+- **J10 header use** (Settings › Power, after restart): *Off* for the 1-0-2 main switch, *Pololu power switch*, or *GNSS module*. GPIO 42 is only ever an input, except the 100 ms Pololu OFF pulse, and that pulse is refused if anything drives the line (fault "J10 setting mismatch").
+- **1-0-2 switch shutdown:** hold the panel button 3 s (or Power › Shut down): the Pi powers off, the contactor opens, logs are saved, then the OLED shows **SAFE TO SWITCH OFF**, the green lamp stays on and the buzzer beeps twice. A short press then restarts instead.
+- **Aux output names** and per-channel options (on at power-up, Pi may switch, off at battery cutoff) on the Power tab. Names show everywhere and on a new OLED screen. `POST /api/aux` takes `name=` too. Channels 0 (contactor) and 1 (Pi) keep their safety roles.
+- **Network tab:** Ethernet static or DHCP; Wi-Fi off, hotspot, join a network, or join with hotspot fallback; transmit power; device name (`rover.local` by mDNS); UDP and web ports. Changes are **tested for 2 minutes** and go back unless you click Keep. Lost: hold the panel button 10 s while switching on, or type `net reset` on the USB console.
+- **Clock:** set from the browser, internet time (when joined to a network) or GNSS, so logs have real dates.
+- **Logs:** event log, telemetry black box (10/s armed, 1/s otherwise, about 3 h of driving in internal flash) and crash captures (the 60 s before every serious fault, 50/s). Stored in internal flash, on the microSD card, or both. Downloads on the Log tab, plus a **support bundle**: one JSON file with settings (no passwords), counters, events, the last 10 minutes, crash captures, I²C scan and console output.
+- **API keys** (read, drive, admin; up to 8) and the web password; 10 wrong attempts block an address for 5 minutes. With no password and no keys, access stays open and a red bar says so.
+- **API docs on the rover** at `/docs`, built from the firmware's own tables, plus `/api/openapi.json`.
+- **Live WebSocket** on port 81 (`/ws`), status 10 times a second. The web page uses it and falls back to polling.
+- **UDP protocol v3:** optional signed commands (HMAC-SHA256 with a UDP secret, for the Pi link over Wi-Fi) and GNSS and gamepad fields in telemetry. Version 2 still works.
+- **GNSS on J10:** NMEA at any common baud rate, map tab (OpenStreetMap when the phone has internet, a grid otherwise), track, home point, geofence of 3-16 corners: leaving it slows the rover or stops it once (Settings › GNSS).
+- **Xbox Wireless Controller** over Bluetooth LE (Drive tab › Pair). Standalone mode: left stick throttle, right stick steering, **hold LB to drive**, hold A 1 s to arm, B disarms, X light bar, Y slow mode, RT boost. Link loss stops the rover within about half a second. PlayStation pads use Bluetooth Classic, which the ESP32-S3 doesn't have: pair them to the Pi and run `rover_link.py gamepad`.
+- **Keyboard driving** on the Drive tab: arrow keys or WASD, space stops.
+- **USB console commands:** `help`, `status`, `net show`, `net reset`, `wifi`, `access reset`, `restart`.
+- **Quieter console:** a missing I²C chip is reported once when found, not every 5 s.
+- **NTC B value** setting (3950 default; a 10 k B3950 probe reads about 33.6 kΩ in ice water).
+
 ## What's new in v2
 
 - **FreeRTOS tasks:** control loop alone on core 1 at exactly 100 Hz with a 1 s watchdog; sensors, network, system and web on core 0.
@@ -73,7 +95,10 @@ The Waveshare board doesn't bring GPIO 4-8 out to its header (4-7 go to the TF c
 - **INA228 support:** the firmware detects an INA228 (up to 85 V) or an INA226 (36 V, 6S only) at 0x40. With a 10S pack it prints a warning if it finds an INA226.
 - **Precharge before the contactor:** when the motors are switched on, MCP23017 GPA7 turns precharge on for 1.5 s (a relay in 2.2; the BDB-1 MOSFET circuit now), then the contactor closes, then precharge turns off. The panel's System screen shows `Mp` while precharging, and the web UI shows "precharging".
 
-## Power wiring (36 V)
+## Power wiring (48 V, 13S pack)
+
+The drawing below still shows the original 36 V plan; with the 48 V pack the path is the same. The BDB-1 surge diode D4 (SMCJ43A) must be removed or replaced by an SMCJ58A, and the main switch is a 1-0-2 switch on PDB-1 J2 instead of the Pololu.
+
 
 ```
 Battery + ── MIDI 50 A ── isolator ── shunt (INA228) ──┬── contactor ── BDB-1 J1 stud (BUS) ── F1-F4 15 A ── 4 x ZS-X11H (14 AWG)
@@ -103,16 +128,28 @@ Battery - ───────────────────────�
 | `src/sensors.cpp` | Sensor task: IMU, INA228/INA226, ADS1115, panel inputs |
 | `src/net.cpp` | Network task: Ethernet, UDP protocol v2 |
 | `src/system.cpp` | System task: aux power, panel, buzzer, shutdown, SoC, counters, fault log |
-| `src/web.cpp`, `web_page.h` | Web task: API and the test page |
+| `src/web.cpp`, `web_page.h`, `docs_page.h` | Web task: API, access levels, the web page and the API docs page |
+| `src/net.*` | Network: Ethernet, Wi-Fi modes, test-then-keep, mDNS, UDP protocol v2/v3 |
+| `src/logstore.*` | Event log, telemetry black box, crash captures, SD card, support bundle, console ring |
+| `src/keys.*` | API keys (hashed) |
+| `src/gnss.*` | GNSS reader on J10, home point, geofence, track |
+| `src/pad.*` | Xbox Wireless Controller over Bluetooth LE |
+| `src/ws.*` | Live status WebSocket (port 81) |
+| `src/console.cpp` | USB console commands |
+| `partitions.csv` | 16 MB flash layout: two 3 MB program slots, 9.8 MB logs, core dump |
 | `src/drivers/` | Register-level drivers, no external libraries |
 | `tools/rover_link.py` | Pi side: monitor, drive, teleop, aux, shutdown agent |
 | `tools/rover-agent.service` | systemd unit for the shutdown agent |
 
 ## Build and flash
 
-Open the folder in VS Code with PlatformIO and press Upload (USB). After that, updates can go through the web UI's Firmware tab using `.pio/build/rover/firmware.bin`.
+**Without a toolchain:** flash `firmware.factory.bin` (the "usb-flash-at-0x0" file) at address 0x0 with Espressif's web flasher (https://espressif.github.io/esptool-js/, Chrome or Edge). Click **Erase Flash** first when the release notes say the flash layout changed (2.6 does). On Linux, add yourself to the `dialout` group if the port won't open.
 
-No external libraries are needed; everything uses the Arduino-ESP32 3.x core.
+**With PlatformIO:** open the folder in VS Code with the PlatformIO extension and press Upload (USB). `partitions.csv` holds the 16 MB layout.
+
+**Updates afterwards:** Firmware tab in the web page, with `firmware.bin` (the "web-update" file).
+
+The only external library is NimBLE-Arduino (Bluetooth LE for the gamepad), fetched by PlatformIO.
 
 ## Wiring notes
 
@@ -124,35 +161,43 @@ No external libraries are needed; everything uses the Arduino-ESP32 3.x core.
   - **Turn the blue speed potentiometer fully to minimum** (counter-clockwise) and set the PWM jumper or solder bridge as your board's version requires. Otherwise the wheel can run without a command.
   - Direction (Z/F) and brake go to the screw terminals; both react to a high signal.
 - **E-stop (2NC):** one NC contact between GPIO 21 and GND, the other in the 12 V feed to the contactor and precharge relay coils, so the E-stop works without the ESP32.
-- **Power latch (Pololu Big Pushbutton HP):** sits after the 12 V converter and feeds only the 12 V logic bus (ESP32, Pi, aux channels, relay coils); the motor current goes battery → fuse → contactor → controllers and never through it.
-  - Panel button between the Pololu **A** pin and GND: push-on only, so the button can't cut power by itself.
-  - The same button through a **1N5819 Schottky diode** to MCP23017 GPA0 (anode at GPA0, 40 V rated; a Schottky keeps the low level clear of the 0.66 V input threshold), so the firmware sees presses for screens and the 3 s shutdown. The diode keeps the A pin's voltage away from the MCP23017.
-  - GPIO 42 to the Pololu **OFF** pin, with a **10 k pull-down** to GND so it can't float high while the ESP32 boots.
+- **Main switch (2.6): a 1-0-2 switch on PDB-1 J2**, J10 header use = Off. Shut down with a 3 s button press, then switch off when the display says so.
+- **Pololu Big Pushbutton (older builds):** J10 header use = Pololu. It sits after the 12 V converter and feeds only the 12 V logic bus; the motor current never goes through it. Panel button to the Pololu **A** pin; the same button through a **1N5819** to MCP23017 GPA0; GPIO 42 (J10 pin 2) to the Pololu **OFF** pin with the carrier's 10 k pull-down.
+- **GNSS module on J10:** module TX to J10 pin 2, GND to pin 3, power from J18 pin 19 (5 V) or pin 1 (3.3 V), J18 pin 20 GND. Module RX and any compass wires stay unconnected. J10 header use = GNSS module, then restart. Antenna on top, with a clear view of the sky, at least 10 cm from the Pi, the LiDAR and the ESP32.
+- **microSD card:** the slot on the Waveshare board (SPI on GPIO 4-7). FAT32, 4-32 GB; a "high endurance" card lasts longest.
 - **IMU orientation:** X forward, Y left, Z up. Keep the rover still for 1 s at power-up while the gyro calibrates.
-- **INA226 bus voltage is limited to 36 V.** Use an INA228 with the 36 V pack (10S is 42 V full); the INA226 is only for 6S.
+- **INA226 bus voltage is limited to 36 V.** Use an INA228 with the 36 V or 48 V pack; the INA226 is only for 6S.
 - **Pin map:** see "New in 2.4". Change pins only in `config.h`.
 
 ## First test, step by step
 
 All four wheels off the ground.
 
-1. **USB only.** Serial monitor at 115200: each task reports its devices, then a status line every second.
-2. **Web UI.** Connect a laptop to the rover switch with address 192.168.50.1/24 and open http://192.168.50.10. Without a panel, pick the mode on the Drive tab.
-3. **Settings.** Open the Settings tab, save once, restart, and check the values stayed.
-4. **Standalone driving.** Mode Standalone, Arm, then drag the joystick gently. Fix direction, brake and PWM settings until forward is forward on both sides and Disarm stops the wheels at once.
-5. **Stall check.** If the speed wires aren't connected yet, switch "Stall detection" off, or every wheel will report a stall after 1.5 s.
-6. **RC.** Mode RC, arm switch off then on, drive with the right stick. Switch the transmitter off: state goes FAILSAFE.
-7. **Pi.** Mode Pi, then on the Pi `python3 rover_link.py teleop`, press e to enable. Unplug Ethernet: FAILSAFE within 0.3 s.
-8. **Speed control.** Measure pulses per revolution (mark a tyre, 10 turns) and top speed, enter both, enable speed control, then tune Kp and Ki.
-9. **Shutdown.** Install the agent on the Pi, hold the power button 3 s, and watch the Pi power off before the latch releases.
+1. **USB only.** Serial monitor at 115200 (`tio /dev/ttyACM0`): each task reports its devices, then a status line every second. Type `help` for the console commands. A bare board shows ESTOP until GPIO 21 is connected to GND (the E-stop's closed contact).
+2. **Web UI.** Over Ethernet: laptop at 192.168.50.1/24, open http://192.168.50.10. Over Wi-Fi: join `Rover-XXXX` with `MyRobot123!`, open http://192.168.4.1. Without a panel, pick the mode on the Drive tab.
+3. **Access.** Set a web password on the Access tab (the red bar goes away). Create a Drive key for the Pi if it will use the HTTP API.
+4. **Settings.** Check the Battery group (13 cells, 17,500 mAh, 24 A) and Driving (max duty 0.60, motor 36 V). Save, restart, and check the values stayed.
+5. **Standalone driving.** Mode Standalone, Arm, then drag the joystick gently. Fix direction, brake and PWM settings until forward is forward on both sides and Disarm stops the wheels at once.
+6. **Stall check.** If the speed wires aren't connected yet, switch "Stall detection" off, or every wheel will report a stall after 1.5 s.
+7. **RC.** Mode RC, arm switch off then on, drive with the right stick. Switch the transmitter off: state goes FAILSAFE.
+8. **Pi.** Mode Pi, then on the Pi `python3 rover_link.py teleop`, press e to enable. Unplug Ethernet: FAILSAFE within 0.3 s.
+9. **Gamepad.** Drive tab › Pair gamepad, hold the Xbox pad's pair button. Standalone mode, hold A 1 s to arm, hold LB and push the left stick. Let go of LB: the wheels brake. Switch the pad off while driving: FAILSAFE within about half a second.
+10. **GNSS.** J10 header use = GNSS module, restart. The Map tab shows the fix within a few minutes outdoors. Set home, draw a geofence, drive out of it slowly and check it slows or stops as set.
+11. **Logs.** Log tab › Support bundle downloads and opens. Choose the SD card in Settings › Logging and check files appear under /rover/.
+12. **Speed control.** Measure pulses per revolution (mark a tyre, 10 turns) and top speed, enter both, enable speed control, then tune Kp and Ki.
+13. **Shutdown.** Install the agent on the Pi, hold the panel button 3 s, watch the Pi power off, then the display shows SAFE TO SWITCH OFF (or the Pololu releases, with J10 = Pololu).
 
 ## Pi tool
 
 ```
 python3 tools/rover_link.py monitor
 python3 tools/rover_link.py teleop --max 0.3
-python3 tools/rover_link.py aux lidar on
+python3 tools/rover_link.py gamepad            # PlayStation or other pad paired to the Pi (needs python3-evdev)
+python3 tools/rover_link.py aux LiDAR on       # by the name set on the Power tab, or the channel number
+python3 tools/rover_link.py gnss
 python3 tools/rover_link.py agent
 ```
 
-Set `ROVER_IP` if the ESP32 isn't at 192.168.50.10.
+Set `ROVER_IP` if the ESP32 isn't at 192.168.50.10, `ROVER_UDP_SECRET` (or `--secret`) when signed UDP commands are switched on, and `ROVER_API_KEY` (or `--key`) when access is protected, so the tool can read the aux names. `--v2` talks to firmware before 2.6.
+
+Full API reference: open http://192.168.50.10/docs on the rover.

@@ -6,6 +6,8 @@
 #include <Wire.h>
 #include "config.h"
 #include "state.h"
+#include "logstore.h"
+#include "keys.h"
 
 void setup() {
   // Hold the power latch first, so releasing the button doesn't switch us off.
@@ -44,21 +46,34 @@ void setup() {
 
   Serial.begin(115200);
   delay(100);
-  Serial.printf("\nRover controller %s starting\n", FW_VERSION);
 
   gMutex = xSemaphoreCreateMutex();
   i2cMutex = xSemaphoreCreateMutex();
 
-  if (!settingsLoad(g.cfg)) settingsSave(g.cfg);   // first boot: store the defaults
+  logInit();                           // console ring, log storage
+  Con.printf("\nRover controller %s starting\n", FW_VERSION);
+  bool loaded = settingsLoad(g.cfg);
+  if (!loaded) {
+    settingsSave(g.cfg);               // first boot or new settings layout: store the defaults
+    Con.println("Settings: defaults (first start of this version)");
+  }
+  keysInit();
   controlInit();                       // motor outputs to a safe state: brakes on, no PWM
   systemInit();                        // counters, fault log, panel, buzzer
-  netInit();                           // Ethernet
+  gnssInit();
+  netInit();                           // Ethernet, Wi-Fi
+  if (!loaded) logEvent("settings", "settings reset to the defaults of %s", FW_VERSION);
 
   xTaskCreatePinnedToCore(controlTask, "control", 6144, nullptr, 5, nullptr, 1);
   xTaskCreatePinnedToCore(sensorTask, "sensors", 6144, nullptr, 4, nullptr, 0);
-  xTaskCreatePinnedToCore(netTask, "net", 6144, nullptr, 3, nullptr, 0);
+  xTaskCreatePinnedToCore(netTask, "net", 8192, nullptr, 3, nullptr, 0);
   xTaskCreatePinnedToCore(systemTask, "system", 8192, nullptr, 2, nullptr, 0);
-  xTaskCreatePinnedToCore(webTask, "web", 8192, nullptr, 1, nullptr, 0);
+  xTaskCreatePinnedToCore(logTask, "log", 8192, nullptr, 1, nullptr, 0);
+  xTaskCreatePinnedToCore(gnssTask, "gnss", 4096, nullptr, 1, nullptr, 0);
+  xTaskCreatePinnedToCore(padTask, "pad", 8192, nullptr, 1, nullptr, 0);
+  xTaskCreatePinnedToCore(webTask, "web", 12288, nullptr, 1, nullptr, 0);
+  xTaskCreatePinnedToCore(wsTask, "ws", 6144, nullptr, 1, nullptr, 0);
+  xTaskCreatePinnedToCore(consoleTask, "console", 4096, nullptr, 1, nullptr, 0);
 }
 
 void loop() {

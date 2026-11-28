@@ -6,6 +6,7 @@
 #include <Arduino.h>
 #include "config.h"
 #include "state.h"
+#include "logstore.h"
 #include "drivers/sensors_hw.h"
 
 void sensorTask(void *) {
@@ -27,11 +28,11 @@ void sensorTask(void *) {
   uint16_t expDir = c.expDir;
   bool expOk = exp.begin(expDir);
   bool panelOk = g_mcpAddr && i2cProbe(g_mcpAddr);   // found by the system task
-  Serial.printf("Sensors: IMU %s, current monitor %s, ADS1115 %s, panel %s\n", imuOk ? "ok" : "missing",
+  Con.printf("Sensors: IMU %s, current monitor %s, ADS1115 %s, panel %s\n", imuOk ? "ok" : "missing",
                 inaOk ? ina.name() : "missing", adsOk ? "ok" : "missing", panelOk ? "ok" : "missing");
-  Serial.printf("Expansion: ADS1115 0x49 %s, MCP23017 0x21 %s\n", anOk ? "ok" : "not fitted", expOk ? "ok" : "not fitted");
+  Con.printf("Expansion: ADS1115 0x49 %s, MCP23017 0x21 %s\n", anOk ? "ok" : "not fitted", expOk ? "ok" : "not fitted");
   if (inaOk && c.cells * 4.2f > ina.maxVolts())
-    Serial.printf("WARNING: %s is rated %.0f V, a full %dS pack is %.1f V. Fit an INA228.\n",
+    Con.printf("WARNING: %s is rated %.0f V, a full %dS pack is %.1f V. Fit an INA228.\n",
                   ina.name(), ina.maxVolts(), c.cells, c.cells * 4.2f);
 
   float shunt = c.shuntMohm;
@@ -95,7 +96,7 @@ void sensorTask(void *) {
       if (adsPending) {
         float v;
         if (ads.readVolts(v)) {
-          float t = ntcCelsius(v);
+          float t = ntcCelsius(v, c.ntcB);
           tempOk[adsCh] = !isnan(t);
           if (tempOk[adsCh]) temps[adsCh] = t;
         }
@@ -146,13 +147,15 @@ void sensorTask(void *) {
       { Guard lk; c = g.cfg; }
       if (expOk && c.expDir != expDir) { expDir = c.expDir; expOk = exp.begin(expDir); }
       if (inaOk && c.shuntMohm != shunt) { ina.setShunt(c.shuntMohm); shunt = c.shuntMohm; }
+      // Missing chips are retried quietly every 5 s; a chip that appears is
+      // reported once, and one that goes away is reported once too.
       if (tick % 500 == 0) {
-        if (!inaOk) inaOk = ina.begin(c.shuntMohm);
-        if (!imuOk && (imuOk = imu.begin())) firstImu = true;
-        if (!adsOk) adsOk = ads.begin();
-        if (!anOk) { anOk = adsExp.begin(); anPending = false; }
-        if (!expOk) { expDir = c.expDir; expOk = exp.begin(expDir); }
-        if (!panelOk) panelOk = g_mcpAddr && i2cProbe(g_mcpAddr);
+        if (!inaOk && (inaOk = ina.begin(c.shuntMohm))) logEvent("sensor", "%s found", ina.name());
+        if (!imuOk && (imuOk = imu.begin())) { firstImu = true; logEvent("sensor", "IMU found"); }
+        if (!adsOk && (adsOk = ads.begin())) logEvent("sensor", "ADS1115 (temperatures) found");
+        if (!anOk) { anOk = adsExp.begin(); anPending = false; if (anOk) logEvent("sensor", "ADS1115 0x49 found"); }
+        if (!expOk) { expDir = c.expDir; if ((expOk = exp.begin(expDir))) logEvent("sensor", "expansion MCP23017 found"); }
+        if (!panelOk && (panelOk = g_mcpAddr && i2cProbe(g_mcpAddr))) logEvent("sensor", "panel found");
       }
     }
 
