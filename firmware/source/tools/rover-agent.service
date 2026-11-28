@@ -1,0 +1,17 @@
+# Powers the Raspberry Pi off cleanly when the rover shuts down.
+# Install:
+#   sudo cp rover_link.py /usr/local/bin/rover_link.py
+#   sudo cp rover-agent.service /etc/systemd/system/
+#   sudo systemctl enable --now rover-agent
+[Unit]
+Description=Rover shutdown agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/bin/rover_link.py agent --command "systemctl poweroff"
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

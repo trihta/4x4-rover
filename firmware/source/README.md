@@ -1,0 +1,158 @@
+# Rover controller firmware v2
+
+ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
+behaviour is described in the **Rover controller firmware spec** doc; this
+README covers building, wiring notes and the first test.
+
+## What's new in v2
+
+- **FreeRTOS tasks:** control loop alone on core 1 at exactly 100 Hz with a 1 s watchdog; sensors, network, system and web on core 0.
+- **Three modes** from the front panel switch: Standalone (web joystick), RC, Pi. RC CH6 overrides in any mode, the RC arm switch stops in any mode.
+- **Per-wheel speed control** (PI loop on the speed pulses), slip and stall detection, turn-in-place cap.
+- **INA228 or INA226** battery current, power, state of charge and energy; ADC divider as backup.
+- **MPU-6050/6500** tilt cut-off, IMU data sent to the Pi.
+- **ADS1115** with four NTCs: controller and battery temperatures, power halved at 80 °C, stop at 90 °C.
+- **Front panel:** power button with power latch, mode switch, E-stop, OLED, two LEDs, buzzer.
+- **Aux power switching** for the motor contactor, Pi, LiDAR, light bar and two spare channels.
+- **Orderly shutdown:** the Pi is told to power off, counters are saved, then the latch releases.
+- **Work-time counter**, driving time, odometer, energy, power cycles, E-stops, and a 32-entry fault log, all kept in flash.
+- **Web UI** at http://192.168.50.10: status, joystick, power switches, settings, log, firmware upload.
+
+Every I²C device is optional: anything missing shows as a fault and is retried every 5 s, so you can bench test the bare board.
+
+## New in 2.1
+
+- **Wi-Fi hotspot:** the ESP32 opens its own network, so you can drive from a phone with no Pi or router. Name `Rover-XXXX` (from the chip ID, printed in the serial log), default password `MyRobot123!` (set in `config.h` as `AP_DEFAULT_PASS`, used on first boot or after a flash erase). Both are on the panel's System screen and can be changed in Settings (applies after a restart). Web UI at http://192.168.4.1 over Wi-Fi, http://192.168.50.10 over Ethernet.
+- **Pololu power switch:** GPIO 42 drives the Pololu Big Pushbutton Power Switch's OFF pin (a high pulse switches off). Set `POWER_LATCH_POLOLU 0` in `config.h` for a self-built latch that GPIO 42 holds high.
+- **MCP23017 address:** (2.5: now fixed at 0x20, see below.)
+- Settings layout changed: settings saved by 2.0 are reset to defaults once.
+
+## New in 2.5: carrier board Rev 3 and power board PDB-1
+
+- **OFF button** on MCP23017 #1 **GPA5** (carrier SW2, or a panel button on J12 OFF): hold **1 s** for the orderly shutdown (Pi first, then counters, then the Pololu latch), **10 s** forces power off. The ON button is wired straight to the Pololu A pin.
+- **Second ADS1115 at 0x49:** four analog inputs AN0-AN3 on carrier J19 (0-3.3 V, 1 k + 100 nF filter on the board). Read every 400 ms, shown on the Power tab and in `/api/status` as `an` (volts, or `null` when the chip isn't fitted).
+- **Expansion MCP23017 at 0x21:** 16 pins on carrier J18 (A0-A7, B0-B7). All inputs with pull-ups by default. Setting **Expansion › pins as inputs** is a bit mask (bit 0 = A0 ... bit 15 = B7, 1 = input; A7 and B7 are always outputs); pins set as outputs can be switched on the Power tab or with `POST /api/exp pin=0..15 on=0|1`. `/api/status` reports `exp: {in, dir, out}`. The panel chip search skips 0x21, so it can never be mistaken for the panel.
+- **Panel lamps:** the green and red indicators now also drive the 22 mm panel lamps through transistors on the carrier (J12 LAMP_G, LAMP_R, lamp + = 5 V). The on-board LEDs D5/D6 show the same, so the board works with no panel connected.
+- **Contactor and precharge power** now come through the E-stop loop on the power board, so the E-stop drops both coils in hardware. **The E-stop must be a 2NC type:** NC 1 in the PDB J3 loop, NC 2 to carrier J7. The firmware sees NC 2, drops the outputs and restarts with the precharge step after release. With only the loop wired, releasing the E-stop would close the contactor at once without precharge.
+- GPIO 21 (E-stop input) also reaches the RGB LED on the Waveshare board, so that LED may change colour when the E-stop is pressed. Harmless.
+- **Expander outputs cleared at boot:** the first thing `setup()` does is free the I2C bus (9 clocks, in case a reset hit mid-transfer) and write 0 to both MCP23017 output latches, with retries. An ESP32 software, watchdog or brownout reset doesn't reset the expanders, so they would otherwise keep the contactor on for the ~0.3 s until the firmware got to them.
+- **Panel chip at 0x20 only:** the address search is gone, so another I2C device (a PCF8574 LCD backpack at 0x27, say) can never be driven as the panel. A loose MCP23017 module used for bench tests needs its address jumpers set to 0x20.
+- **Expansion A7 and B7 are always outputs (J18 pins 10 and 18), driven low unless switched on:** current MCP23017 chips can't use GPA7/GPB7 as inputs, so the firmware ignores the input bit for those two pins. Don't connect anything that drives these two pins.
+- **`pwmInvert` removed:** with inverted PWM, the low level the pins sit at during an ESP32 reset would mean full throttle. PWM is now always active-high (ZS-X11H default).
+- Settings layout changed (new `expDir`): settings saved by 2.4 are reset to defaults once. Note your battery and controller settings before updating.
+
+## New in 2.4: pin map for the Waveshare ESP32-S3-ETH
+
+The Waveshare board doesn't bring GPIO 4-8 out to its header (4-7 go to the TF card slot), so the motor outputs moved:
+
+| Signal | GPIO | Header pin |
+|---|---|---|
+| PWM FL, RL, FR, RR | 38, 39, 40, 41 | 34, 32, 31, 30 |
+| DIR left, right | 3, 44 | 14, 19 |
+| BRAKE left, right | 45, 46 | 27, 26 |
+| Speed FL, RL, FR, RR | 15, 16, 17, 18 | 12, 9, 7, 10 |
+| Battery divider | 1 | 16 |
+| i-BUS | 2 | 15 |
+| E-stop | 21 | 6 |
+| Pololu OFF | 42 | 29 |
+| I²C SDA, SCL | 47, 48 | 25, 24 |
+| 5 V in (VSYS), 3V3 out, GND | | 2, 5, 3 |
+
+- **GPIO 3, 45 and 46 are strapping pins.** They are used as outputs only and each needs a **10 k pull-down**: GPIO 45 or 46 held high at reset stops the board from booting.
+- **Buzzer:** now an **active** 5 V buzzer on MCP23017 **GPA6** through an NPN transistor (1 k base resistor). GPIO 8 isn't on the header.
+- Header pin numbers count like a Raspberry Pi Pico: 1-20 down the VBUS side, 21-40 back up the other side.
+
+## New in 2.3: battery current limit
+
+- **Battery current limit** (Settings, Battery, default 30 A, 0 = off). When the pack current measured by the INA228 goes over it, all four wheels are scaled back together (down within about 0.2 s, back up over about a second), so the pack's BMS never trips. A BMS trip would switch off the ESP32 and the Pi as well. Set it a little below the BMS's continuous rating. The panel and web UI show "Current limit" while it acts.
+- **Shunt direction:** the current must read positive while driving. Wire INA IN+ to the battery side of the shunt and IN- to the load side; if the web UI shows negative amps while the wheels spin, swap the two sense wires.
+
+## New in 2.2: 36 V battery
+
+- **Defaults are now for a 36 V (10S) Li-ion e-bike pack:** 10 cells, Li-ion state-of-charge curve, 20 Ah, warn 3.45 V, cutoff 3.30 V, resume 3.50 V per cell, backup divider ratio 21. Settings from 2.1 are reset once. For the 6S LiPo set cells 6, cell type 0, capacity 12000, warn 3.60, cutoff 3.50, resume 3.70.
+- **INA228 support:** the firmware detects an INA228 (up to 85 V) or an INA226 (36 V, 6S only) at 0x40. With a 10S pack it prints a warning if it finds an INA226.
+- **Precharge before the contactor:** when the motors are switched on, MCP23017 GPA7 turns precharge on for 1.5 s (a relay in 2.2; the BDB-1 MOSFET circuit now), then the contactor closes, then precharge turns off. The panel's System screen shows `Mp` while precharging, and the web UI shows "precharging".
+
+## Power wiring (36 V)
+
+```
+Battery + ── MIDI 50 A ── isolator ── shunt (INA228) ──┬── contactor ── BDB-1 J1 stud (BUS) ── F1-F4 15 A ── 4 x ZS-X11H (14 AWG)
+                                                       └── 10 A inline ── BDB-1 J3 ──┬── F5 7.5 A ── J15 ── 12 V converter ── Pololu ── 12 V logic bus
+                                                                                     └── F6 2 A ── MOSFET precharge (2 x 22 ohm) ── BUS
+Battery - ──────────────────────────────────────────── BDB-1 J2 stud ── controllers' and converter's minus
+```
+
+- **Main path in 10 AWG** with M5 ring lugs: battery, MIDI fuse, isolator, shunt, contactor, BDB-1 studs (max 2.4 Nm).
+- **Shunt right after the isolator**, before the split, so it measures everything. INA228 VBUS to the battery side of the shunt.
+- **Battery board BDB-1** (see its README): one 58 V MINI fuse per controller, the 12 V converter feed, the precharge circuit and the battery-sense output for carrier J9. Only 58 V fuses (Littelfuse 0997) on this side: ordinary blade fuses are 32 V.
+- **12 V converter: 20-60 V input, 12 V 10 A output, non-isolated** (its input and output minus are common). Everything on the logic side runs from it. It draws a few mA even when the rover is off: open the isolator for storage.
+- **Contactor:** sealed DC type with a 12 V coil, contacts rated 48 V or more. If the main terminals are marked + and -, + goes to the battery side. Coil from PDB-1 J10 (CONT).
+- **Precharge:** PDB-1 J11 + (PRE) to BDB-1 J5. A MOSFET on BDB-1 connects the bus to the battery through 44 ohm for 1.5 s, then the contactor closes. Check once that the bus reaches 90 % of battery voltage by the end of precharge (BDB-1 README, first power-up step 5); if not, raise `PRECHARGE_MS`.
+- **E-stop:** the PDB-1 J3 loop removes power from both the contactor coil and the precharge output in hardware.
+- **Backup divider:** 200 k from the battery (after the isolator) to GPIO 1, 10 k from GPIO 1 to GND, 100 nF across the 10 k. Ratio 21, safe up to about 65 V.
+- **Pack:** 36 V (10S) with a BMS rated at least 30 A continuous. Charge only above 0 C, so bring it indoors to charge in winter.
+
+## Files
+
+| File | Contents |
+|---|---|
+| `src/config.h` | Pins, I²C addresses, network, timing. Change pins here |
+| `src/settings.*` | Bench settings, stored in flash, edited in the web UI |
+| `src/state.*` | Shared data between tasks, fault bits, names |
+| `src/control.cpp` | Control task: modes, arming, safety, mixing, speed control, outputs |
+| `src/sensors.cpp` | Sensor task: IMU, INA228/INA226, ADS1115, panel inputs |
+| `src/net.cpp` | Network task: Ethernet, UDP protocol v2 |
+| `src/system.cpp` | System task: aux power, panel, buzzer, shutdown, SoC, counters, fault log |
+| `src/web.cpp`, `web_page.h` | Web task: API and the test page |
+| `src/drivers/` | Register-level drivers, no external libraries |
+| `tools/rover_link.py` | Pi side: monitor, drive, teleop, aux, shutdown agent |
+| `tools/rover-agent.service` | systemd unit for the shutdown agent |
+
+## Build and flash
+
+Open the folder in VS Code with PlatformIO and press Upload (USB). After that, updates can go through the web UI's Firmware tab using `.pio/build/rover/firmware.bin`.
+
+No external libraries are needed; everything uses the Arduino-ESP32 3.x core.
+
+## Wiring notes
+
+- **Speed pulse outputs are 5 V:** 10 k from the controller's S pin to the ESP32 pin, 20 k from the pin to GND.
+- **ZS-X11H small 4-pin header (G, S, 5, P):** use it for the ESP32 link.
+  - **P** = PWM speed input, from the ESP32 PWM pin. Accepts 2.5-5 V amplitude, so 3.3 V is fine; the firmware uses 10 kHz.
+  - **S** = speed pulse output, through the 10 k / 20 k divider to the ESP32 speed pin. If a board has no S pad, take the motor's Hall A wire instead.
+  - **G** = ground, common with the ESP32. Leave **5** unconnected.
+  - **Turn the blue speed potentiometer fully to minimum** (counter-clockwise) and set the PWM jumper or solder bridge as your board's version requires. Otherwise the wheel can run without a command.
+  - Direction (Z/F) and brake go to the screw terminals; both react to a high signal.
+- **E-stop (2NC):** one NC contact between GPIO 21 and GND, the other in the 12 V feed to the contactor and precharge relay coils, so the E-stop works without the ESP32.
+- **Power latch (Pololu Big Pushbutton HP):** sits after the 12 V converter and feeds only the 12 V logic bus (ESP32, Pi, aux channels, relay coils); the motor current goes battery → fuse → contactor → controllers and never through it.
+  - Panel button between the Pololu **A** pin and GND: push-on only, so the button can't cut power by itself.
+  - The same button through a **1N5819 Schottky diode** to MCP23017 GPA0 (anode at GPA0, 40 V rated; a Schottky keeps the low level clear of the 0.66 V input threshold), so the firmware sees presses for screens and the 3 s shutdown. The diode keeps the A pin's voltage away from the MCP23017.
+  - GPIO 42 to the Pololu **OFF** pin, with a **10 k pull-down** to GND so it can't float high while the ESP32 boots.
+- **IMU orientation:** X forward, Y left, Z up. Keep the rover still for 1 s at power-up while the gyro calibrates.
+- **INA226 bus voltage is limited to 36 V.** Use an INA228 with the 36 V pack (10S is 42 V full); the INA226 is only for 6S.
+- **Pin map:** see "New in 2.4". Change pins only in `config.h`.
+
+## First test, step by step
+
+All four wheels off the ground.
+
+1. **USB only.** Serial monitor at 115200: each task reports its devices, then a status line every second.
+2. **Web UI.** Connect a laptop to the rover switch with address 192.168.50.1/24 and open http://192.168.50.10. Without a panel, pick the mode on the Drive tab.
+3. **Settings.** Open the Settings tab, save once, restart, and check the values stayed.
+4. **Standalone driving.** Mode Standalone, Arm, then drag the joystick gently. Fix direction, brake and PWM settings until forward is forward on both sides and Disarm stops the wheels at once.
+5. **Stall check.** If the speed wires aren't connected yet, switch "Stall detection" off, or every wheel will report a stall after 1.5 s.
+6. **RC.** Mode RC, arm switch off then on, drive with the right stick. Switch the transmitter off: state goes FAILSAFE.
+7. **Pi.** Mode Pi, then on the Pi `python3 rover_link.py teleop`, press e to enable. Unplug Ethernet: FAILSAFE within 0.3 s.
+8. **Speed control.** Measure pulses per revolution (mark a tyre, 10 turns) and top speed, enter both, enable speed control, then tune Kp and Ki.
+9. **Shutdown.** Install the agent on the Pi, hold the power button 3 s, and watch the Pi power off before the latch releases.
+
+## Pi tool
+
+```
+python3 tools/rover_link.py monitor
+python3 tools/rover_link.py teleop --max 0.3
+python3 tools/rover_link.py aux lidar on
+python3 tools/rover_link.py agent
+```
+
+Set `ROVER_IP` if the ESP32 isn't at 192.168.50.10.

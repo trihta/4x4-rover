@@ -1,0 +1,109 @@
+#pragma once
+// ============================================================================
+//  Fixed configuration: pins, network, timing.
+//  Anything you tune on the bench lives in settings (web UI), not here.
+//  Wheel order: 0 front-left, 1 rear-left, 2 front-right, 3 rear-right
+//  Side order:  0 left, 1 right
+// ============================================================================
+#include <Arduino.h>
+
+#define FW_VERSION "2.5.1"
+
+// ---------------------------------------------------------------- Ethernet --
+// W5500 on SPI. Defaults match the Waveshare ESP32-S3-ETH.
+#define ETH_SPI_SCK    13
+#define ETH_SPI_MISO   12
+#define ETH_SPI_MOSI   11
+#define ETH_CS         14
+#define ETH_INT        10
+#define ETH_RST         9
+#define ETH_SPI_MHZ    20
+
+#define ROVER_IP    IPAddress(192, 168, 50, 10)
+#define ROVER_GW    IPAddress(192, 168, 50, 1)
+#define ROVER_MASK  IPAddress(255, 255, 255, 0)
+#define UDP_PORT    9000
+
+// Wi-Fi hotspot (name and password are settings, shown on the panel)
+#define AP_IP       IPAddress(192, 168, 4, 1)
+#define AP_MASK     IPAddress(255, 255, 255, 0)
+#define AP_CHANNEL  6
+#define AP_MAX_CLIENTS 4
+#define AP_DEFAULT_PASS "MyRobot123!"   // used on first boot or after a flash erase
+#define HTTP_PORT   80
+
+// ------------------------------------------------------------------- GPIO --
+// Waveshare ESP32-S3-ETH header. Not on the header or not usable:
+// GPIO 4-7 (TF card), 8-14 (TF/W5500), 19/20 (USB), 33-37 (PSRAM),
+// 0 (BOOT strap), 43 (UART0 TX, toggles at boot).
+// GPIO 3, 45, 46 are strapping pins: used here as outputs only, with 10 k
+// pull-downs (45 and 46 must be low at reset).
+static const int PIN_PWM[4]   = {38, 39, 40, 41};   // header pins 34, 32, 31, 30
+static const int PIN_SPEED[4] = {15, 16, 17, 18};   // 10 k / 15 k divider from 5 V (3.0 V)
+static const int PIN_DIR[2]   = {3, 44};             // header pins 14, 19
+static const int PIN_BRAKE[2] = {45, 46};            // header pins 27, 26
+#define PIN_IBUS_RX    2
+#define PIN_VBAT       1     // backup battery divider (ADC1), 200 k / 10 k for up to 60 V
+#define PIN_HOLD      42     // power latch control, see POWER_LATCH_POLOLU
+// Power latch type:
+//  1 = Pololu Big Pushbutton Power Switch: GPIO 42 drives its OFF pin.
+//      Low = stay on, a high pulse switches everything off. Add a 10 k
+//      pull-down from GPIO 42 to GND so the pin can't float high at boot.
+//  0 = own MOSFET/relay latch: GPIO 42 high = stay on, low = off.
+#define POWER_LATCH_POLOLU 1
+#define PIN_ESTOP     21     // NC contact to GND; HIGH = pressed or wire broken
+#define PIN_SDA       47
+#define PIN_SCL       48
+#define I2C_HZ    400000
+
+// ------------------------------------------------------------- I2C devices --
+#define ADDR_MCP23017  0x20   // panel/aux chip (carrier U3). Only this address is used, so another
+                              // I2C device (e.g. a PCF8574 at 0x27) is never driven as the panel.
+                              // A loose bench module must have its address jumpers set to 0x20.
+#define ADDR_OLED      0x3C
+#define ADDR_INA       0x40   // INA228 (10S) or INA226 (6S only), detected at boot
+#define ADDR_ADS1115   0x48   // NTC inputs
+#define ADDR_ADS_EXP   0x49   // carrier Rev 3: analog inputs AN0-AN3 on J19 (0-3.3 V)
+#define ADDR_MCP_EXP   0x21   // carrier Rev 3: expansion MCP23017 on J18 (never used as the panel chip)
+#define ADDR_MPU       0x68
+
+// MCP23017 port A inputs (active low, internal pull-ups)
+#define PANEL_BTN_BIT        0
+#define PANEL_MODE_SA_BIT    1   // standalone position
+#define PANEL_MODE_PI_BIT    2   // Pi position (neither = RC)
+#define PANEL_BUMP_FRONT_BIT 3
+#define PANEL_BUMP_REAR_BIT  4
+#define PANEL_OFF_BIT        5   // OFF button (carrier SW2 / panel), hold 1 s = orderly shutdown
+// MCP23017 port A outputs: buzzer and precharge relay
+// (GPA7 can only be an output on newer chips anyway)
+#define PANEL_BUZZER_BIT     6   // active buzzer through a transistor
+#define PANEL_PRECHARGE_BIT  7
+#define PANEL_OUT_A_MASK     ((1 << PANEL_PRECHARGE_BIT) | (1 << PANEL_BUZZER_BIT))
+// MCP23017 port B outputs: bits 0..5 aux channels, 6 green LED, 7 red LED
+#define PANEL_LED_GREEN_BIT  6
+#define PANEL_LED_RED_BIT    7
+
+// --------------------------------------------------------------- RC (i-BUS) --
+// Channels counted from 0. Switch "on" = the position that outputs 2000 us.
+#define RC_CH_STEER     0   // CH1
+#define RC_CH_THROTTLE  1   // CH2
+#define RC_CH_ARM       4   // CH5: arm / emergency stop
+#define RC_CH_OVERRIDE  5   // CH6: RC takes over in any mode
+#define RC_CH_LIGHT     6   // CH7: light bar
+#define RC_TIMEOUT_MS   200
+#define STICK_DEADBAND  0.04f
+
+// ----------------------------------------------------------------- timing --
+#define CONTROL_HZ          100
+#define PI_TIMEOUT_MS       300
+#define WEB_TIMEOUT_MS      400
+#define TELEMETRY_HZ        20
+#define SUBSCRIBER_TIMEOUT_MS 3000
+#define DIR_CHANGE_HOLD_MS  150
+#define PRECHARGE_MS       1500     // precharge resistor charges the controllers' capacitors
+#define PRECHARGE_OVERLAP_MS 300    // precharge stays on briefly after the contactor closes
+#define CONTACTOR_SETTLE_MS 500     // controllers boot after the contactor closes
+#define TILT_DELAY_MS       500
+#define STATS_SAVE_S        120
+#define PWM_FREQ_HZ         10000
+#define PWM_BITS            10
