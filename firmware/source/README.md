@@ -4,6 +4,11 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.6.3
+
+- **No more false "found" chips on a bare board:** without the carrier's pull-ups the I²C bus can look like a chip answered. The MCP23017s are now confirmed by writing a register and reading it back, and the ADS1115s by their reset values, so a bare board no longer logs "expansion MCP23017 found" and "panel found / Panel missing" every 5 s.
+- The event log says "UDP secret created" the first time instead of "renewed".
+
 ## New in 2.6.2
 
 - **Logs work on a board still on the old flash layout** (2.6 installed through the web page from 2.5): they use the old 1.5 MB area, and the Log tab says to install over USB with Erase Flash for the full 9.8 MB. Log sizes now follow the area's size.

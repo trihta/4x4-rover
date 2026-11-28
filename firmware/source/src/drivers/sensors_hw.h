@@ -132,7 +132,13 @@ private:
 class ADS1115 {
 public:
   explicit ADS1115(uint8_t a = ADDR_ADS1115) : addr(a) {}
-  bool begin() { return i2cProbe(addr); }
+  // An ACK alone isn't proof: a bus without pull-ups (bare board) can look
+  // like it answers. The threshold registers keep their reset values
+  // (0x8000, 0x7FFF) because the firmware never writes them.
+  bool begin() {
+    uint16_t lo, hi;
+    return i2cProbe(addr) && i2cRead16(addr, 0x02, lo) && i2cRead16(addr, 0x03, hi) && lo == 0x8000 && hi == 0x7FFF;
+  }
   bool start(int ch) {
     uint16_t cfg = 0x8000 | ((4 + ch) << 12) | (1 << 9) | (1 << 8) | (4 << 5) | 0x0003;
     return i2cWrite16(addr, 0x01, cfg);
@@ -162,12 +168,22 @@ inline float ntcCelsius(float v, float beta = 3950.0f) {
 // mistaken for the panel chip. 0x21 is the expansion chip (ExpanderIO).
 inline uint8_t g_mcpAddr = 0;
 
+// True only if a real MCP23017 answers at a: write a pattern to IPOLA and read
+// it back (an ACK alone can be faked by a bus without pull-ups).
+inline bool mcpVerify(uint8_t a) {
+  if (!i2cProbe(a)) return false;
+  uint8_t v = 0;
+  bool ok = i2cWrite8(a, 0x02, 0x5A) && i2cRead(a, 0x02, &v, 1) && v == 0x5A;
+  i2cWrite8(a, 0x02, 0x00);   // input polarity back to normal
+  return ok;
+}
+
 class MCP23017 {
 public:
   bool begin() {
     g_mcpAddr = 0;
     for (uint8_t a = ADDR_MCP23017; a <= ADDR_MCP23017; a++) {
-      if (!i2cProbe(a)) continue;
+      if (!mcpVerify(a)) continue;
       g_mcpAddr = a;
       i2cWrite8(a, 0x14, 0x00);   // OLATA all off (precharge output low)
       i2cWrite8(a, 0x00, (uint8_t)~PANEL_OUT_A_MASK);   // IODIRA: inputs, except the precharge output
@@ -189,7 +205,7 @@ public:
 class ExpanderIO {
 public:
   bool begin(uint16_t dirMask) {
-    ok = i2cProbe(ADDR_MCP_EXP);
+    ok = mcpVerify(ADDR_MCP_EXP);
     if (!ok) return false;
     dir = dirMask & ~0x8080;                          // GPA7/GPB7 are output-only on current MCP23017 silicon
     i2cWrite8(ADDR_MCP_EXP, 0x14, 0x00);              // OLATA/B low before any pin becomes an output

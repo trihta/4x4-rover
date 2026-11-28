@@ -27,7 +27,7 @@ void sensorTask(void *) {
   bool anOk = adsExp.begin();
   uint16_t expDir = c.expDir;
   bool expOk = exp.begin(expDir);
-  bool panelOk = g_mcpAddr && i2cProbe(g_mcpAddr);   // found by the system task
+  bool panelOk = g_mcpAddr && mcpVerify(g_mcpAddr);   // found by the system task
   Con.printf("Sensors: IMU %s, current monitor %s, ADS1115 %s, panel %s\n", imuOk ? "ok" : "missing",
                 inaOk ? ina.name() : "missing", adsOk ? "ok" : "missing", panelOk ? "ok" : "missing");
   Con.printf("Expansion: ADS1115 0x49 %s, MCP23017 0x21 %s\n", anOk ? "ok" : "not fitted", expOk ? "ok" : "not fitted");
@@ -155,7 +155,7 @@ void sensorTask(void *) {
         if (!adsOk && (adsOk = ads.begin())) logEvent("sensor", "ADS1115 (temperatures) found");
         if (!anOk) { anOk = adsExp.begin(); anPending = false; if (anOk) logEvent("sensor", "ADS1115 0x49 found"); }
         if (!expOk) { expDir = c.expDir; if ((expOk = exp.begin(expDir))) logEvent("sensor", "expansion MCP23017 found"); }
-        if (!panelOk && (panelOk = g_mcpAddr && i2cProbe(g_mcpAddr))) logEvent("sensor", "panel found");
+        if (!panelOk && (panelOk = g_mcpAddr && mcpVerify(g_mcpAddr))) logEvent("sensor", "panel found");
       }
     }
 

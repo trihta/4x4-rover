@@ -278,11 +278,12 @@ static String secretHex() {
 }
 
 String udpSecretRenew() {
+  bool had = secretLen > 0;
   for (int i = 0; i < 32; i++) secret[i] = esp_random() & 0xFF;
   secretLen = 32;
   Preferences p;
   if (p.begin("udp", false)) { p.putString("secret", secretHex()); p.end(); }
-  logEvent("access", "UDP secret renewed");
+  logEvent("access", had ? "UDP secret renewed" : "UDP secret created");
   return secretHex();
 }
 
