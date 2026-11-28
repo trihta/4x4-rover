@@ -71,7 +71,8 @@ const SettingDesc SETTINGS[] = {
   {"webMode",     "Mode without panel",          "Panel",       T_SEL,   OFS(webMode), 0, 2, 0, "Standalone|RC|Pi"},
   {"webPass",     "Web password (user admin, - to remove)", "Access", T_PASS, OFS(webPass), 0, 23, 0, nullptr},
   {"udpKey",      "Pi UDP commands need the UDP secret", "Access", T_BOOL, OFS(udpKey), 0, 1, 0, nullptr},
-  {"logStore",    "Log storage",                 "Logging",     T_SEL,   OFS(logStore), 0, 2, 0, "Internal flash|SD card|Both"},
+  {"logStore",    "Log storage",                 "Logging",     T_SEL,   OFS(logStore), 0, 3, 0, "Internal flash|SD card|Both|Off (nothing is written)"},
+  {"logIdle",     "Record telemetry while parked (once a second)", "Logging", T_BOOL, OFS(logIdle), 0, 1, 0, nullptr},
   {"fenceAction", "Leaving the geofence",        "GNSS",        T_SEL,   OFS(fenceAction), 0, 2, 0, "Ignore|Slow down|Stop"},
   {"fenceSlow",   "Speed limit outside the geofence (0-1)", "GNSS", T_FLOAT, OFS(fenceSlow), 0.05f, 1, 0, nullptr},
   {"fixLostStop", "Stop if the fix is lost (geofence set)", "GNSS", T_BOOL, OFS(fixLostStop), 0, 1, 0, nullptr},
@@ -138,7 +139,7 @@ void settingsDefaults(Settings &s) {
   s.invertRight = true;
   s.dirFwdHigh = true;
   s.brakeOnHigh = true;
-  s.pwmInvert = false;
+  s.logIdle = false;      // telemetry only while armed: no flash writes for a rover that stands still
   for (int i = 0; i < 4; i++) s.trim[i] = 1.0f;
   s.maxDuty = 0.60f;       // first tests on the 48 V pack
   s.motorVolts = 36.0f;    // 36 V hub motors

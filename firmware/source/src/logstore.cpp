@@ -338,8 +338,11 @@ static String cardTelFile() {
 }
 
 // ------------------------------------------------------------------ flushes --
+static bool loggingOff() { return g.cfg.logStore == 3; }   // single byte read, no lock needed
+
 static void flushEvents() {
   if (!evBuf.length()) return;
+  if (loggingOff()) { evBuf = ""; return; }
   FsLock l;
   if (flashOk) {
     String p = idxName("/ev", evIdx, "csv");
@@ -360,6 +363,7 @@ static void flushTelemetry() {
   FsLock l;
   uint8_t store;
   { Guard lk; store = g.cfg.logStore; }
+  if (store == 3) { telLen = 0; return; }
   bool toCard = cardWanted && cardOk;
   bool toFlash = flashOk && (store != 1 || !toCard);
   if (toFlash) {
@@ -388,7 +392,7 @@ static void flushTelemetry() {
 void logFlush() { flushNow = true; uint32_t t0 = millis(); while (flushNow && millis() - t0 < 1500) delay(10); }
 
 static void writeCrash(const char *reason) {
-  if (!crashRing || !crashFill) return;
+  if (!crashRing || !crashFill || loggingOff()) return;
   FsLock l;
   CrashHead h;
   memset(&h, 0, sizeof(h));
@@ -527,7 +531,7 @@ void logTask(void *) {
       faults = allFaults(g);
       powered = g.stats.poweredS;
     }
-    cardWanted = c.logStore != 0;
+    cardWanted = c.logStore == 1 || c.logStore == 2;
 
     // ---- sample
     TelRec r;
@@ -564,8 +568,10 @@ void logTask(void *) {
       crashHead = (crashHead + 1) % CRASH_N;
       if (crashFill < CRASH_N) crashFill++;
     }
+    // telemetry: 10/s while armed; while parked once a second only if wanted
     int every = d.armed ? CRASH_HZ / 10 : CRASH_HZ;
-    if (tick % every == 0) {
+    bool record = c.logStore != 3 && (d.armed || c.logIdle);
+    if (record && tick % every == 0) {
       if (telLen + sizeof(r) > sizeof(telBuf)) flushTelemetry();
       memcpy(telBuf + telLen, &r, sizeof(r));
       telLen += sizeof(r);
@@ -877,11 +883,11 @@ String logStatusJson() {
   snprintf(b, sizeof(b),
            "{\"flash\":%s,\"flashUsed\":%u,\"flashTotal\":%u,\"cardWanted\":%s,\"card\":%s,\"ejected\":%s,"
            "\"cardUsed\":%llu,\"cardTotal\":%llu,\"eventBytes\":%lu,\"telRecords\":%lu,\"telHours\":%.2f,\"crashes\":%lu,"
-           "\"part\":\"%s\",\"partSize\":%u,\"telMaxHours\":%.1f,\"psram\":%u}",
+           "\"store\":%u,\"idle\":%s,\"part\":\"%s\",\"partSize\":%u,\"telMaxHours\":%.1f,\"psram\":%u}",
            st.flashOk ? "true" : "false", (unsigned)st.flashUsed, (unsigned)st.flashTotal, st.cardWanted ? "true" : "false",
            st.cardOk ? "true" : "false", st.cardEjected ? "true" : "false", (unsigned long long)st.cardUsed,
            (unsigned long long)st.cardTotal, (unsigned long)st.events, (unsigned long)st.telRecords,
-           st.telRecords / 36000.0, (unsigned long)st.crashes, logPart, (unsigned)logPartSize,
+           st.telRecords / 36000.0, (unsigned long)st.crashes, g.cfg.logStore, g.cfg.logIdle ? "true" : "false", logPart, (unsigned)logPartSize,
            TL_BUDGET / (double)sizeof(TelRec) / 36000.0, (unsigned)ESP.getPsramSize());
   return b;
 }

@@ -227,7 +227,7 @@ $('#sTilt').textContent=f(S.roll,1,'°')+' / '+f(S.pitch,1,'°');
 $('#sRc').textContent=S.rc?'connected':'lost';$('#sEth').textContent=(S.eth?'up':'down')+' / '+(S.wifi?'yes':'no');
 $('#sPad').textContent=S.pad.c?('connected'+(S.pad.bat!=null?', '+S.pad.bat+' %':'')+(S.pad.slow?', slow mode':'')):'not connected';
 $('#sGnss').textContent=S.j10!==2?'not set up':!S.gnss.a?'no data on J10':S.gnss.fix?('fix, '+S.gnss.sats+' sats'+(S.gnss.hd!=null&&S.gnss.hd>=0?', '+f(S.gnss.hd,0,' m')+' from home':'')):'no fix ('+S.gnss.sats+' sats)';
-$('#sLog').textContent=['internal flash','SD card','flash and SD'][S.store]+(S.store&&!S.card?' (card missing)':'');
+$('#sLog').textContent=['internal flash','SD card','flash and SD','off'][S.store]+((S.store===1||S.store===2)&&!S.card?' (card missing)':'');
 $('#sUp').textContent=hm(S.up)+' (total '+hm(S.work)+')';$('#sFw').textContent=S.fw;
 $('#sF').innerHTML=S.faults.length?S.faults.map(x=>`<span>${esc(x)}</span>`).join(''):'<span class="note">None</span>';
 const sa=S.mode===0;
@@ -323,7 +323,8 @@ async function loadLog(){const L=await(await fetch('/api/log')).json();
 $('#counters').innerHTML=[['Total work time',hm(L.work)],['Driving time',hm(L.drive)],['Odometer',(L.odo/1000).toFixed(2)+' km'],
 ['Energy used',L.wh.toFixed(0)+' Wh'],['Power cycles',L.boots],['E-stops',L.estops]].map(r=>`<div class="kv"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('');
 const s=L.storage;$('#storage').innerHTML=(s.part!=='logs'?`<div class="banner warn" style="margin:0 0 8px"><span>${s.part==='none'?'This board has no log area in its flash':'This board still has the old flash layout, so logs only get '+kb(s.partSize)}. Install this firmware over USB with <b>Erase Flash</b> first to get the full 9.8 MB.</span></div>`:'')+
-(!s.psram?'<p class="note">PSRAM not found: crash captures and the console history are off.</p>':'')+[['Internal flash',s.flash?kb(s.flashUsed)+' of '+kb(s.flashTotal):'not working'],
+(s.store===3?'<div class="banner warn" style="margin:0 0 8px"><span>Logging is <b>off</b>: nothing is written to flash or the card. Turn it on in Settings › Logging.</span></div>':'')+
+(!s.psram?'<p class="note">PSRAM not found: crash captures and the console history are off.</p>':'')+[['Mode',['internal flash','SD card','flash and SD','off'][s.store]+(s.store!==3?(s.idle?', also while parked':', only while armed'):'')],['Internal flash',s.flash?kb(s.flashUsed)+' of '+kb(s.flashTotal):'not working'],
 ['Telemetry kept',s.telHours.toFixed(1)+' h of up to '+s.telMaxHours.toFixed(1)+' h at 10/s'],['Events',kb(s.eventBytes)],['Crash captures',s.crashes],
 ['SD card',!s.cardWanted?'not used':s.card?kb(s.cardUsed)+' of '+kb(s.cardTotal):s.ejected?'ejected':'missing or faulty']].map(r=>`<div class="kv"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('');
 $('#crashes').innerHTML=L.crashes.length?'<table>'+L.crashes.map(c=>`<tr><td>${esc(c.reason)}</td><td>${c.time||hm(c.powered)}</td><td><a href="/api/log/crash.csv?i=${c.i}">CSV</a></td></tr>`).join('')+'</table>':'<span class="note">None</span>';

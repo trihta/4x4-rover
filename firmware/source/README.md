@@ -4,6 +4,12 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.6.4
+
+- **Logging can be switched off:** Settings › Logging › Log storage › Off. Nothing is written to flash or the card; the Debug tab still works.
+- **Telemetry only while armed by default.** A rover standing on the bench writes nothing but the occasional event. "Record telemetry while parked" brings back the once-a-second record.
+- The Log tab shows the logging mode. Your settings are kept.
+
 ## New in 2.6.3
 
 - **No more false "found" chips on a bare board:** without the carrier's pull-ups the I²C bus can look like a chip answered. The MCP23017s are now confirmed by writing a register and reading it back, and the ADS1115s by their reset values, so a bare board no longer logs "expansion MCP23017 found" and "panel found / Panel missing" every 5 s.

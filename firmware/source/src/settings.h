@@ -11,7 +11,8 @@ struct Settings {
   uint16_t version;
   uint16_t size;
   // controllers
-  bool invertLeft, invertRight, dirFwdHigh, brakeOnHigh, pwmInvert;
+  bool invertLeft, invertRight, dirFwdHigh, brakeOnHigh;
+  bool logIdle;                // record telemetry while parked (1/s); was pwmInvert, same place in flash
   float trim[4];
   // driving
   float maxDuty, turnCap, accel, decel, steerGain;
@@ -39,7 +40,7 @@ struct Settings {
   uint8_t webMode;
   char webPass[24];
   // logging
-  uint8_t logStore;            // 0 internal flash, 1 SD card, 2 both
+  uint8_t logStore;            // 0 internal flash, 1 SD card, 2 both, 3 off
   // network: Ethernet
   bool ethDhcp;
   uint32_t ethIp, ethMask, ethGw, ethDns;
