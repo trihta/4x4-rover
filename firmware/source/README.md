@@ -4,6 +4,12 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.6.6
+
+- **More internal RAM free:**
+  - Bluetooth now starts only while a gamepad is paired or being paired, and stops again when you forget the pad or a pairing attempt runs out. The console prints the free internal RAM each time it starts or stops.
+  - Every allocation of 512 bytes or more goes to the 8 MB PSRAM instead of the internal RAM, along with the telemetry buffer. Wi-Fi, Ethernet, Bluetooth, the task stacks and the drivers still use internal RAM.
+
 ## New in 2.6.5
 
 - **System view** (Debug tab › System, or `GET /api/system`), the closest thing to `top` and `free` on the ESP32:

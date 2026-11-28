@@ -9,6 +9,7 @@
 #include "logstore.h"
 #include "keys.h"
 #include "debug.h"
+#include <esp_heap_caps.h>
 
 void setup() {
   // Hold the power latch first, so releasing the button doesn't switch us off.
@@ -47,6 +48,11 @@ void setup() {
 
   Serial.begin(115200);
   delay(100);
+
+  // Anything of 512 bytes or more that the firmware allocates goes to PSRAM
+  // (8 MB), keeping the internal RAM for Wi-Fi, the network, Bluetooth and
+  // the task stacks. The radio and DMA drivers ask for internal RAM themselves.
+  heap_caps_malloc_extmem_enable(512);
 
   gMutex = xSemaphoreCreateMutex();
   i2cMutex = xSemaphoreCreateMutex();

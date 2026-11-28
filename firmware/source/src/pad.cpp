@@ -12,6 +12,7 @@
 #include <Arduino.h>
 #include <NimBLEDevice.h>
 #include <Preferences.h>
+#include <esp_heap_caps.h>
 #include "config.h"
 #include "state.h"
 #include "settings.h"
@@ -28,6 +29,8 @@ static volatile bool foundReady = false;
 static volatile bool connected = false;
 static NimBLERemoteCharacteristic *outReport = nullptr;
 static char status[48] = "off";
+static bool bleUp = false;              // Bluetooth runs only while a pad is paired or being paired
+static volatile bool forgetReq = false;
 
 // Xbox BLE input report (16 bytes): LX, LY, RX, RY (uint16, 0..65535),
 // LT, RT (uint16, 0..1023), d-pad, buttons A B - X Y - LB RB, then
@@ -182,13 +185,36 @@ void padPairStart() {
 }
 
 void padForget() {
+  forgetReq = true;            // done by the pad task, which owns Bluetooth
+  strlcpy(status, "forgetting", sizeof(status));
+}
+
+static void bleStart() {
+  if (bleUp) return;
+  NimBLEDevice::init("Rover");
+  NimBLEDevice::setSecurityAuth(true, false, true);    // bond, no MITM, secure connections
+  NimBLEDevice::setSecurityIOCap(BLE_HS_IO_NO_INPUT_OUTPUT);
+  NimBLEScan *scan = NimBLEDevice::getScan();
+  scan->setScanCallbacks(&scanCb, false);
+  scan->setActiveScan(true);
+  scan->setInterval(97);
+  scan->setWindow(37);
+  bleUp = true;
+  Con.printf("Bluetooth started, free internal RAM %u bytes\n", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
+}
+
+// Bluetooth off again: gives its internal RAM back to Wi-Fi and the rest.
+static void bleStop() {
+  if (!bleUp) return;
+  NimBLEScan *scan = NimBLEDevice::getScan();
+  if (scan->isScanning()) scan->stop();
   if (client && connected) client->disconnect();
-  NimBLEDevice::deleteAllBonds();
-  havePaired = false;
-  Preferences p;
-  if (p.begin("pad", false)) { p.clear(); p.end(); }
-  strlcpy(status, "not paired", sizeof(status));
-  logEvent("gamepad", "paired pad forgotten");
+  client = nullptr;
+  found = nullptr;
+  foundReady = false;
+  NimBLEDevice::deinit(true);
+  bleUp = false;
+  Con.printf("Bluetooth stopped, free internal RAM %u bytes\n", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
 }
 
 String padJson() {
@@ -210,9 +236,6 @@ void padTask(void *) {
   bool en;
   { Guard lk; en = g.cfg.padEnabled; }
   if (!en) { strlcpy(status, "off in settings", sizeof(status)); vTaskDelete(nullptr); return; }
-  NimBLEDevice::init("Rover");
-  NimBLEDevice::setSecurityAuth(true, false, true);    // bond, no MITM, secure connections
-  NimBLEDevice::setSecurityIOCap(BLE_HS_IO_NO_INPUT_OUTPUT);
   Preferences p;
   if (p.begin("pad", true)) {
     String a = p.getString("addr", "");
@@ -220,22 +243,34 @@ void padTask(void *) {
     p.end();
     if (a.length()) { paired = NimBLEAddress(std::string(a.c_str()), t); havePaired = true; }
   }
-  strlcpy(status, havePaired ? "waiting for the pad" : "not paired", sizeof(status));
-  NimBLEScan *scan = NimBLEDevice::getScan();
-  scan->setScanCallbacks(&scanCb, false);
-  scan->setActiveScan(true);
-  scan->setInterval(97);
-  scan->setWindow(37);
+  strlcpy(status, havePaired ? "waiting for the pad" : "not paired (Bluetooth off)", sizeof(status));
   uint32_t lastFault = 0;
   bool prevArmed = false;
 
   for (;;) {
     vTaskDelay(pdMS_TO_TICKS(100));
     uint32_t now = millis();
+    if (forgetReq) {
+      forgetReq = false;
+      pairing = false;
+      bleStart();                              // bonds can only be deleted with Bluetooth running
+      NimBLEDevice::deleteAllBonds();
+      havePaired = false;
+      Preferences pf;
+      if (pf.begin("pad", false)) { pf.clear(); pf.end(); }
+      bleStop();
+      strlcpy(status, "not paired (Bluetooth off)", sizeof(status));
+      logEvent("gamepad", "paired pad forgotten, Bluetooth off");
+      continue;
+    }
     if (pairing && (int32_t)(now - pairUntil) > 0) {
       pairing = false;
-      strlcpy(status, havePaired ? "waiting for the pad" : "not paired", sizeof(status));
+      if (!havePaired) bleStop();              // nothing paired: Bluetooth off again
+      strlcpy(status, havePaired ? "waiting for the pad" : "not paired (Bluetooth off)", sizeof(status));
     }
+    if ((pairing || havePaired) && !bleUp) bleStart();
+    if (!bleUp) continue;
+    NimBLEScan *scan = NimBLEDevice::getScan();
     if (!connected && (pairing || havePaired)) {
       if (foundReady && found) {
         bool wasPairing = pairing;

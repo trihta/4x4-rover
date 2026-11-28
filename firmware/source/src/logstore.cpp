@@ -134,7 +134,8 @@ static String cardDay;            // current SD folder
 
 static TelRec *crashRing = nullptr;
 static int crashHead = 0, crashFill = 0;
-static uint8_t telBuf[4096];
+static const size_t TEL_BUF = 4096;
+static uint8_t *telBuf = nullptr;        // in PSRAM
 static size_t telLen = 0;
 static String evBuf;
 static volatile bool flushNow = false;
@@ -436,6 +437,8 @@ void logInit() {
   evQueue = xQueueCreate(48, sizeof(EventMsg));
   conRing = (char *)ps_malloc(CON_RING);   // no PSRAM: no console ring, the rest still works
   crashRing = (TelRec *)ps_malloc(sizeof(TelRec) * CRASH_N);
+  telBuf = (uint8_t *)ps_malloc(TEL_BUF);
+  if (!telBuf) telBuf = (uint8_t *)malloc(TEL_BUF);
   // The 2.6 layout has a 9.8 MB "logs" area. A board updated over the web from
   // 2.5 still has the old layout: use its 1.5 MB "spiffs" area instead.
   for (const char *label : {"logs", "spiffs"}) {
@@ -572,7 +575,7 @@ void logTask(void *) {
     int every = d.armed ? CRASH_HZ / 10 : CRASH_HZ;
     bool record = c.logStore != 3 && (d.armed || c.logIdle);
     if (record && tick % every == 0) {
-      if (telLen + sizeof(r) > sizeof(telBuf)) flushTelemetry();
+      if (telLen + sizeof(r) > TEL_BUF) flushTelemetry();
       memcpy(telBuf + telLen, &r, sizeof(r));
       telLen += sizeof(r);
     }
