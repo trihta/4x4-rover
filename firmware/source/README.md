@@ -13,7 +13,7 @@ README covers building, wiring notes and the first test.
 - The Pi telemetry packet is unchanged; the Pi can read the heading from `/api/status`.
 - Settings from 2.6.x and 2.7.x are kept. Same flash layout: the web update is enough.
 
-**Wiring:** module 5V and G to 5 V and GND, TX to J10 pin 2 (GNSS), DA to SDA (GPIO 47, header pin 25), CL to SCL (GPIO 48, header pin 24). RX stays unconnected. Mount it at least 10-15 cm away from the motors, motor cables, battery cables and steel, on a plastic or aluminium mast, arrow pointing forward, flat.
+**Wiring on the carrier:** 5V and G to J18 pins 19 and 20, TX to J10 pin 2, CL and DA to the spare I2C connector J20 pins 3 (SCL) and 4 (SDA). RX stays unconnected. On a bare ESP32 board for bench tests: DA to GPIO 47 (header pin 25), CL to GPIO 48 (header pin 24), TX to GPIO 42 (header pin 29). Mount it at least 10-15 cm away from the motors, motor cables, battery cables and steel, on a plastic or aluminium mast, arrow pointing forward, flat.
 
 ## New in 2.7.0
 
@@ -223,7 +223,7 @@ The only external library is NimBLE-Arduino (Bluetooth LE for the gamepad), fetc
 - **E-stop (2NC):** one NC contact between GPIO 21 and GND, the other in the 12 V feed to the contactor and precharge relay coils, so the E-stop works without the ESP32.
 - **Main switch (2.6): a 1-0-2 switch on PDB-1 J2**, J10 header use = Off. Shut down with a 3 s button press, then switch off when the display says so.
 - **Pololu Big Pushbutton (older builds):** J10 header use = Pololu. It sits after the 12 V converter and feeds only the 12 V logic bus; the motor current never goes through it. Panel button to the Pololu **A** pin; the same button through a **1N5819** to MCP23017 GPA0; GPIO 42 (J10 pin 2) to the Pololu **OFF** pin with the carrier's 10 k pull-down.
-- **GNSS module on J10:** module TX to J10 pin 2, GND to pin 3, power from J18 pin 19 (5 V) or pin 1 (3.3 V), J18 pin 20 GND. Module RX and any compass wires stay unconnected. J10 header use = GNSS module, then restart. Antenna on top, with a clear view of the sky, at least 10 cm from the Pi, the LiDAR and the ESP32.
+- **GNSS + compass module (Matek M8Q-5883):** 5V to J18 pin 19, G to J18 pin 20, TX to J10 pin 2 (J10 pins 1 and 3 empty), CL to J20 pin 3 (SCL), DA to J20 pin 4 (SDA); J20 pins 1 (GND) and 2 (3V3) empty. Module RX unconnected. J10 header use = GNSS module, then restart. Keep the I2C wires under about 50 cm. Antenna on top, with a clear view of the sky, at least 10 cm from the Pi, the LiDAR and the ESP32, and 15 cm or more from motors, power cables and steel for the compass.
 - **microSD card:** the slot on the Waveshare board (SPI on GPIO 4-7). FAT32, 4-32 GB; a "high endurance" card lasts longest.
 - **IMU orientation:** X forward, Y left, Z up. Keep the rover still for 1 s at power-up while the gyro calibrates.
 - **INA226 bus voltage is limited to 36 V.** Use an INA228 with the 36 V or 48 V pack; the INA226 is only for 6S.
