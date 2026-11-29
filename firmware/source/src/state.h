@@ -128,6 +128,7 @@ enum : uint32_t {
 
 // GNSS receiver on J10 (or position from the Pi later)
 struct GnssData {
+  bool running = false;              // GNSS reading started (J10 was set to GNSS at boot)
   bool active = false;               // J10 set to GNSS and data arriving
   uint32_t ms = 0;                   // last position
   uint32_t baud = 0;

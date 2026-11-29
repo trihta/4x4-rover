@@ -4,6 +4,10 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.8.1
+
+- Debug › GNSS says why it is empty: GNSS reading off (J10 header use is not "GNSS module"), set but not restarted yet, listening with nothing valid yet, or receiving (baud, satellites, fix). `/api/status` gnss has `run` and `baud`.
+
 ## New in 2.8.0: compass
 
 - **QMC5883L compass** (the one on the Matek M8Q-5883 GNSS module, I2C 0x0D) on the carrier's I2C bus. Heading on the Status tab, a compass card on the Map tab, and the rover arrow on the map follows the compass once it is calibrated (before that, the GNSS course). `GET /api/compass`, and `hdg` / `hdgOk` in `/api/status`.

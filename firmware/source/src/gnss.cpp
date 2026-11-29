@@ -237,6 +237,7 @@ void gnssTask(void *) {
   uint8_t mode;
   { Guard lk; mode = g.cfg.j10Mode; }
   if (mode != 2) { vTaskDelete(nullptr); return; }
+  { Guard lk; g.gnss.running = true; }
   int bi = 0;
   gpsSer.setRxBufferSize(1024);
   gpsSer.begin(BAUDS[bi], SERIAL_8N1, PIN_J10, -1);

@@ -189,7 +189,7 @@ String statusJson() {
   s += ",\"pad\":{\"c\":" + String(tf(pad.connected)) + ",\"lb\":" + tf(pad.buttons & PAD_LB) + ",\"slow\":" + tf(pad.slow) +
        ",\"bat\":" + (pad.battery == 255 ? String("null") : String(pad.battery)) + "}";
   bool fix = gn.active && gn.fix && now - gn.ms < 3000;
-  s += ",\"gnss\":{\"a\":" + String(tf(gn.active)) + ",\"fix\":" + String(fix ? gn.fix : 0) + ",\"sats\":" + String(gn.sats) +
+  s += ",\"gnss\":{\"run\":" + String(tf(gn.running)) + ",\"a\":" + String(tf(gn.active)) + ",\"baud\":" + String(gn.baud) + ",\"fix\":" + String(fix ? gn.fix : 0) + ",\"sats\":" + String(gn.sats) +
        ",\"lat\":" + String(gn.lat, 7) + ",\"lon\":" + String(gn.lon, 7) + ",\"sp\":" + num(gn.speed) +
        ",\"hd\":" + num(gn.homeDist, 1) + ",\"out\":" + tf(gn.outside) + ",\"fence\":" + tf(gn.fenceSet) + "}";
   s += String(",\"open\":") + tf(accessOpen());

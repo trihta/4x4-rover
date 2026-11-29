@@ -166,7 +166,7 @@ Standalone mode: left stick throttle, right stick steering, <b>hold LB to drive<
 
 <section id="debug" hidden><div class="card">
 <div class="row" id="dbgTabs"><button class="b" data-ch="sys">System</button><button class="b p" data-ch="con">Console</button><button class="b" data-ch="pi">Pi link</button><button class="b" data-ch="gnss">GNSS</button><button class="b" data-ch="i2c">I2C</button><button class="b" data-ch="rc">RC receiver</button></div>
-<p class="note" id="dbgNote"></p>
+<p class="note" id="dbgNote"></p><div id="dbgState" class="banner" hidden></div>
 <div id="sysView" hidden></div>
 <div class="row" style="margin:6px 0" id="dbgCtl"><button class="b" id="dbgPause">Pause</button><button class="b" id="dbgClear">Clear view</button><a class="b" id="dbgDl" href="/api/debug/text?ch=con">Download</a><button class="b" id="i2cScan" hidden>Scan the bus</button></div>
 <div id="i2cTable"></div>
@@ -413,7 +413,7 @@ i2c:'Failed I2C transfers as they happen. Scan the bus to see which chips answer
 let dbgCh='con',dbgSeq=0,dbgPaused=false,dbgTimer=null;
 document.querySelectorAll('#dbgTabs button').forEach(b=>b.onclick=()=>{dbgCh=b.dataset.ch;dbgSeq=0;$('#dbgOut').textContent='';
 document.querySelectorAll('#dbgTabs button').forEach(x=>x.classList.toggle('p',x===b));dbgShow();dbgPoll()});
-function dbgShow(){const sys=dbgCh==='sys';$('#sysView').hidden=!sys;$('#dbgCtl').hidden=sys;$('#dbgOut').hidden=sys;$('#dbgNote').textContent=DBG[dbgCh];$('#dbgDl').href='/api/debug/text?ch='+dbgCh;$('#i2cScan').hidden=dbgCh!=='i2c';$('#i2cTable').innerHTML=''}
+function dbgShow(){const sys=dbgCh==='sys';$('#sysView').hidden=!sys;$('#dbgCtl').hidden=sys;$('#dbgOut').hidden=sys;$('#dbgNote').textContent=DBG[dbgCh];dbgGnssState();$('#dbgDl').href='/api/debug/text?ch='+dbgCh;$('#i2cScan').hidden=dbgCh!=='i2c';$('#i2cTable').innerHTML=''}
 async function dbgPoll(){clearTimeout(dbgTimer);if(tab!=='debug')return;
 if(dbgCh==='sys'){await sysPoll();dbgTimer=setTimeout(dbgPoll,2000);return}
 if(!dbgPaused){try{const r=await(await fetch('/api/debug?ch='+dbgCh+'&since='+dbgSeq,{cache:'no-store'})).json();const o=$('#dbgOut');
@@ -422,6 +422,15 @@ if(r.lines.length)o.textContent+=r.lines.join('\n')+'\n';dbgSeq=r.seq;
 if(o.textContent.length>200000)o.textContent=o.textContent.slice(-150000);if(atEnd)o.scrollTop=o.scrollHeight}catch(e){}}
 dbgTimer=setTimeout(dbgPoll,400)}
 function dbgStart(){dbgShow();dbgPoll()}
+// GNSS view: say plainly why it is empty instead of leaving a blank box
+function dbgGnssState(){const e=$('#dbgState');if(dbgCh!=='gnss'||!S){e.hidden=true;return}
+const J=['Off (1-0-2 switch)','Pololu power switch','GNSS module'];let m,bad=true;
+if(S.j10!==2)m=`<b>GNSS reading is off.</b> J10 header use is set to “${J[S.j10]||S.j10}”. Set it to GNSS module in Settings › Power, save, then restart.`;
+else if(!S.gnss.run)m='<b>J10 is set to GNSS, but reading starts after a restart.</b> Restart the rover (Firmware tab or the reset button).';
+else if(!S.gnss.a){m='<b>Listening on IO42, nothing valid yet.</b> Every 2.5 s it tries another baud rate and says so below. Only those lines and no NMEA: check the module has 5 V, its TX is on IO42 and its G on GND.';bad=false}
+else{m=`<b>Receiving</b> at ${S.gnss.baud||''} baud, ${S.gnss.sats} satellites${S.gnss.fix?', fix':', no fix yet (go outside)'}.`;bad=false}
+e.className='banner '+(bad?'bad':'');e.innerHTML='<span>'+m+'</span>';e.hidden=false}
+setInterval(()=>{if(tab==='debug')dbgGnssState()},1000);
 const dur=s=>{const d=Math.floor(s/86400),h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;return(d?d+' d ':'')+h+' h '+m+' min'};
 const bar=(p,warn)=>`<span style="display:inline-block;width:70px;height:8px;border-radius:4px;background:var(--line);vertical-align:middle;margin-left:6px"><span style="display:block;height:8px;border-radius:4px;width:${Math.min(100,p)}%;background:${p>=warn?'var(--bad)':'var(--ok)'}"></span></span>`;
 async function sysPoll(){try{const y=await(await fetch('/api/system',{cache:'no-store'})).json();
