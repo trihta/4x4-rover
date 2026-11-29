@@ -7,7 +7,7 @@
 // ============================================================================
 #include <Arduino.h>
 
-#define FW_VERSION "2.9.1"
+#define FW_VERSION "2.9.2"
 
 // ---------------------------------------------------------------- Ethernet --
 // W5500 on SPI. Defaults match the Waveshare ESP32-S3-ETH.

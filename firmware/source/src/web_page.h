@@ -29,6 +29,8 @@ nav button.on{color:var(--fg);border-color:var(--acc);font-weight:600}
 .card .ctl{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 10px;padding-bottom:8px;border-bottom:1px dashed var(--line)}
 .card .ctl .b{padding:5px 10px;min-height:0}
 #sGrid.editing .card{outline:2px dashed var(--acc);outline-offset:-2px}
+table.live td,table.live th{padding:4px 6px;font-variant-numeric:tabular-nums}table.live td:nth-child(n+2){text-align:right;white-space:nowrap}
+table.live td.mm{font-size:12.5px;color:var(--mut);line-height:1.3}table.live tr.g td{font-weight:600;padding-top:12px;color:var(--mut);text-align:left}table.live td.yes{color:var(--ok)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .card h2{font-size:13px;color:var(--mut);margin:0 0 8px;font-weight:600}
@@ -190,9 +192,12 @@ Standalone mode: left stick throttle, right stick steering, <b>hold LB to drive<
 </div></section>
 
 <section id="debug" hidden><div class="card">
-<div class="row" id="dbgTabs"><button class="b" data-ch="sys">System</button><button class="b p" data-ch="con">Console</button><button class="b" data-ch="pi">Pi link</button><button class="b" data-ch="gnss">GNSS</button><button class="b" data-ch="i2c">I2C</button><button class="b" data-ch="rc">RC receiver</button></div>
+<div class="row" id="dbgTabs"><button class="b" data-ch="live">Live data</button><button class="b" data-ch="sys">System</button><button class="b p" data-ch="con">Console</button><button class="b" data-ch="pi">Pi link</button><button class="b" data-ch="gnss">GNSS</button><button class="b" data-ch="i2c">I2C</button><button class="b" data-ch="rc">RC receiver</button></div>
 <p class="note" id="dbgNote"></p><div id="dbgState" class="banner" hidden></div>
 <div id="sysView" hidden></div>
+<div id="liveView" hidden><div class="row" style="margin:6px 0"><input id="liveQ" placeholder="Filter, e.g. gnss or temp" style="flex:1;min-width:140px">
+<button class="b" id="liveFreeze">Freeze</button><button class="b" id="liveReset">Reset min/max</button><button class="b" id="liveCsv">Download</button></div>
+<div style="overflow-x:auto"><table class="live"><thead><tr><th>Value</th><th style="text-align:right">Now</th><th style="text-align:right">Min / max</th></tr></thead><tbody id="liveBody"></tbody></table></div></div>
 <div class="row" style="margin:6px 0" id="dbgCtl"><button class="b" id="dbgPause">Pause</button><button class="b" id="dbgClear">Clear view</button><a class="b" id="dbgDl" href="/api/debug/text?ch=con">Download</a><button class="b" id="i2cScan" hidden>Scan the bus</button></div>
 <div id="i2cTable"></div>
 <pre id="dbgOut" class="mono" aria-live="off"></pre></div></section>
@@ -531,21 +536,39 @@ $('#udpKeyMsg').textContent=r.ok?(e.target.checked?'On: unsigned Pi commands are
 $('#udpShow').onclick=()=>showSecret(false);$('#udpNew').onclick=()=>{if(confirm('Make a new secret? The Pi needs the new one.'))showSecret(true)};
 
 // ---- debug views
-const DBG={sys:'Tasks, memory and processor load, updated every 2 s. CPU shares are for the last 2 s; stack shows the least that was ever free.',con:'Everything the firmware prints on the USB console, live.',pi:'Every UDP packet from the Pi, decoded, with the reason when one is refused, and the telemetry going back once a second.',
+const DBG={live:'Every value the rover has, twice a second, like an OBD live-data screen. Min and max are since you opened this view. – means not available right now.',sys:'Tasks, memory and processor load, updated every 2 s. CPU shares are for the last 2 s; stack shows the least that was ever free.',con:'Everything the firmware prints on the USB console, live.',pi:'Every UDP packet from the Pi, decoded, with the reason when one is refused, and the telemetry going back once a second.',
 gnss:'Raw NMEA sentences from the module on J10, with bad checksums marked. Nothing here: check the wiring and Settings › Power › J10.',
 i2c:'Failed I2C transfers as they happen. Scan the bus to see which chips answer.',rc:'The i-BUS receiver: link, frame and error counts, and all 14 channels in microseconds, 5 times a second.'};
 let dbgCh='con',dbgSeq=0,dbgPaused=false,dbgTimer=null;
 document.querySelectorAll('#dbgTabs button').forEach(b=>b.onclick=()=>{dbgCh=b.dataset.ch;dbgSeq=0;$('#dbgOut').textContent='';
 document.querySelectorAll('#dbgTabs button').forEach(x=>x.classList.toggle('p',x===b));dbgShow();dbgPoll()});
-function dbgShow(){const sys=dbgCh==='sys';$('#sysView').hidden=!sys;$('#dbgCtl').hidden=sys;$('#dbgOut').hidden=sys;$('#dbgNote').textContent=DBG[dbgCh];dbgGnssState();$('#dbgDl').href='/api/debug/text?ch='+dbgCh;$('#i2cScan').hidden=dbgCh!=='i2c';$('#i2cTable').innerHTML=''}
+function dbgShow(){const sys=dbgCh==='sys'||dbgCh==='live';$('#sysView').hidden=dbgCh!=='sys';$('#liveView').hidden=dbgCh!=='live';$('#dbgCtl').hidden=sys;$('#dbgOut').hidden=sys;$('#dbgNote').textContent=DBG[dbgCh];dbgGnssState();$('#dbgDl').href='/api/debug/text?ch='+dbgCh;$('#i2cScan').hidden=dbgCh!=='i2c';$('#i2cTable').innerHTML=''}
 async function dbgPoll(){clearTimeout(dbgTimer);if(tab!=='debug')return;
 if(dbgCh==='sys'){await sysPoll();dbgTimer=setTimeout(dbgPoll,2000);return}
+if(dbgCh==='live'){await livePoll();dbgTimer=setTimeout(dbgPoll,500);return}
 if(!dbgPaused){try{const r=await(await fetch('/api/debug?ch='+dbgCh+'&since='+dbgSeq,{cache:'no-store'})).json();const o=$('#dbgOut');
 const atEnd=o.scrollTop+o.clientHeight>=o.scrollHeight-20;if(r.lost)o.textContent+='… '+r.lost+' lines skipped\n';
 if(r.lines.length)o.textContent+=r.lines.join('\n')+'\n';dbgSeq=r.seq;
 if(o.textContent.length>200000)o.textContent=o.textContent.slice(-150000);if(atEnd)o.scrollTop=o.scrollHeight}catch(e){}}
 dbgTimer=setTimeout(dbgPoll,400)}
 function dbgStart(){dbgShow();dbgPoll()}
+// ---- live data list
+let LV=null,lvMM={},lvFrozen=false,lvKey='';
+const lvFmt=(v,u)=>v===null||v===undefined?'–':v===true?'yes':v===false?'no':typeof v==='number'?String(v)+(u?' '+u:''):v===''?'–':String(v);
+async function livePoll(){if(lvFrozen)return;try{LV=await(await fetch('/api/live',{cache:'no-store'})).json()}catch(e){return}
+LV.rows.forEach(r=>{const k=r[0]+'|'+r[1],v=r[2];if(typeof v!=='number')return;const m=lvMM[k];if(!m)lvMM[k]={lo:v,hi:v};else{if(v<m.lo)m.lo=v;if(v>m.hi)m.hi=v}});liveRender()}
+function liveRender(){if(!LV)return;const q=$('#liveQ').value.trim().toLowerCase();
+const rows=LV.rows.filter(r=>!q||(r[0]+' '+r[1]).toLowerCase().includes(q));const key=q+'#'+rows.map(r=>r[0]+r[1]).join('|');
+if(key!==lvKey){lvKey=key;let g='',h='';rows.forEach((r,i)=>{if(r[0]!==g){g=r[0];h+=`<tr class="g"><td colspan="3">${esc(g)}</td></tr>`}
+h+=`<tr><td>${esc(r[1])}</td><td id="lv${i}"></td><td id="lvm${i}" class="mm"></td></tr>`});$('#liveBody').innerHTML=h||'<tr><td colspan="3" class="note">Nothing matches.</td></tr>'}
+rows.forEach((r,i)=>{const m=lvMM[r[0]+'|'+r[1]],c=$('#lv'+i);c.textContent=lvFmt(r[2],r[3]);c.className=r[2]===true?'yes':'';
+$('#lvm'+i).innerHTML=m&&m.lo!==m.hi?esc(lvFmt(m.lo,r[3]))+'<br>'+esc(lvFmt(m.hi,r[3])):''})}
+$('#liveQ').oninput=liveRender;
+$('#liveFreeze').onclick=()=>{lvFrozen=!lvFrozen;$('#liveFreeze').textContent=lvFrozen?'Resume':'Freeze';$('#liveFreeze').classList.toggle('p',lvFrozen)};
+$('#liveReset').onclick=()=>{lvMM={};liveRender()};
+$('#liveCsv').onclick=()=>{if(!LV)return;const q=s=>'"'+String(s??'').replace(/"/g,"'")+'"';
+const t='group,value,now,unit,min,max\n'+LV.rows.map(r=>{const m=lvMM[r[0]+'|'+r[1]];return[q(r[0]),q(r[1]),q(r[2]),q(r[3]),m?m.lo:'',m?m.hi:''].join(',')}).join('\n');
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='rover-live-'+new Date().toISOString().slice(0,19).replace(/:/g,'')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 // GNSS view: say plainly why it is empty instead of leaving a blank box
 function dbgGnssState(){const e=$('#dbgState');if(dbgCh!=='gnss'||!S){e.hidden=true;return}
 const J=['Off (1-0-2 switch)','Pololu power switch','GNSS module'];let m,bad=true;

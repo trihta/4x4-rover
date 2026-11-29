@@ -20,6 +20,7 @@
 #include "pad.h"
 #include "ws.h"
 #include "debug.h"
+#include "live.h"
 #include "sysinfo.h"
 #include "web_page.h"
 #include "docs_page.h"
@@ -576,6 +577,10 @@ static void handleFence() {
 }
 
 // ------------------------------------------------------------------- debug --
+static void handleLive() {
+  if (!need(LVL_READ)) return;
+  sendJson(liveJson());
+}
 static void handleDebug() {
   if (!need(LVL_ADMIN)) return;
   int ch = dbgChannel(server.arg("ch"));
@@ -693,6 +698,7 @@ static const Endpoint ENDPOINTS[] = {
   {"GET", "/api/gnss/track", LVL_READ, "", "Recent track, up to 900 points"},
   {"POST", "/api/gnss/home", LVL_ADMIN, "action|string|here, set or clear;lat|number|for set;lon|number|for set", "Home point"},
   {"POST", "/api/gnss/fence", LVL_ADMIN, "pts|string|corners as lat,lon pairs separated by semicolons (3 to 16), empty clears", "Geofence"},
+  {"GET", "/api/live", LVL_READ, "", "Live data: every value as rows of [group, name, value, unit]; value null = not available"},
   {"GET", "/api/compass", LVL_READ, "", "Compass: heading, raw field, calibration state"},
   {"POST", "/api/compass/cal", LVL_ADMIN, "action|string|start, finish, cancel or clear",
    "Compass calibration: start, turn the rover a full circle slowly, finish"},
@@ -829,6 +835,7 @@ void webTask(void *) {
   server.on("/api/gnss/track", HTTP_GET, handleTrack);
   server.on("/api/gnss/home", HTTP_POST, handleHome);
   server.on("/api/gnss/fence", HTTP_POST, handleFence);
+  server.on("/api/live", HTTP_GET, handleLive);
   server.on("/api/compass", HTTP_GET, handleCompass);
   server.on("/api/compass/cal", HTTP_POST, handleCompassCal);
   server.on("/api/debug", HTTP_GET, handleDebug);

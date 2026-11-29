@@ -4,6 +4,12 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.9.2
+
+- **More in the recorder** (telemetry and crash captures): driver input (steering and throttle as asked, before the ramp; empty when the Pi drives), side targets after mixing and limits, brake per side, brake requested, power cut, armed, compass heading and whether it is trustworthy, yaw rate, GNSS altitude and HDOP, free internal RAM. 45 CSV columns (was 30).
+- The record size changed (76 bytes, was 62). **Telemetry and crash captures from older firmware on the internal flash are cleared once** at the first start of 2.9.2 (logged as an event; events, counters and SD card files are kept). On the SD card the hourly files are now `telem-HH.csv` (was `tel-HH.csv`), so old and new columns never mix in one file.
+- **Live data** (Debug › Live data, `GET /api/live`): every value in one list, grouped: system, battery, driver input, wheels, temperatures, IMU, compass, GNSS, safety inputs, aux outputs, RC channels, Pi link, web driving, gamepad, network, expansion, logging, lifetime counters. Updated twice a second, with min/max since the view was opened, a filter, Freeze, and Download (CSV snapshot). Built only on request, nothing runs while nobody looks.
+
 ## New in 2.9.1
 
 - **Customizable Status tab:** "Customize this page" at the bottom: move cards up and down, full or normal width, remove them, add them back (also a new Compass card). Saved on the rover (setting `statusCards`, e.g. `sys:w,pos,bat,drv,sen,flt`), so every device shows the same layout; saving needs the web password when one is set. "Default layout" restores the original. Settings from older versions are kept.

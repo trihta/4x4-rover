@@ -157,6 +157,11 @@ struct DriveData {
   bool rcAlive = false;
   uint32_t rcFrames = 0, rcErrors = 0;
   uint16_t rcCh[14] = {0};          // raw i-BUS channels (us), for the Debug tab
+  // what was asked, before ramping (for the recorder and the live data list)
+  bool inValid = false;             // a stick / joystick input is in use (not the Pi)
+  float inX = 0, inY = 0;           // driver input, steering and throttle, -1..1
+  float target[2] = {0, 0};         // side targets after mixing and limits, -1..1
+  bool brakeReq = false, cut = false;
   uint32_t faults = 0;
 };
 

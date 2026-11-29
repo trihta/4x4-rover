@@ -303,6 +303,9 @@ void controlTask(void *) {
     float L = 0, R = 0;
     bool brake = false, cut = false;
     uint8_t state = ST_DISARMED, src = SRC_NONE;
+    float inX = 0, inY = 0;
+    bool inValid = false;
+    auto input = [&](float y, float x) { inY = y; inX = x; inValid = true; };
 
     // ---- geofence (GNSS): outside, or no fix when that is set to stop
     bool fenceActive = c.fenceAction != 0 && gn.fenceSet;
@@ -341,7 +344,8 @@ void controlTask(void *) {
     } else if (rcAlive && rcArmed && ibus.on(RC_CH_OVERRIDE)) {
       state = ST_RC;                                     // RC override, any mode
       src = SRC_RC;
-      mix(deadband(ibus.axis(RC_CH_THROTTLE)), deadband(ibus.axis(RC_CH_STEER)) * c.steerGain, L, R);
+      input(deadband(ibus.axis(RC_CH_THROTTLE)), deadband(ibus.axis(RC_CH_STEER)));
+      mix(inY, inX * c.steerGain, L, R);
     } else if (mode == MODE_RC) {
       if (!rcAlive) {
         state = ST_FAILSAFE;
@@ -352,7 +356,8 @@ void controlTask(void *) {
       } else {
         state = ST_RC;
         src = SRC_RC;
-        mix(deadband(ibus.axis(RC_CH_THROTTLE)), deadband(ibus.axis(RC_CH_STEER)) * c.steerGain, L, R);
+        input(deadband(ibus.axis(RC_CH_THROTTLE)), deadband(ibus.axis(RC_CH_STEER)));
+        mix(inY, inX * c.steerGain, L, R);
       }
     } else if (mode == MODE_PI) {
       if (rcAlive && !armSw) {                           // RC arm switch = dead-man
@@ -388,7 +393,10 @@ void controlTask(void *) {
           state = ST_WEB;
           src = SRC_WEB;
           if (web.brake) brake = true;                   // space bar / brake button held
-          else mix(constrain(web.y, -1.0f, 1.0f), constrain(web.x, -1.0f, 1.0f) * c.steerGain, L, R);
+          else {
+            input(constrain(web.y, -1.0f, 1.0f), constrain(web.x, -1.0f, 1.0f));
+            mix(inY, inX * c.steerGain, L, R);
+          }
         }
       } else if (padArmed) {
         state = ST_PAD;
@@ -397,7 +405,8 @@ void controlTask(void *) {
           brake = true;
         } else {
           float lim = pad.slow ? c.padSlow : c.padNormal + constrain(pad.rt, 0.0f, 1.0f) * (1.0f - c.padNormal);
-          mix(deadband(constrain(pad.ly, -1.0f, 1.0f)), deadband(constrain(pad.rx, -1.0f, 1.0f)) * c.steerGain, L, R);
+          input(deadband(constrain(pad.ly, -1.0f, 1.0f)), deadband(constrain(pad.rx, -1.0f, 1.0f)));
+          mix(inY, inX * c.steerGain, L, R);
           L *= lim;
           R *= lim;
         }
@@ -512,6 +521,13 @@ void controlTask(void *) {
       d.rcFrames = ibus.frames;
       d.rcErrors = ibus.errors;
       for (int i = 0; i < 14; i++) d.rcCh[i] = ibus.ch[i];
+      d.inValid = inValid;
+      d.inX = inX;
+      d.inY = inY;
+      d.target[0] = target[0];
+      d.target[1] = target[1];
+      d.brakeReq = brake;
+      d.cut = cut;
       d.faults = faults;
     }
   }

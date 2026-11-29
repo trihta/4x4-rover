@@ -14,6 +14,8 @@
 #include <sys/time.h>
 #include <esp_system.h>
 #include <esp_partition.h>
+#include <esp_heap_caps.h>
+#include <vector>
 #include "config.h"
 #include "state.h"
 #include "settings.h"
@@ -91,8 +93,21 @@ struct __attribute__((packed)) TelRec {
   int32_t  lat_e7, lon_e7;
   uint16_t speed_cms;
   uint8_t  fix, sats;
+  // format 2 (2.9.2): what was asked, brakes, heading, more GNSS, memory
+  int8_t   inX, inY;      // driver input, percent; -128 = none (Pi drives by side targets)
+  int8_t   tgt[2];        // side targets before ramping, percent
+  uint8_t  flags;         // TF_* bits
+  uint16_t hdg_dd;        // compass heading, 0.1 degree; 0xFFFF = none
+  int16_t  yaw_ds;        // yaw rate, 0.1 deg/s (IMU)
+  int16_t  alt_m;         // GNSS altitude, m
+  uint8_t  hdop_d;        // GNSS HDOP x10, 255 = none
+  uint16_t heapKB;        // free internal RAM, KB
 };
-static_assert(sizeof(TelRec) == 62, "TelRec size");
+static_assert(sizeof(TelRec) == 76, "TelRec size");
+enum : uint8_t { TF_BRAKE_L = 1, TF_BRAKE_R = 2, TF_BRAKE_REQ = 4, TF_CUT = 8, TF_ARMED = 16, TF_HDG_OK = 32 };
+// Record format of the files in /tl and /cr. A different format on the flash
+// (older firmware) is cleared at start-up, because the records no longer line up.
+static const char *LOG_FORMAT = "2";
 
 struct __attribute__((packed)) CrashHead {
   uint32_t magic;       // 'RVCR'
@@ -199,7 +214,8 @@ static void ensureDir(fs::FS &fs, const char *dir) {
 static String telCsvHeader() {
   return "time,powered_s,uptime_s,state,source,mode,battery_V,current_A,soc_pct,temp_left_C,temp_right_C,"
          "temp_battery_C,temp_ambient_C,roll_deg,pitch_deg,out_FL,out_RL,out_FR,out_RR,pps_FL,pps_RL,pps_FR,pps_RR,"
-         "aux,faults,lat,lon,speed_mps,fix,sats\n";
+         "aux,faults,lat,lon,speed_mps,fix,sats,input_steer,input_throttle,target_L,target_R,brake_L,brake_R,"
+         "brake_requested,power_cut,armed,heading_deg,heading_ok,yaw_rate_dps,altitude_m,hdop,free_ram_KB\n";
 }
 
 static void telCsvLine(const TelRec &r, String &o) {
@@ -212,13 +228,27 @@ static void telCsvLine(const TelRec &r, String &o) {
   }
   char pos[48] = ",";
   if (r.fix) snprintf(pos, sizeof(pos), "%.7f,%.7f", r.lat_e7 / 1e7, r.lon_e7 / 1e7);
+  char in[24] = ",";
+  if (r.inX != -128) snprintf(in, sizeof(in), "%.2f,%.2f", r.inX / 100.0, r.inY / 100.0);
+  char hdg[12] = "";
+  if (r.hdg_dd != 0xFFFF) snprintf(hdg, sizeof(hdg), "%.1f", r.hdg_dd / 10.0);
+  char gx[24] = ",";
+  if (r.fix) snprintf(gx, sizeof(gx), "%d,%.1f", r.alt_m, r.hdop_d / 10.0);
+  char tail[160];
+  snprintf(tail, sizeof(tail), ",%s,%.2f,%.2f,%u,%u,%u,%u,%u,%s,%u,%.1f,%s,%u", in, r.tgt[0] / 100.0, r.tgt[1] / 100.0,
+           !!(r.flags & TF_BRAKE_L), !!(r.flags & TF_BRAKE_R), !!(r.flags & TF_BRAKE_REQ), !!(r.flags & TF_CUT),
+           !!(r.flags & TF_ARMED), hdg, !!(r.flags & TF_HDG_OK), r.yaw_ds / 10.0, gx, r.heapKB);
   snprintf(b, sizeof(b),
            "%s,%lu,%.2f,%s,%s,%u,%.2f,%.2f,%s,%s,%s,%s,%s,%.1f,%.1f,%.3f,%.3f,%.3f,%.3f,%d,%d,%d,%d,0x%02X,0x%08lX,%s,%.2f,%u,%u\n",
            t, (unsigned long)r.powered, r.upMs / 1000.0, stateName(r.state), srcName(r.src), r.mode, r.vbat_cv / 100.0,
            r.cur_ca / 100.0, r.soc == 255 ? "" : String(r.soc).c_str(), tc[0], tc[1], tc[2], tc[3], r.roll_cd / 100.0,
            r.pitch_cd / 100.0, r.out[0] / 1000.0, r.out[1] / 1000.0, r.out[2] / 1000.0, r.out[3] / 1000.0, r.pps[0],
            r.pps[1], r.pps[2], r.pps[3], r.aux, (unsigned long)r.faults, pos, r.speed_cms / 100.0, r.fix, r.sats);
+  size_t n = strlen(b);
+  if (n && b[n - 1] == '\n') b[n - 1] = 0;   // the format-2 columns go before the line end
   o += b;
+  o += tail;
+  o += '\n';
 }
 
 static String evCsvHeader() { return "time,powered_s,uptime_s,type,text\n"; }
@@ -329,12 +359,12 @@ static bool cardAppend(const String &file, const String &text, const String &hea
 }
 
 static String cardTelFile() {
-  if (!clockKnown()) return "telemetry.csv";
+  if (!clockKnown()) return "telemetry2.csv";
   time_t t = time(nullptr);
   struct tm tmv;
   gmtime_r(&t, &tmv);
   char b[24];
-  strftime(b, sizeof(b), "tel-%H.csv", &tmv);
+  strftime(b, sizeof(b), "telem-%H.csv", &tmv);   // "telem": format 2 columns (was tel-HH.csv)
   return b;
 }
 
@@ -398,7 +428,7 @@ static void writeCrash(const char *reason) {
   CrashHead h;
   memset(&h, 0, sizeof(h));
   h.magic = CRASH_MAGIC;
-  h.version = 1;
+  h.version = 2;
   h.count = crashFill;
   h.unix = clockKnown() ? (uint32_t)time(nullptr) : 0;
   { Guard lk; h.powered = g.stats.poweredS; }
@@ -461,6 +491,21 @@ void logInit() {
     ensureDir(LittleFS, "/ev");
     ensureDir(LittleFS, "/tl");
     ensureDir(LittleFS, "/cr");
+    // telemetry and crash records from older firmware have another size: clear them
+    String fmt;
+    if (File ff = LittleFS.open("/logfmt")) { fmt = ff.readString(); ff.close(); }
+    if (fmt != LOG_FORMAT) {
+      int gone = 0;
+      for (const char *dir : {"/tl", "/cr"}) {
+        File d = LittleFS.open(dir);
+        std::vector<String> names;
+        for (File f = d.openNextFile(); f; f = d.openNextFile()) names.push_back(String(dir) + "/" + f.name());
+        d.close();
+        for (auto &n : names) gone += LittleFS.remove(n);
+      }
+      if (File ff = LittleFS.open("/logfmt", FILE_WRITE)) { ff.print(LOG_FORMAT); ff.close(); }
+      if (gone) logEvent("log", "telemetry format %s: %d older telemetry/crash files cleared (events kept)", LOG_FORMAT, gone);
+    }
     uint32_t lo;
     size_t b;
     int n;
@@ -565,7 +610,20 @@ void logTask(void *) {
       r.speed_cms = (uint16_t)constrain(lroundf(gn.speed * 100), 0L, 65535L);
       r.fix = gn.fix;
       r.sats = gn.sats;
+      r.alt_m = (int16_t)constrain(lroundf(gn.alt), -32768L, 32767L);
+      r.hdop_d = (uint8_t)constrain(lroundf(gn.hdop * 10), 0L, 254L);
+    } else {
+      r.hdop_d = 255;
     }
+    r.inX = d.inValid ? (int8_t)lroundf(constrain(d.inX, -1.0f, 1.0f) * 100) : -128;
+    r.inY = d.inValid ? (int8_t)lroundf(constrain(d.inY, -1.0f, 1.0f) * 100) : 0;
+    for (int s = 0; s < 2; s++) r.tgt[s] = (int8_t)lroundf(constrain(d.target[s], -1.0f, 1.0f) * 100);
+    r.flags = (d.sideBrake[0] ? TF_BRAKE_L : 0) | (d.sideBrake[1] ? TF_BRAKE_R : 0) | (d.brakeReq ? TF_BRAKE_REQ : 0) |
+              (d.cut ? TF_CUT : 0) | (d.armed ? TF_ARMED : 0) |
+              (sn.magOk && c.magR > 0 && !sn.magDisturbed ? TF_HDG_OK : 0);
+    r.hdg_dd = sn.magOk ? (uint16_t)lroundf(sn.heading * 10) % 3600 : 0xFFFF;
+    r.yaw_ds = (int16_t)constrain(lroundf(sn.gz * 10), -32768L, 32767L);
+    r.heapKB = (uint16_t)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024);
     if (crashRing) {
       crashRing[crashHead] = r;
       crashHead = (crashHead + 1) % CRASH_N;
