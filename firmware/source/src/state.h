@@ -172,6 +172,7 @@ struct SysData {
   uint8_t webMode = MODE_RC;
   float soc = -1;              // % or -1 unknown
   float usedMah = 0, usedWh = 0;
+  bool oledOk = false;         // panel display found
   bool ethUp = false;
   bool wifiUp = false;                // joined a network
   bool j10Mismatch = false;

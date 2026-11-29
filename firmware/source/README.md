@@ -4,6 +4,12 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.9.0
+
+- **System overview** at the top of the Status tab: one tile per subsystem (battery, motors, safety inputs, current monitor, IMU, temperature inputs, front panel, expansion, GNSS, compass, network, Pi link, RC receiver, gamepad, logging, clock, access, J10). Green working, yellow warning, red fault, grey off or not fitted; problems are listed first. Links that the current mode doesn't need (RC receiver outside RC mode, Pi link outside Pi mode) are grey, not red.
+- **Position card** on the Status tab: coordinates in decimal and degrees/minutes/seconds, fix type, satellites, HDOP, altitude, speed, heading, Copy, and links to OpenStreetMap and Google Maps.
+- `/api/status` adds `dev` (imu, ina, ads, oled, mag, magCal, magDist, padOn, pi = seconds since the last Pi packet) and gnss `alt`, `hdop`, `age`.
+
 ## New in 2.8.1
 
 - Debug › GNSS says why it is empty: GNSS reading off (J10 header use is not "GNSS module"), set but not restarted yet, listening with nothing valid yet, or receiving (baud, satellites, fix). `/api/status` gnss has `run` and `baud`.

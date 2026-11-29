@@ -21,6 +21,11 @@ nav button.on{color:var(--fg);border-color:var(--acc);font-weight:600}
 .banner{border-radius:10px;padding:10px 14px;margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .banner.bad{background:color-mix(in srgb,var(--bad) 16%,var(--card));border:1px solid var(--bad)}
 .banner.warn{background:color-mix(in srgb,var(--warn) 18%,var(--card));border:1px solid var(--warn)}
+.sysg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,135px),1fr));gap:6px}
+.si{display:flex;gap:7px;align-items:flex-start;padding:6px 8px;border:1px solid var(--line);border-radius:8px;min-width:0}
+.si b{display:block;font-weight:600;font-size:14px}.si span{display:block;color:var(--mut);font-size:12.5px;overflow-wrap:anywhere}
+.dot{width:11px;height:11px;border-radius:50%;margin-top:4px;flex:none;background:var(--mut);opacity:.5}
+.dot.ok{background:var(--ok);opacity:1}.dot.warn{background:var(--warn);opacity:1}.dot.bad{background:var(--bad);opacity:1}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .card h2{font-size:13px;color:var(--mut);margin:0 0 8px;font-weight:600}
@@ -70,6 +75,12 @@ input[type=file]{max-width:100%}
 </nav>
 
 <section id="status"><div class="grid">
+<div class="card" style="grid-column:1/-1"><h2>System</h2><div class="sysg" id="sysg"></div>
+<p class="note" style="margin-bottom:0"><span class="dot ok" style="display:inline-block;margin:0 4px -1px 0"></span>working <span class="dot warn" style="display:inline-block;margin:0 4px -1px 8px"></span>warning <span class="dot bad" style="display:inline-block;margin:0 4px -1px 8px"></span>fault <span class="dot" style="display:inline-block;margin:0 4px -1px 8px"></span>off or not fitted</p></div>
+<div class="card"><h2>Position</h2><div class="big" id="pPos" style="font-size:20px;overflow-wrap:anywhere;user-select:all">–</div><div class="note" id="pDms"></div>
+<div class="kv"><span>Fix</span><span id="pFix">–</span></div><div class="kv"><span>Altitude</span><span id="pAlt">–</span></div>
+<div class="kv"><span>Speed</span><span id="pSp">–</span></div><div class="kv"><span>Heading</span><span id="pHdg">–</span></div>
+<div class="row" style="margin-top:10px"><button class="b" id="pCopy">Copy</button><a class="b" id="pOsm" target="_blank" rel="noopener">OpenStreetMap</a><a class="b" id="pGm" target="_blank" rel="noopener">Google Maps</a></div></div>
 <div class="card"><h2>Battery</h2><div class="big" id="sV">–</div>
 <div class="kv"><span>Current</span><span id="sI">–</span></div><div class="kv"><span>Power</span><span id="sP">–</span></div>
 <div class="kv"><span>State of charge</span><span id="sSoc">–</span></div><div class="kv"><span>Used since power-up</span><span id="sUsed">–</span></div></div>
@@ -225,6 +236,74 @@ ws.onclose=()=>{wsOk=false;setTimeout(startWs,3000)};ws.onerror=()=>{try{ws.clos
 async function poll(){if(!wsOk||Date.now()-lastMsg>1500){try{const r=await fetch('/api/status',{cache:'no-store'});S=await r.json();lastMsg=Date.now();render()}
 catch(e){$('#state').textContent='offline';$('#state').className='pill bad'}}setTimeout(poll,wsOk?1000:300)}
 
+// ---- status overview: one line per subsystem, green / yellow / red / grey
+function sysItems(t){const F=n=>S.faults.includes(n),D=S.dev||{},it=[],add=(n,s,x)=>it.push({n,s,x});
+const anyF=(...a)=>a.filter(F);
+// battery
+if(F('No battery')||!S.v)add('Battery','bad','no battery voltage');
+else if(F('Battery cutoff'))add('Battery','bad','cutoff, '+f(S.v,1,' V'));
+else if(anyF('Battery low','Battery cold').length)add('Battery','warn',anyF('Battery low','Battery cold').join(', ').toLowerCase()+', '+f(S.v,1,' V'));
+else add('Battery','ok',f(S.v,1,' V')+(S.soc!=null?' · '+S.soc+' %':''));
+// motors and controllers
+const mf=anyF('Temp cutoff','Temp limit'),mw=anyF('Temp warning','Current limit','Stall FL','Stall RL','Stall FR','Stall RR','Slip left','Slip right');
+if(mf.length)add('Motors','bad',mf.join(', ').toLowerCase());
+else if(mw.length)add('Motors','warn',mw.join(', ').toLowerCase());
+else if(S.t[0]==null||S.t[1]==null)add('Motors','warn','controller temperature not read');
+else add('Motors','ok','controllers '+t[0]+' / '+t[1]);
+// safety inputs
+const sf=anyF('E-stop','Tilt','Bumper');
+add('Safety',sf.length?(F('E-stop')||F('Tilt')?'bad':'warn'):'ok',sf.length?sf.join(', ').toLowerCase():'E-stop, tilt, bumpers clear');
+// carrier chips
+add('Current monitor',D.ina?'ok':'bad',D.ina?'INA228 ok':'INA228 not answering');
+add('IMU',D.imu?'ok':'bad',D.imu?'roll '+f(S.roll,0,'°')+', pitch '+f(S.pitch,0,'°'):'not answering');
+add('Temperature inputs',D.ads?'ok':'bad',D.ads?'ADS1115 ok':'ADS1115 not answering');
+add('Front panel',!S.panel?'bad':D.oled?'ok':'warn',!S.panel?'MCP23017 not answering':D.oled?'buttons and display ok':'display not answering');
+if(S.exp!=null||S.an!=null)add('Expansion','ok',[S.exp!=null?'IO':'',S.an!=null?'analog':''].filter(x=>x).join(' + ')+' found');
+// position and heading
+if(S.j10!==2)add('GNSS','off','not set up (J10)');
+else if(!S.gnss.run)add('GNSS','warn','restart to start reading');
+else if(!S.gnss.a)add('GNSS','bad','no data on J10');
+else if(F('Outside geofence'))add('GNSS','bad','outside the geofence');
+else if(!S.gnss.fix)add('GNSS','warn','no fix, '+S.gnss.sats+' satellites');
+else add('GNSS','ok','fix, '+S.gnss.sats+' satellites'+(S.gnss.hdop!=null?', HDOP '+S.gnss.hdop:''));
+if(!D.mag)add('Compass','off','not found');
+else if(!D.magCal)add('Compass','warn','not calibrated');
+else if(D.magDist)add('Compass','warn','disturbed: steel or current nearby');
+else add('Compass','ok',Math.round(S.hdg)+'° '+hdgName(S.hdg));
+// links
+add('Network',S.eth||S.wifi?'ok':'warn',[S.eth?'Ethernet up':'Ethernet down',S.wifi?'Wi-Fi joined':'Wi-Fi not joined'].join(', '));
+if(S.mode===2)add('Pi link',D.pi!=null&&D.pi<1?'ok':'bad',D.pi==null?'no packets since start':D.pi<1?'receiving':'silent for '+f(D.pi,0,' s'));
+else add('Pi link',D.pi!=null&&D.pi<2?'ok':'off',D.pi!=null&&D.pi<2?'receiving':'not in use');
+if(S.mode===1)add('RC receiver',S.rc?'ok':'bad',S.rc?'signal':'no signal');
+else add('RC receiver',S.rc?'ok':'off',S.rc?'signal':'no signal (not needed in this mode)');
+if(!D.padOn)add('Gamepad','off','Bluetooth off in Settings');
+else if(F('Gamepad lost'))add('Gamepad','bad','lost while driving');
+else if(S.pad.c)add('Gamepad',S.pad.bat!=null&&S.pad.bat<20?'warn':'ok','connected'+(S.pad.bat!=null?', battery '+S.pad.bat+' %':''));
+else add('Gamepad','off','not connected');
+// housekeeping
+if(S.store===3)add('Logging','off','off');
+else if((S.store===1||S.store===2)&&!S.card)add('Logging','bad','SD card missing');
+else add('Logging','ok',['internal flash','SD card','flash and SD'][S.store]);
+add('Clock',S.clock?'ok':'warn',S.clock?'set':'not set: no internet or GNSS time yet');
+add('Access',S.open?'warn':'ok',S.open?'no password: anyone on the network can drive':'protected');
+if(S.j10mm)add('J10 header','bad','setting does not match what is connected');
+return it}
+function renderSys(t){const R={bad:0,warn:1,ok:2,off:3};$('#sysg').innerHTML=sysItems(t).sort((a,b)=>R[a.s]-R[b.s]).map(i=>`<div class="si"><i class="dot ${i.s==='off'?'':i.s}"></i><div><b>${esc(i.n)}</b><span>${esc(i.x)}</span></div></div>`).join('')}
+// ---- position
+const dms=(v,p,n)=>{const a=Math.abs(v),d=Math.floor(a),m=Math.floor((a-d)*60),s=((a-d)*60-m)*60;return `${d}° ${m}′ ${s.toFixed(1)}″ ${v>=0?p:n}`};
+function renderPos(){const g=S.gnss,has=g&&g.run&&g.age!=null&&g.lat!==0;
+$('#pPos').textContent=has?g.lat.toFixed(6)+', '+g.lon.toFixed(6):'–';
+$('#pDms').textContent=has?dms(g.lat,'N','S')+'  '+dms(g.lon,'E','W'):(S.j10!==2?'GNSS is not set up (Settings › Power › J10).':'Waiting for the first fix.');
+$('#pFix').textContent=!has?'none':g.fix?(['','GPS','DGPS / SBAS','','RTK fixed','RTK float','estimated'][g.fix]||'fix')+', '+g.sats+' sat, HDOP '+g.hdop:'lost, last position '+(g.age<120?g.age+' s':dur(g.age))+' ago';
+$('#pAlt').textContent=has?f(g.alt,0,' m'):'–';$('#pSp').textContent=has?f(g.sp*3.6,1,' km/h'):'–';
+$('#pHdg').textContent=S.hdg!=null?Math.round(S.hdg)+'° '+hdgName(S.hdg)+(S.hdgOk?'':' (compass not ready)'):'no compass';
+['#pCopy','#pOsm','#pGm'].forEach(k=>$(k).hidden=!has);
+if(has){$('#pOsm').href=`https://www.openstreetmap.org/?mlat=${g.lat.toFixed(6)}&mlon=${g.lon.toFixed(6)}#map=18/${g.lat.toFixed(6)}/${g.lon.toFixed(6)}`;
+$('#pGm').href=`https://www.google.com/maps?q=${g.lat.toFixed(6)},${g.lon.toFixed(6)}`}}
+// copy without the clipboard API (needs https): select a hidden textarea
+$('#pCopy').onclick=()=>{const ta=document.createElement('textarea');ta.value=$('#pPos').textContent;ta.style.position='absolute';ta.style.left='-9999px';
+document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();
+$('#pCopy').textContent=ok?'Copied':'Select and copy';setTimeout(()=>$('#pCopy').textContent='Copy',1500)};
 function render(){
 const st=$('#state');st.textContent=S.st;
 st.className='pill '+(['RC','PI','WEB','PAD'].includes(S.st)?'ok':['ESTOP','TILT','LOWBAT','FAILSAFE'].includes(S.st)?'bad':S.st==='SHUTDOWN'?'warn':'');
@@ -239,6 +318,7 @@ const nm=['Front-left','Rear-left','Front-right','Rear-right'];
 $('#wheels').innerHTML=nm.map((n,i)=>`<tr><td>${n}</td><td>${Math.round(S.duty[i]*100)} %</td><td>${S.pps[i]}</td></tr>`).join('');
 $('#sSrc').textContent=S.src;
 const t=S.t.map(v=>v==null?'–':v.toFixed(0)+' °C');
+renderSys(t);renderPos();
 $('#sTc').textContent=t[0]+' / '+t[1];$('#sTb').textContent=t[2]+' / '+t[3];
 $('#sTilt').textContent=f(S.roll,1,'°')+' / '+f(S.pitch,1,'°');
 $('#sHdg').textContent=S.hdg==null?'no compass':Math.round(S.hdg)+'° '+hdgName(S.hdg)+(S.hdgOk?'':' (not calibrated or disturbed)');

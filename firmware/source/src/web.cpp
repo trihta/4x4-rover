@@ -140,7 +140,7 @@ String statusJson() {
   }
   uint32_t now = millis();
   String s;
-  s.reserve(1600);
+  s.reserve(2300);
   s += "{\"fw\":\"" FW_VERSION "\",\"st\":\"";
   s += stateName(d.state);
   s += "\",\"mode\":" + String(d.mode);
@@ -191,7 +191,17 @@ String statusJson() {
   bool fix = gn.active && gn.fix && now - gn.ms < 3000;
   s += ",\"gnss\":{\"run\":" + String(tf(gn.running)) + ",\"a\":" + String(tf(gn.active)) + ",\"baud\":" + String(gn.baud) + ",\"fix\":" + String(fix ? gn.fix : 0) + ",\"sats\":" + String(gn.sats) +
        ",\"lat\":" + String(gn.lat, 7) + ",\"lon\":" + String(gn.lon, 7) + ",\"sp\":" + num(gn.speed) +
+       ",\"alt\":" + num(gn.alt, 1) + ",\"hdop\":" + num(gn.hdop, 2) +
+       ",\"age\":" + (gn.ms ? String((now - gn.ms) / 1000) : String("null")) +
        ",\"hd\":" + num(gn.homeDist, 1) + ",\"out\":" + tf(gn.outside) + ",\"fence\":" + tf(gn.fenceSet) + "}";
+  // devices and links, for the status overview
+  PiInput pi;
+  bool padOn;
+  { Guard lk; pi = g.pi; padOn = g.cfg.padEnabled; }
+  s += ",\"dev\":{\"imu\":" + String(tf(sn.imuOk)) + ",\"ina\":" + tf(sn.inaOk) + ",\"ads\":" + tf(sn.adsOk) +
+       ",\"oled\":" + tf(sy.oledOk) + ",\"mag\":" + tf(sn.magOk) + ",\"magCal\":" + tf(c.magR > 0) +
+       ",\"magDist\":" + tf(sn.magDisturbed) + ",\"padOn\":" + tf(padOn) +
+       ",\"pi\":" + (pi.valid ? String((now - pi.ms) / 1000.0f, 1) : String("null")) + "}";
   s += String(",\"open\":") + tf(accessOpen());
   s += String(",\"clock\":") + tf(sy.clockSet);
   s += String(",\"card\":") + tf(sy.logCardOk) + ",\"store\":" + String(c.logStore);

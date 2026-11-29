@@ -151,6 +151,7 @@ void systemInit() {
   g.sys.webMode = g.cfg.webMode;
   mcpOk = mcp.begin();
   oledOk = oled.begin(g.cfg.sh1106);
+  { Guard lk; g.sys.oledOk = oledOk; }
   Con.printf("Panel: MCP23017 %s (0x%02X), display %s\n", mcpOk ? "ok" : "missing", g_mcpAddr, oledOk ? "ok" : "missing");
 }
 
