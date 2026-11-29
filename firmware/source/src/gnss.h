@@ -5,7 +5,7 @@
 
 static const int FENCE_MAX = 16;
 bool gnssSetHere();                                   // home = current position
-void gnssSetHome(double lat, double lon);
+bool gnssSetHome(double lat, double lon);   // false: not a valid position
 void gnssClearHome();
 bool gnssSetFence(const double *lat, const double *lon, int n);   // n = 0 clears
 String gnssJson();                                    // position, home, fence

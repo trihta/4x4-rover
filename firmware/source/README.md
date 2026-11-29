@@ -4,6 +4,16 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.9.4: hardening
+
+- **PC unit tests** (`test/host/run_tests.sh`, needs only `g++`): 46 tests for the NMEA parser, the Pi packet checks (CRC, signature, replay guard), the i-BUS parser, the recorder CSV, settings upgrades and value checks, and the drive ramp, reversing and soft brake. Each part also gets random and damaged input (fuzzing), about 2.5 million cases per run, built with AddressSanitizer and UndefinedBehaviorSanitizer so any out-of-bounds access or undefined arithmetic fails the run. Run them after every change.
+- **Found and fixed by the tests:** a huge number in a GNSS coordinate overflowed an integer (undefined behaviour); a damaged N/S letter let a latitude up to 180° through.
+- **Also fixed:** settings numbers are parsed strictly (before, "abc" became 0 and was accepted); IP addresses are checked without the Arduino parser; geofence and home coordinates are range-checked; crash file headers are checked (magic, version, terminated text) before use; event text in CSV is bounded and cleaned.
+- **Control loop timing:** period and work time per cycle, worst in the last 10 s and since power-up, late cycles (more than 15 ms). In Live data, in the status overview (yellow above 15 ms, red above 50 ms) and in the recorder (`loop_max_ms`). Writing the internal flash briefly stalls both cores; this shows how much.
+- **SD card: exFAT** as well as FAT32 and FAT16 (SdFat library instead of the built-in SD driver, which has exFAT switched off). Free space is counted at mount and every 10 minutes (counting is slow on big cards) and tracked in between. The Log tab shows the card's file system.
+- **Code split for clarity:** `logstore.cpp` (1170 lines) is now the log task, `logexport.cpp` (downloads), `telrec.*` (record format), `sdcard.*`, `console_tee.cpp`. The logic worth testing moved to Arduino-free modules: `nmea.*`, `pkcheck.*`, `drive_logic.*`, `settings_core.cpp`, `types.h`, `names.*`. Behaviour unchanged apart from the fixes above.
+- Recorder format 3 (adds `loop_max_ms`, 46 CSV columns): older telemetry and crash captures on the internal flash are cleared once at the first start, as in 2.9.2.
+
 ## New in 2.9.3
 
 - **Free-space safety net on the internal flash.** Each log kind still has its share (events 15 %, telemetry now 55 % (was 60 %), crash captures 20 %), oldest files deleted first. New: before every write at least 5 % of the area (min. 128 KB) is kept free; if not, the oldest telemetry file goes first, then the oldest crash capture (the newest is always kept), then the oldest events. Logged as "internal flash nearly full: deleted N oldest log files" (at most once a minute). Before, a share could be overshot by one file and the file system could run completely full.
@@ -206,22 +216,32 @@ Battery - ───────────────────────�
 | File | Contents |
 |---|---|
 | `src/config.h` | Pins, I²C addresses, network, timing. Change pins here |
-| `src/settings.*` | Bench settings, stored in flash, edited in the web UI |
-| `src/state.*` | Shared data between tasks, fault bits, names |
-| `src/control.cpp` | Control task: modes, arming, safety, mixing, speed control, outputs |
+| `src/settings.*` | Bench settings: flash storage and JSON (`settings.cpp`); table, defaults, upgrades and value checks (`settings_core.cpp`, tested) |
+| `src/state.*` | Shared data between tasks (one lock, copied out) |
+| `src/types.h`, `src/names.*` | Modes, states, fault bits and their names (no Arduino; also used by the tests) |
+| `src/control.cpp` | Control task: modes, arming, safety, speed control, outputs, loop timing |
+| `src/drive_logic.*` | Stick mixing, speed ramp, gentle reversing, soft brake (no Arduino; tested) |
 | `src/sensors.cpp` | Sensor task: IMU, INA228/INA226, ADS1115, panel inputs |
-| `src/net.cpp` | Network task: Ethernet, UDP protocol v2 |
 | `src/system.cpp` | System task: aux power, panel, buzzer, shutdown, SoC, counters, fault log |
 | `src/web.cpp`, `web_page.h`, `docs_page.h` | Web task: API, access levels, the web page and the API docs page |
 | `src/net.*` | Network: Ethernet, Wi-Fi modes, test-then-keep, mDNS, UDP protocol v2/v3 |
-| `src/logstore.*` | Event log, telemetry black box, crash captures, SD card, support bundle, console ring |
+| `src/logstore.cpp` | Log task: events, telemetry black box, crash captures, flash budgets, SD card folders |
+| `src/logexport.cpp` | Log downloads, file list, storage status, support bundle |
+| `src/telrec.*` | Recorder record and CSV format (no Arduino; tested) |
+| `src/sdcard.*` | microSD card through SdFat: FAT16, FAT32, exFAT |
+| `src/console_tee.cpp` | USB console copy for the support bundle and the Debug tab |
+| `src/live.*` | Live data list (Debug tab, `/api/live`) |
 | `src/keys.*` | API keys (hashed) |
 | `src/gnss.*` | GNSS reader on J10, home point, geofence, track |
+| `src/nmea.*` | NMEA sentence parser (no Arduino; tested) |
+| `src/pkcheck.*`, `src/protocol.h` | Pi UDP packet checks: size, CRC, signature, replay (no Arduino; tested) |
+| `src/ibus.h` | i-BUS receiver parser (tested) and serial port |
 | `src/pad.*` | Xbox Wireless Controller over Bluetooth LE |
 | `src/ws.*` | Live status WebSocket (port 81) |
 | `src/console.cpp` | USB console commands |
 | `partitions.csv` | 16 MB flash layout: two 3 MB program slots, 9.8 MB logs, core dump |
 | `src/drivers/` | Register-level drivers, no external libraries |
+| `test/host/` | PC unit tests with fuzzing; `test/host/run_tests.sh` |
 | `tools/rover_link.py` | Pi side: monitor, drive, teleop, aux, shutdown agent |
 | `tools/rover-agent.service` | systemd unit for the shutdown agent |
 

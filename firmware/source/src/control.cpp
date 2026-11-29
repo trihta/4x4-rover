@@ -4,8 +4,10 @@
 // ============================================================================
 #include <Arduino.h>
 #include <esp_task_wdt.h>
+#include <esp_timer.h>
 #include "config.h"
 #include "state.h"
+#include "drive_logic.h"
 #include "logstore.h"
 #include "protocol.h"
 #include "ibus.h"
@@ -29,10 +31,7 @@ static float integ[4] = {0, 0, 0, 0};
 static float stallT[4] = {0, 0, 0, 0};
 static bool stallLatch[4] = {false, false, false, false};
 
-static float sideOut[2] = {0, 0};
-static bool sideFwd[2] = {true, true};
-static bool sideBrake[2] = {true, true};
-static uint32_t sideZeroSince[2] = {0, 0};
+static SideState side[2];                 // ramp, direction and brake per side (drive_logic.cpp)
 static bool pulsesSeen = false;           // wheel pulses wired: seen at least once since power-up
 
 static bool rcArmed = false, armSwPrev = true;
@@ -50,73 +49,12 @@ static uint32_t tiltSince = 0;
 static int pwmMax = 0;
 
 // ================================================================= helpers ==
-static float approach(float cur, float tgt, float step) {
-  if (cur < tgt) return (cur + step > tgt) ? tgt : cur + step;
-  return (cur - step < tgt) ? tgt : cur - step;
-}
-
 static float deadband(float v) {
   if (fabsf(v) < STICK_DEADBAND) return 0;
   return (v - copysignf(STICK_DEADBAND, v)) / (1.0f - STICK_DEADBAND);
 }
 
-static void mix(float throttle, float steer, float &L, float &R) {
-  L = throttle + steer;
-  R = throttle - steer;
-  float m = fmaxf(fabsf(L), fabsf(R));
-  if (m > 1.0f) { L /= m; R /= m; }
-}
 
-// One side (two wheels) towards its target, gently.
-//  - Speed changes are ramped (accel / decel per second).
-//  - Reversing: slow to zero, wait the reverse pause and, when wheel pulses
-//    are wired, until the wheels have actually stopped (at most
-//    REV_MAX_WAIT_MS), and only then flip the direction pin. Flipping while
-//    the wheels still turn is plugging: a current spike in the controller and
-//    a jolt through the frame and the axle clamps.
-//  - The controllers' brake shorts the motor windings, which is harsh at
-//    speed. On a plain stop (stick released) it is applied only once the
-//    wheels are slow (or, without wheel pulses, after the reverse pause).
-//    A requested brake (failsafe, space bar, gamepad dead-man) is immediate.
-static void stepSide(int s, float target, bool brakeReq, bool cut, float dt, uint32_t now,
-                     const Settings &c, float spd) {
-  if (cut) {
-    sideOut[s] = 0;
-    sideBrake[s] = true;
-    sideZeroSince[s] = 0;
-    return;
-  }
-  float out = sideOut[s];
-  bool wantFwd = target > 0 ? true : (target < 0 ? false : sideFwd[s]);
-  bool reversing = wantFwd != sideFwd[s];
-  if (reversing) {
-    out = approach(out, 0, c.decel * dt);
-  } else {
-    float rate = fabsf(target) > fabsf(out) ? c.accel : c.decel;
-    out = approach(out, target, rate * dt);
-  }
-  if (out == 0) {
-    if (sideZeroSince[s] == 0) sideZeroSince[s] = now ? now : 1;
-  } else {
-    sideZeroSince[s] = 0;
-  }
-  uint32_t zeroFor = sideZeroSince[s] ? now - sideZeroSince[s] : 0;
-  float stopPps = fmaxf(3.0f, 0.03f * c.maxPps);
-  float slowPps = fmaxf(10.0f, 0.15f * c.maxPps);
-  bool slow = pulsesSeen ? spd < slowPps : zeroFor >= c.revPauseMs;
-  if (reversing && out == 0) {
-    bool stopped = !(c.revWaitStop && pulsesSeen) || spd < stopPps || zeroFor >= REV_MAX_WAIT_MS;
-    if (zeroFor >= c.revPauseMs && stopped) {
-      sideFwd[s] = wantFwd;
-      sideZeroSince[s] = 0;
-      reversing = false;
-    }
-  }
-  sideOut[s] = out;
-  // Hold the wheels at standstill so the rover doesn't roll on slopes.
-  bool releasing = target == 0 || reversing;
-  sideBrake[s] = (out == 0) && (brakeReq || (releasing && (!c.softBrake || slow)));
-}
 
 // ================================================================== init ==
 void controlInit() {
@@ -148,10 +86,21 @@ void controlTask(void *) {
 
   TickType_t last = xTaskGetTickCount();
   uint32_t prevMs = millis();
+  // loop timing
+  const uint32_t NOMINAL_US = 1000000 / CONTROL_HZ;
+  int64_t prevStartUs = 0;
+  uint32_t winStartMs = millis(), winPeriodMax = 0, winWorkMax = 0, pubPeriodMax = 0, pubWorkMax = 0;
+  uint32_t bootPeriodMax = 0, bootWorkMax = 0, late = 0, lastWork = 0;
 
   for (;;) {
     vTaskDelayUntil(&last, pdMS_TO_TICKS(1000 / CONTROL_HZ));
     esp_task_wdt_reset();
+    int64_t startUs = esp_timer_get_time();
+    uint32_t period = prevStartUs ? (uint32_t)(startUs - prevStartUs) : NOMINAL_US;
+    prevStartUs = startUs;
+    if (period > NOMINAL_US * 3 / 2) late++;
+    if (period > winPeriodMax) winPeriodMax = period;
+    if (period > bootPeriodMax) bootPeriodMax = period;
     uint32_t now = millis();
     float dt = (now - prevMs) / 1000.0f;
     prevMs = now;
@@ -196,7 +145,7 @@ void controlTask(void *) {
       uint32_t d = cnt - lastPulse[w];
       lastPulse[w] = cnt;
       if (d) pulsesSeen = true;
-      int sign = sideFwd[w < 2 ? 0 : 1] ? 1 : -1;
+      int sign = side[w < 2 ? 0 : 1].fwd ? 1 : -1;
       ticks[w] += sign * (int32_t)d;
       pps[w] = pps[w] * 0.8f + (sign * (float)d / dt) * 0.2f;
     }
@@ -345,7 +294,7 @@ void controlTask(void *) {
       state = ST_RC;                                     // RC override, any mode
       src = SRC_RC;
       input(deadband(ibus.axis(RC_CH_THROTTLE)), deadband(ibus.axis(RC_CH_STEER)));
-      mix(inY, inX * c.steerGain, L, R);
+      driveMix(inY, inX * c.steerGain, L, R);
     } else if (mode == MODE_RC) {
       if (!rcAlive) {
         state = ST_FAILSAFE;
@@ -357,7 +306,7 @@ void controlTask(void *) {
         state = ST_RC;
         src = SRC_RC;
         input(deadband(ibus.axis(RC_CH_THROTTLE)), deadband(ibus.axis(RC_CH_STEER)));
-        mix(inY, inX * c.steerGain, L, R);
+        driveMix(inY, inX * c.steerGain, L, R);
       }
     } else if (mode == MODE_PI) {
       if (rcAlive && !armSw) {                           // RC arm switch = dead-man
@@ -395,7 +344,7 @@ void controlTask(void *) {
           if (web.brake) brake = true;                   // space bar / brake button held
           else {
             input(constrain(web.y, -1.0f, 1.0f), constrain(web.x, -1.0f, 1.0f));
-            mix(inY, inX * c.steerGain, L, R);
+            driveMix(inY, inX * c.steerGain, L, R);
           }
         }
       } else if (padArmed) {
@@ -406,7 +355,7 @@ void controlTask(void *) {
         } else {
           float lim = pad.slow ? c.padSlow : c.padNormal + constrain(pad.rt, 0.0f, 1.0f) * (1.0f - c.padNormal);
           input(deadband(constrain(pad.ly, -1.0f, 1.0f)), deadband(constrain(pad.rx, -1.0f, 1.0f)));
-          mix(inY, inX * c.steerGain, L, R);
+          driveMix(inY, inX * c.steerGain, L, R);
           L *= lim;
           R *= lim;
         }
@@ -432,12 +381,20 @@ void controlTask(void *) {
 
     // ---- stall latches hold a side until its command returns to zero
     float target[2] = {L, R};
+    SideParams sideParams;
+    sideParams.accel = c.accel;
+    sideParams.decel = c.decel;
+    sideParams.maxPps = c.maxPps;
+    sideParams.revPauseMs = c.revPauseMs;
+    sideParams.revWaitStop = c.revWaitStop;
+    sideParams.softBrake = c.softBrake;
+    sideParams.revMaxWaitMs = REV_MAX_WAIT_MS;
     bool sideStall[2] = {false, false};
     for (int s = 0; s < 2; s++) {
       if (fabsf(target[s]) < 0.05f) { stallLatch[2 * s] = stallLatch[2 * s + 1] = false; }
       sideStall[s] = stallLatch[2 * s] || stallLatch[2 * s + 1];
       float spd = fmaxf(fabsf(pps[2 * s]), fabsf(pps[2 * s + 1]));
-      stepSide(s, sideStall[s] ? 0 : target[s], brake || sideStall[s], cut, dt, now, c, spd);
+      sideStep(side[s], sideStall[s] ? 0 : target[s], brake || sideStall[s], cut, dt, now, sideParams, spd, pulsesSeen);
     }
 
     // ---- slip detection
@@ -445,7 +402,7 @@ void controlTask(void *) {
     for (int s = 0; s < 2; s++) {
       float a = fabsf(pps[2 * s]), b = fabsf(pps[2 * s + 1]);
       float hi = fmaxf(a, b), lo = fminf(a, b);
-      slip[s] = fabsf(sideOut[s]) > 0.05f && hi > 30 && hi > 1.5f * lo;
+      slip[s] = fabsf(side[s].out) > 0.05f && hi > 30 && hi > 1.5f * lo;
       if (slip[s]) faults |= F_SLIP_L << s;
     }
 
@@ -456,9 +413,9 @@ void controlTask(void *) {
     float maxDuty = fminf(c.maxDuty, voltCap) * powerScale * curScale;
     for (int w = 0; w < 4; w++) {
       int s = w < 2 ? 0 : 1;
-      float mag = fabsf(sideOut[s]);
+      float mag = fabsf(side[s].out);
       float d;
-      if (sideBrake[s] || mag == 0) {
+      if (side[s].brake || mag == 0) {
         d = 0;
         integ[w] = 0;
       } else if (!c.speedCtl) {
@@ -486,9 +443,9 @@ void controlTask(void *) {
     // ---- outputs
     for (int s = 0; s < 2; s++) {
       bool inv = s == 0 ? c.invertLeft : c.invertRight;
-      bool motorFwd = sideFwd[s] != inv;
+      bool motorFwd = side[s].fwd != inv;
       digitalWrite(PIN_DIR[s], (motorFwd == c.dirFwdHigh) ? HIGH : LOW);
-      digitalWrite(PIN_BRAKE[s], (sideBrake[s] == c.brakeOnHigh) ? HIGH : LOW);
+      digitalWrite(PIN_BRAKE[s], (side[s].brake == c.brakeOnHigh) ? HIGH : LOW);
     }
     bool driving = false;
     for (int w = 0; w < 4; w++) {
@@ -507,8 +464,8 @@ void controlTask(void *) {
       d.armed = armed;
       if (armed) d.lastArmedMs = now;
       for (int s = 0; s < 2; s++) {
-        d.sideOut[s] = sideOut[s];
-        d.sideBrake[s] = sideBrake[s];
+        d.sideOut[s] = side[s].out;
+        d.sideBrake[s] = side[s].brake;
       }
       for (int w = 0; w < 4; w++) {
         d.duty[w] = duty[w];
@@ -528,7 +485,26 @@ void controlTask(void *) {
       d.target[1] = target[1];
       d.brakeReq = brake;
       d.cut = cut;
+      d.loopPeriodUs = period;
+      d.loopWorkUs = lastWork;
+      d.loopPeriodMaxUs = pubPeriodMax;
+      d.loopWorkMaxUs = pubWorkMax;
+      d.loopPeriodMaxBootUs = bootPeriodMax;
+      d.loopWorkMaxBootUs = bootWorkMax;
+      d.loopLate = late;
+      if (period > d.loopPeriodMaxRecUs) d.loopPeriodMaxRecUs = period;
       d.faults = faults;
+    }
+
+    // ---- loop timing: work time of this cycle, 10 s windows
+    lastWork = (uint32_t)(esp_timer_get_time() - startUs);
+    if (lastWork > winWorkMax) winWorkMax = lastWork;
+    if (lastWork > bootWorkMax) bootWorkMax = lastWork;
+    if (now - winStartMs >= 10000) {
+      winStartMs = now;
+      pubPeriodMax = winPeriodMax;
+      pubWorkMax = winWorkMax;
+      winPeriodMax = winWorkMax = 0;
     }
   }
 }

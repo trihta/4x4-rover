@@ -13,12 +13,14 @@ public:
   String tail(size_t maxBytes);
 };
 extern ConsoleTee Con;
+void conInit();   // allocates the 64 KB console ring (PSRAM); logInit() calls it
 
 struct LogStatus {
   bool flashOk;
   size_t flashUsed, flashTotal;
   bool cardWanted, cardOk, cardEjected;
   uint64_t cardUsed, cardTotal;
+  const char *cardFs;          // "FAT32", "exFAT", ... or "none"
   uint32_t events, telRecords, crashes;
 };
 LogStatus logStatus();

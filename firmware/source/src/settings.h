@@ -112,6 +112,9 @@ void settingsDefaults(Settings &s);
 void settingsNetDefaults(Settings &s);
 // Returns false when defaults were used (first boot or layout change).
 bool settingsLoad(Settings &s);
+// Stored blob to settings (upgrading older layouts); false = defaults used.
+bool settingsFromBlob(const void *blob, size_t len, Settings &s, bool &migrated);
+void settingsTerminateStrings(Settings &s);
 void settingsSave(const Settings &s);
 const SettingDesc *settingsFind(const char *key);
 // Sets one field from text. Returns false for an unknown key or a value that

@@ -179,7 +179,7 @@ Standalone mode: left stick throttle, right stick steering, <b>hold LB to drive<
 <div class="card"><h2>Counters</h2><div id="counters"></div></div>
 <div class="card"><h2>Storage</h2><div id="storage"></div>
 <div class="row" style="margin-top:8px"><button class="b" id="cardEject">Eject SD card</button><button class="b" id="cardMount">Mount SD card</button></div>
-<p class="note">Choose internal flash, SD card or both in Settings › Logging. Eject before pulling the card out.</p></div>
+<p class="note">Choose internal flash, SD card or both in Settings › Logging. The card can be FAT32 or exFAT. Eject before pulling the card out.</p></div>
 <div class="card"><h2>Download</h2>
 <div class="row"><a class="b p" href="/api/support">Support bundle</a><a class="b" href="/api/log/events.csv">Events</a></div>
 <div class="row" style="margin-top:8px"><a class="b" href="/api/log/telemetry.csv?minutes=60">Telemetry, last hour</a><a class="b" href="/api/log/telemetry.csv?minutes=0">Telemetry, all</a></div>
@@ -269,6 +269,8 @@ if(mf.length)add('Motors','bad',mf.join(', ').toLowerCase());
 else if(mw.length)add('Motors','warn',mw.join(', ').toLowerCase());
 else if(S.t[0]==null||S.t[1]==null)add('Motors','warn','controller temperature not read');
 else add('Motors','ok','controllers '+t[0]+' / '+t[1]);
+// control loop: worst period in the last 10 s (nominal 10 ms)
+if(S.loop){const m=S.loop.max;add('Control loop',m>50?'bad':m>15?'warn':'ok',m?`worst ${m} ms in 10 s (normal 10)`+(S.loop.late?`, ${S.loop.late} late since start`:''):'starting')}
 // safety inputs
 const sf=anyF('E-stop','Tilt','Bumper');
 add('Safety',sf.length?(F('E-stop')||F('Tilt')?'bad':'warn'):'ok',sf.length?sf.join(', ').toLowerCase():'E-stop, tilt, bumpers clear');
@@ -506,7 +508,7 @@ const s=L.storage;$('#storage').innerHTML=(s.part!=='logs'?`<div class="banner w
 (s.store===3?'<div class="banner warn" style="margin:0 0 8px"><span>Logging is <b>off</b>: nothing is written to flash or the card. Turn it on in Settings › Logging.</span></div>':'')+
 (!s.psram?'<p class="note">PSRAM not found: crash captures and the console history are off.</p>':'')+[['Mode',['internal flash','SD card','flash and SD','off'][s.store]+(s.store!==3?(s.idle?', also while parked':', only while armed'):'')],['Internal flash',s.flash?kb(s.flashUsed)+' of '+kb(s.flashTotal):'not working'],
 ['Telemetry kept',s.telHours.toFixed(1)+' h of up to '+s.telMaxHours.toFixed(1)+' h at 10/s'],['Events',kb(s.eventBytes)],['Crash captures',s.crashes],
-['SD card',!s.cardWanted?'not used':s.card?kb(s.cardUsed)+' of '+kb(s.cardTotal):s.ejected?'ejected':'missing or faulty']].map(r=>`<div class="kv"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('');
+['SD card',!s.cardWanted?'not used':s.card?kb(s.cardUsed)+' of '+kb(s.cardTotal)+' ('+(s.cardFs||'?')+')':s.ejected?'ejected':'missing or faulty']].map(r=>`<div class="kv"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('');
 $('#crashes').innerHTML=L.crashes.length?'<table>'+L.crashes.map(c=>`<tr><td>${esc(c.reason)}</td><td>${c.time||hm(c.powered)}</td><td><a href="/api/log/crash.csv?i=${c.i}">CSV</a></td></tr>`).join('')+'</table>':'<span class="note">None</span>';
 $('#logRows').innerHTML=L.log.length?L.log.map(e=>`<tr><td>${hm(e.at)}</td><td style="text-align:left">${esc(e.f)}</td></tr>`).join(''):'<tr><td colspan="2" class="note">No faults logged</td></tr>';
 const fl=async(card,el)=>{const F=await(await fetch('/api/log/files?card='+card)).json();

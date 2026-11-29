@@ -9,6 +9,7 @@
 #include "settings.h"
 #include "logstore.h"
 #include "gnss.h"
+#include "nmea.h"
 #include "debug.h"
 
 static HardwareSerial gpsSer(2);
@@ -67,7 +68,12 @@ void gnssInit() {
   g.gnss.fenceSet = geo.n >= 3;
 }
 
-void gnssSetHome(double lat, double lon) {
+static bool validPos(double lat, double lon) {
+  return isfinite(lat) && isfinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180 && !(lat == 0 && lon == 0);
+}
+
+bool gnssSetHome(double lat, double lon) {
+  if (!validPos(lat, lon)) return false;
   xSemaphoreTake(geoMutex, portMAX_DELAY);
   geo.homeSet = true;
   geo.homeLat = lat;
@@ -75,6 +81,7 @@ void gnssSetHome(double lat, double lon) {
   geoSave();
   xSemaphoreGive(geoMutex);
   logEvent("gnss", "home set %.6f, %.6f", lat, lon);
+  return true;
 }
 
 bool gnssSetHere() {
@@ -95,6 +102,7 @@ void gnssClearHome() {
 
 bool gnssSetFence(const double *lat, const double *lon, int n) {
   if (n < 0 || n > FENCE_MAX || (n > 0 && n < 3)) return false;
+  for (int i = 0; i < n; i++) if (!validPos(lat[i], lon[i])) return false;
   xSemaphoreTake(geoMutex, portMAX_DELAY);
   geo.n = n;
   for (int i = 0; i < n; i++) { geo.lat[i] = lat[i]; geo.lon[i] = lon[i]; }
@@ -147,74 +155,8 @@ String gnssTrackJson() {
 }
 
 // ------------------------------------------------------------------ NMEA --
-static bool nmeaChecksum(const char *s) {
-  // s starts with '$', ends before CR/LF
-  const char *star = strchr(s, '*');
-  if (!star || strlen(star) < 3) return false;
-  uint8_t c = 0;
-  for (const char *p = s + 1; p < star; p++) c ^= (uint8_t)*p;
-  return c == (uint8_t)strtoul(star + 1, nullptr, 16);
-}
-
-static int splitFields(char *s, char *f[], int maxF) {
-  int n = 0;
-  f[n++] = s;
-  for (char *p = s; *p && n < maxF; p++) {
-    if (*p == ',' || *p == '*') { *p = 0; f[n++] = p + 1; }
-  }
-  return n;
-}
-
-static double nmeaDeg(const char *v, const char *hemi) {
-  if (!v[0]) return NAN;
-  double x = atof(v);
-  int deg = (int)(x / 100);
-  double d = deg + (x - deg * 100) / 60.0;
-  if (hemi[0] == 'S' || hemi[0] == 'W') d = -d;
-  return d;
-}
-
-struct Fix {
-  bool gga = false, rmc = false;
-  uint8_t q = 0, sats = 0;
-  float hdop = 99, alt = 0, speed = 0, course = 0;
-  double lat = NAN, lon = NAN;
-  bool timeOk = false;
-  struct tm tmv;
-};
-static Fix fx;
-
-static void parseSentence(char *line) {
-  char *f[24];
-  int n = splitFields(line, f, 24);
-  if (n < 2 || strlen(f[0]) < 6) return;
-  const char *type = f[0] + 3;   // skip $ and the 2-letter talker
-  if (strcmp(type, "GGA") == 0 && n >= 10) {
-    fx.q = atoi(f[6]);
-    fx.sats = atoi(f[7]);
-    fx.hdop = f[8][0] ? atof(f[8]) : 99;
-    fx.alt = atof(f[9]);
-    if (fx.q) { fx.lat = nmeaDeg(f[2], f[3]); fx.lon = nmeaDeg(f[4], f[5]); }
-    fx.gga = true;
-  } else if (strcmp(type, "RMC") == 0 && n >= 10) {
-    bool valid = f[2][0] == 'A';
-    if (valid) {
-      fx.speed = atof(f[7]) * 0.514444f;
-      if (f[8][0]) fx.course = atof(f[8]);
-      if (strlen(f[1]) >= 6 && strlen(f[9]) == 6) {
-        memset(&fx.tmv, 0, sizeof(fx.tmv));
-        fx.tmv.tm_hour = (f[1][0] - '0') * 10 + (f[1][1] - '0');
-        fx.tmv.tm_min = (f[1][2] - '0') * 10 + (f[1][3] - '0');
-        fx.tmv.tm_sec = (f[1][4] - '0') * 10 + (f[1][5] - '0');
-        fx.tmv.tm_mday = (f[9][0] - '0') * 10 + (f[9][1] - '0');
-        fx.tmv.tm_mon = (f[9][2] - '0') * 10 + (f[9][3] - '0') - 1;
-        fx.tmv.tm_year = (f[9][4] - '0') * 10 + (f[9][5] - '0') + 100;
-        fx.timeOk = true;
-      }
-    }
-    fx.rmc = true;
-  }
-}
+// The parser itself is in nmea.cpp (tested on the PC).
+static NmeaFix fx;
 
 static void setClockFromGnss() {
   if (!fx.timeOk) return;
@@ -259,7 +201,7 @@ void gnssTask(void *) {
           if (good) {
             lastGood = millis();
             goodCount++;
-            parseSentence(line);
+            nmeaParse(line, fx);
           }
         }
         len = 0;

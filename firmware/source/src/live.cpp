@@ -107,6 +107,16 @@ String liveJson() {
   r.flag("Clock set", sy.clockSet);
   r.flag("Update in progress", sy.otaActive);
 
+  r.group("Control loop");
+  r.num("Nominal period", 1000.0 / CONTROL_HZ, 1, "ms");
+  r.num("Period, last", d.loopPeriodUs / 1000.0, 2, "ms");
+  r.num("Period, worst (10 s)", d.loopPeriodMaxUs / 1000.0, 2, "ms");
+  r.num("Period, worst since power-up", d.loopPeriodMaxBootUs / 1000.0, 2, "ms");
+  r.num("Work time, last", d.loopWorkUs / 1000.0, 3, "ms");
+  r.num("Work time, worst (10 s)", d.loopWorkMaxUs / 1000.0, 3, "ms");
+  r.num("Work time, worst since power-up", d.loopWorkMaxBootUs / 1000.0, 3, "ms");
+  r.num("Late cycles since power-up", d.loopLate, 0);
+
   r.group("Battery");
   r.opt("Voltage", sn.vbatValid, sn.vbat, 2, "V");
   r.opt("Per cell", sn.vbatValid && c.cells, sn.vbat / (c.cells ? c.cells : 1), 3, "V");

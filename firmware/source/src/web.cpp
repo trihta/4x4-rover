@@ -199,6 +199,7 @@ String statusJson() {
   PiInput pi;
   bool padOn;
   { Guard lk; pi = g.pi; padOn = g.cfg.padEnabled; }
+  s += ",\"loop\":{\"max\":" + String(d.loopPeriodMaxUs / 1000.0f, 1) + ",\"late\":" + String(d.loopLate) + "}";
   s += ",\"dev\":{\"imu\":" + String(tf(sn.imuOk)) + ",\"ina\":" + tf(sn.inaOk) + ",\"ads\":" + tf(sn.adsOk) +
        ",\"oled\":" + tf(sy.oledOk) + ",\"mag\":" + tf(sn.magOk) + ",\"magCal\":" + tf(c.magR > 0) +
        ",\"magDist\":" + tf(sn.magDisturbed) + ",\"padOn\":" + tf(padOn) +
@@ -522,7 +523,9 @@ static void handleHome() {
   String a = server.arg("action");
   if (a == "here") { if (!gnssSetHere()) { bad("no GNSS fix"); return; } }
   else if (a == "clear") gnssClearHome();
-  else if (a == "set") gnssSetHome(server.arg("lat").toDouble(), server.arg("lon").toDouble());
+  else if (a == "set") {
+    if (!gnssSetHome(server.arg("lat").toDouble(), server.arg("lon").toDouble())) { bad("lat -90..90 and lon -180..180 needed"); return; }
+  }
   else { bad("action is here, set or clear"); return; }
   ok();
 }
@@ -572,7 +575,7 @@ static void handleFence() {
     }
     pos = semi + 1;
   }
-  if (!gnssSetFence(la, lo, n)) { bad("a geofence needs 3 to 16 corners"); return; }
+  if (!gnssSetFence(la, lo, n)) { bad("a geofence needs 3 to 16 corners, each lat -90..90, lon -180..180"); return; }
   ok();
 }
 
