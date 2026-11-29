@@ -22,8 +22,7 @@
 #include "debug.h"
 #include "live.h"
 #include "sysinfo.h"
-#include "web_page.h"
-#include "docs_page.h"
+#include "pages_gz.h"   // web_page.h and docs_page.h, gzipped by tools/gzip_pages.py
 
 static WebServer *srv = nullptr;
 #define server (*srv)
@@ -580,6 +579,21 @@ static void handleFence() {
 }
 
 // ------------------------------------------------------------------- debug --
+// The pages are stored gzipped (about a quarter of the size) and sent as is.
+// The ETag changes with the page, so the browser asks "still the same?" and
+// gets a short 304 instead of the whole page again.
+static void sendPage(const uint8_t *gz, size_t len, const char *etag) {
+  if (!need(LVL_READ)) return;
+  server.sendHeader("Cache-Control", "no-cache");
+  server.sendHeader("ETag", etag);
+  if (server.header("If-None-Match") == etag) {
+    server.send(304);
+    return;
+  }
+  server.sendHeader("Content-Encoding", "gzip");
+  server.send_P(200, "text/html; charset=utf-8", (const char *)gz, len);
+}
+
 static void handleLive() {
   if (!need(LVL_READ)) return;
   sendJson(liveJson());
@@ -790,17 +804,10 @@ void webTask(void *) {
   uint16_t port;
   { Guard lk; port = g.cfg.httpPort; }
   srv = new WebServer(port);
-  const char *hdrs[] = {"Authorization", "X-Api-Key"};
-  server.collectHeaders(hdrs, 2);
-  server.on("/", HTTP_GET, []() {
-    if (!need(LVL_READ)) return;
-    server.sendHeader("Cache-Control", "no-store");
-    server.send(200, "text/html", WEB_PAGE);
-  });
-  server.on("/docs", HTTP_GET, []() {
-    if (!need(LVL_READ)) return;
-    server.send(200, "text/html", DOCS_PAGE);
-  });
+  const char *hdrs[] = {"Authorization", "X-Api-Key", "If-None-Match"};
+  server.collectHeaders(hdrs, 3);
+  server.on("/", HTTP_GET, []() { sendPage(WEB_PAGE_GZ, WEB_PAGE_GZ_LEN, WEB_PAGE_ETAG); });
+  server.on("/docs", HTTP_GET, []() { sendPage(DOCS_PAGE_GZ, DOCS_PAGE_GZ_LEN, DOCS_PAGE_ETAG); });
   server.on("/api/status", HTTP_GET, handleStatus);
   server.on("/api/meta", HTTP_GET, handleMeta);
   server.on("/api/openapi.json", HTTP_GET, handleOpenApi);

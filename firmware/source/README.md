@@ -4,6 +4,12 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.9.5: new look, smaller page
+
+- **Design:** colour now only means state. Green working, amber warning, red fault; everything you can press is ink-coloured (the orange accent is gone, it looked like a warning). The header is a **state plate** that stays at the top while you scroll: dark when disarmed, green while driving, red on E-stop, tilt, low battery or failsafe, with a battery gauge. The System overview is an **annunciator panel**: faults light up solid red, warnings amber, working items have a green edge, things that are off are greyed. Larger titles and readouts, 44 px touch targets, crosshair joystick. Light and dark follow the phone or computer. No fonts or images are downloaded: system fonts only.
+- **Smaller and faster:** the web page and the API docs are stored and sent gzip-compressed (76 KB -> 26 KB, 11 KB -> 5 KB), 53 KB less flash in total, and the page loads about 3x faster over the hotspot. The browser keeps the page and only asks "still the same?" (ETag), so reloading costs a few hundred bytes until the firmware changes.
+- Build step: `tools/gzip_pages.py` (run by PlatformIO before compiling) makes `src/pages_gz.h` from `web_page.h` and `docs_page.h`. Edit those two files as before.
+
 ## New in 2.9.4: hardening
 
 - **PC unit tests** (`test/host/run_tests.sh`, needs only `g++`): 46 tests for the NMEA parser, the Pi packet checks (CRC, signature, replay guard), the i-BUS parser, the recorder CSV, settings upgrades and value checks, and the drive ramp, reversing and soft brake. Each part also gets random and damaged input (fuzzing), about 2.5 million cases per run, built with AddressSanitizer and UndefinedBehaviorSanitizer so any out-of-bounds access or undefined arithmetic fails the run. Run them after every change.
@@ -224,6 +230,7 @@ Battery - ───────────────────────�
 | `src/sensors.cpp` | Sensor task: IMU, INA228/INA226, ADS1115, panel inputs |
 | `src/system.cpp` | System task: aux power, panel, buzzer, shutdown, SoC, counters, fault log |
 | `src/web.cpp`, `web_page.h`, `docs_page.h` | Web task: API, access levels, the web page and the API docs page |
+| `src/pages_gz.h`, `tools/gzip_pages.py` | The two pages gzipped at build time (generated, don't edit) |
 | `src/net.*` | Network: Ethernet, Wi-Fi modes, test-then-keep, mDNS, UDP protocol v2/v3 |
 | `src/logstore.cpp` | Log task: events, telemetry black box, crash captures, flash budgets, SD card folders |
 | `src/logexport.cpp` | Log downloads, file list, storage status, support bundle |

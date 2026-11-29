@@ -6,24 +6,42 @@ static const char WEB_PAGE[] = R"rawpage(<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rover control</title>
 <style>
-:root{--bg:#f3f4f2;--card:#fff;--fg:#1d2126;--mut:#68707a;--line:#d9ddd8;--acc:#c46f12;--ok:#2f7d3b;--warn:#b7791f;--bad:#c0392b;--knob:#1d2126}
-@media(prefers-color-scheme:dark){:root{--bg:#121518;--card:#1b1f24;--fg:#e7e9ea;--mut:#949ba3;--line:#2c3238;--acc:#f0a03c;--ok:#5cbf6b;--warn:#e0a83e;--bad:#ef6b5d;--knob:#e7e9ea}}
-*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:0 max(14px,env(safe-area-inset-left)) 40px}
-header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 0 8px}
-h1{font-size:20px;margin:0}
-a{color:var(--acc)}
-.pill{padding:3px 10px;border-radius:99px;font-weight:600;font-size:13px;background:var(--line);white-space:nowrap}
+:root{--bg:#eceff1;--card:#fff;--fg:#142029;--mut:#56636e;--line:#cdd4d9;--acc:#142029;--ok:#18803a;--warn:#b86e00;--bad:#c62d24;--knob:#142029;--plate:#142029;--pad:max(14px,env(safe-area-inset-left))}
+@media(prefers-color-scheme:dark){:root{--bg:#12171b;--card:#1a2026;--fg:#e6ecef;--mut:#93a0aa;--line:#2b343c;--acc:#e6ecef;--ok:#4cc36a;--warn:#f0a43a;--bad:#f06257;--knob:#e6ecef;--plate:#252e36}}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;padding:0 var(--pad) 48px}
+header{position:sticky;top:0;z-index:5;margin:0 calc(-1*var(--pad)) 10px;padding:10px var(--pad);display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;background:var(--plate);color:#fff;transition:background-color .3s}
+header.p-ok{background:var(--ok)}header.p-bad{background:var(--bad)}header.p-warn{background:var(--warn)}
+@media(prefers-color-scheme:dark){header.p-ok,header.p-bad,header.p-warn{color:#0d1114}}
+header .nm{font-size:17px;font-weight:700;letter-spacing:.01em}
+#state{font-size:17px;font-weight:600}#modeTag{opacity:.8}
+header a{color:inherit;opacity:.8;font-size:14px}
+@media(max-width:640px){header .wide{display:none}}
+footer{margin-top:28px;padding-top:12px;border-top:1px solid var(--line);color:var(--mut);font-size:14px;display:flex;gap:16px;flex-wrap:wrap}
+.batt{margin-left:auto;display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.gauge{width:64px;height:12px;border:2px solid currentColor;border-radius:3px;position:relative;opacity:.9}
+.gauge::after{content:"";position:absolute;right:-5px;top:2px;width:3px;height:4px;background:currentColor;border-radius:0 1px 1px 0}
+#batBar{display:block;height:100%;width:0;background:currentColor;transition:width .4s}
+a{color:var(--fg);text-underline-offset:3px}
+.pill{padding:3px 10px;border-radius:4px;font-weight:600;font-size:13px;background:var(--line);white-space:nowrap}
 .pill.ok{background:var(--ok);color:#fff}.pill.bad{background:var(--bad);color:#fff}.pill.warn{background:var(--warn);color:#fff}
-#bat{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mut)}
-nav{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:14px}
-nav button{flex:none;background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);padding:9px 10px;font:inherit;cursor:pointer;white-space:nowrap}
-nav button.on{color:var(--fg);border-color:var(--acc);font-weight:600}
-.banner{border-radius:10px;padding:10px 14px;margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+nav{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:16px;scrollbar-width:none}
+nav button{flex:none;background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);padding:10px 11px;font:inherit;font-size:15px;cursor:pointer;white-space:nowrap}
+nav button:hover{color:var(--fg)}
+nav button.on{color:var(--fg);border-color:var(--fg);font-weight:650}
+.banner{border-radius:6px;padding:10px 14px;margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .banner.bad{background:color-mix(in srgb,var(--bad) 16%,var(--card));border:1px solid var(--bad)}
 .banner.warn{background:color-mix(in srgb,var(--warn) 18%,var(--card));border:1px solid var(--warn)}
 .sysg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,135px),1fr));gap:6px}
-.si{display:flex;gap:7px;align-items:flex-start;padding:6px 8px;border:1px solid var(--line);border-radius:8px;min-width:0}
-.si b{display:block;font-weight:600;font-size:14px}.si span{display:block;color:var(--mut);font-size:12.5px;overflow-wrap:anywhere}
+.si{padding:7px 10px 8px 12px;border-radius:4px;min-width:0;background:var(--bg);border-left:5px solid var(--line)}
+.si b{display:block;font-weight:650;font-size:14px}.si span{display:block;color:var(--mut);font-size:12.5px;overflow-wrap:anywhere;line-height:1.35}
+.si.s-ok{border-left-color:var(--ok)}
+.si.s-warn{background:color-mix(in srgb,var(--warn) 22%,var(--card));border-left-color:var(--warn)}
+.si.s-bad{background:var(--bad);border-left-color:var(--bad);color:#fff}.si.s-bad span{color:#fff;opacity:.9}
+@media(prefers-color-scheme:dark){.si.s-bad,.si.s-bad span{color:#0d1114}}
+.si.s-off{background:none;border:1px dashed var(--line);border-left-width:5px}.si.s-off b{color:var(--mut);font-weight:600}
+.lg{display:inline-block;width:14px;height:12px;border-radius:2px;margin:0 5px -1px 12px;background:var(--bg);border-left:4px solid var(--ok)}
+.lg.w{background:color-mix(in srgb,var(--warn) 22%,var(--card));border-color:var(--warn)}.lg.b{background:var(--bad);border-color:var(--bad)}.lg.o{background:none;border:1px dashed var(--line);border-left:4px solid var(--line)}
+.lg:first-child{margin-left:0}
 .dot{width:11px;height:11px;border-radius:50%;margin-top:4px;flex:none;background:var(--mut);opacity:.5}
 .dot.ok{background:var(--ok);opacity:1}.dot.warn{background:var(--warn);opacity:1}.dot.bad{background:var(--bad);opacity:1}
 .card .ctl{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 10px;padding-bottom:8px;border-bottom:1px dashed var(--line)}
@@ -32,19 +50,21 @@ nav button.on{color:var(--fg);border-color:var(--acc);font-weight:600}
 table.live td,table.live th{padding:4px 6px;font-variant-numeric:tabular-nums}table.live td:nth-child(n+2){text-align:right;white-space:nowrap}
 table.live td.mm{font-size:12.5px;color:var(--mut);line-height:1.3}table.live tr.g td{font-weight:600;padding-top:12px;color:var(--mut);text-align:left}table.live td.yes{color:var(--ok)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-.card h2{font-size:13px;color:var(--mut);margin:0 0 8px;font-weight:600}
-.big{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.card h2{font-size:16px;margin:0 0 10px;font-weight:650;letter-spacing:-.005em}
+.big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em;line-height:1.15;margin-bottom:4px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:5px 6px;text-align:right;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}th{color:var(--mut);font-weight:500;font-size:13px}
 .kv{display:flex;justify-content:space-between;gap:8px;padding:2px 0}.kv span:last-child{font-variant-numeric:tabular-nums;font-weight:550;text-align:right}
 .faults span{display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad);font-size:13px}
-button.b,a.b{font:inherit;font-weight:600;padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;text-decoration:none;display:inline-block;min-height:40px}
-button.b.p,a.b.p{background:var(--acc);border-color:var(--acc);color:#111}button.b.d{background:var(--bad);border-color:var(--bad);color:#fff}
+button.b,a.b{font:inherit;font-weight:600;padding:10px 16px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+button.b:hover,a.b:hover{border-color:var(--mut)}
+button.b.p,a.b.p{background:var(--fg);border-color:var(--fg);color:var(--card)}button.b.d{background:var(--bad);border-color:var(--bad);color:#fff}
 button.b:disabled{opacity:.5;cursor:default}
-button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+header a:focus-visible{outline-color:currentColor}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-#joy{width:min(78vw,300px);aspect-ratio:1;border-radius:50%;border:2px solid var(--line);background:radial-gradient(circle,var(--card) 0 60%,var(--bg) 100%);position:relative;touch-action:none;margin:14px auto}
-#knob{width:64px;height:64px;border-radius:50%;background:var(--knob);opacity:.85;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+#joy{width:min(78vw,300px);aspect-ratio:1;border-radius:50%;border:2px solid var(--line);background:linear-gradient(var(--line),var(--line)) center/1px 100% no-repeat,linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat,radial-gradient(circle,transparent 0 31%,var(--line) 31% calc(31% + 1px),transparent calc(31% + 1px)),var(--bg);position:relative;touch-action:none;margin:16px auto}
+#knob{width:68px;height:68px;border-radius:50%;background:var(--knob);box-shadow:0 0 0 6px color-mix(in srgb,var(--knob) 18%,transparent);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
 .note{color:var(--mut);font-size:14px}
 .sw{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .tog{width:52px;height:30px;border-radius:99px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}
@@ -57,19 +77,19 @@ label.f input[type=number]{text-align:right}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
 .aux td{text-align:center}.aux td:first-child{text-align:left}.aux input[type=text]{width:100%;min-width:110px}
 [hidden]{display:none!important}
-#mapC{width:100%;height:min(62vh,520px);border-radius:10px;border:1px solid var(--line);touch-action:none;display:block;background:var(--card)}
+#mapC{width:100%;height:min(62vh,520px);border-radius:6px;border:1px solid var(--line);touch-action:none;display:block;background:var(--card)}
 #dbgOut{height:min(60vh,520px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;margin:0;white-space:pre;font-size:12px;line-height:1.45}
 code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;overflow-wrap:anywhere}
-.keybox{padding:10px;border-radius:8px;background:var(--bg);border:1px dashed var(--acc);margin-top:8px}
+.keybox{padding:10px;border-radius:6px;background:var(--bg);border:1px dashed var(--fg);margin-top:8px}
 details summary{cursor:pointer;color:var(--mut);margin-top:8px}
 progress{width:100%}
 input[type=file]{max-width:100%}
 @media(max-width:600px){.aux thead{display:none}.aux tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .aux td{border:0;padding:0;text-align:left;display:flex;align-items:center;gap:8px}.aux td:first-child{grid-column:1/-1}
 .aux td[data-l]::before{content:attr(data-l);color:var(--mut);font-size:13px;flex:1}}
-@media(prefers-reduced-motion:reduce){.tog::after{transition:none}}
+@media(prefers-reduced-motion:reduce){.tog::after,header,#batBar{transition:none}}
 </style></head><body>
-<header><h1>Rover</h1><span id="state" class="pill">…</span><span id="modeTag" class="pill"></span><a href="/docs" target="_blank">API docs</a><span id="bat"></span></header>
+<header id="plate"><span class="nm">Rover</span><span id="state">…</span><span id="modeTag"></span><a href="/docs" target="_blank" class="wide">API docs</a><span class="batt"><span id="bat"></span><span class="gauge" aria-hidden="true"><span id="batBar"></span></span></span></header>
 <div id="bannerOpen" class="banner bad" hidden><b>Open access.</b><span>No web password and no API keys are set: anyone on this network can drive the rover.</span><button class="b" data-go="access">Set a password</button></div>
 <div id="bannerNet" class="banner warn" hidden><b>Testing network settings.</b><span id="netLeft"></span><button class="b p" id="netKeepB">Keep</button><button class="b" id="netRevertB">Go back now</button></div>
 <div id="bannerJ10" class="banner bad" hidden><b>J10 mismatch.</b><span>J10 is set to Pololu, but something is driving its pin (a GNSS module?). The Pololu OFF pulse is blocked. Check Settings › Power.</span></div>
@@ -81,7 +101,7 @@ input[type=file]{max-width:100%}
 
 <section id="status"><div class="grid" id="sGrid">
 <div class="card" data-card="sys"><h2>System</h2><div class="sysg" id="sysg"></div>
-<p class="note" style="margin-bottom:0"><span class="dot ok" style="display:inline-block;margin:0 4px -1px 0"></span>working <span class="dot warn" style="display:inline-block;margin:0 4px -1px 8px"></span>warning <span class="dot bad" style="display:inline-block;margin:0 4px -1px 8px"></span>fault <span class="dot" style="display:inline-block;margin:0 4px -1px 8px"></span>off or not fitted</p></div>
+<p class="note" style="margin:10px 0 0"><span class="lg"></span>working <span class="lg w"></span>warning <span class="lg b"></span>fault <span class="lg o"></span>off or not fitted</p></div>
 <div class="card" data-card="pos"><h2>Position</h2><div class="big" id="pPos" style="font-size:20px;overflow-wrap:anywhere;user-select:all">–</div><div class="note" id="pDms"></div>
 <div class="kv"><span>Fix</span><span id="pFix">–</span></div><div class="kv"><span>Altitude</span><span id="pAlt">–</span></div>
 <div class="kv"><span>Speed</span><span id="pSp">–</span></div><div class="kv"><span>Heading</span><span id="pHdg">–</span></div>
@@ -224,6 +244,7 @@ Standalone mode: left stick throttle, right stick steering, <b>hold LB to drive<
 <input type="file" id="fwFile" accept=".bin"><div class="row" style="margin-top:10px"><button class="b p" id="fwBtn">Install</button></div>
 <progress id="fwProg" value="0" max="100" hidden></progress><p id="fwMsg" class="note"></p></div></section>
 
+<footer><a href="/docs" target="_blank">API docs</a><span id="fwFoot"></span></footer>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -253,7 +274,7 @@ ws=new WebSocket('ws://'+location.hostname+':'+t.port+'/ws?token='+t.token);
 ws.onmessage=e=>{try{S=JSON.parse(e.data);lastMsg=Date.now();wsOk=true;render()}catch(x){}};
 ws.onclose=()=>{wsOk=false;setTimeout(startWs,3000)};ws.onerror=()=>{try{ws.close()}catch(x){}}}catch(e){setTimeout(startWs,5000)}}
 async function poll(){if(!wsOk||Date.now()-lastMsg>1500){try{const r=await fetch('/api/status',{cache:'no-store'});S=await r.json();lastMsg=Date.now();render()}
-catch(e){$('#state').textContent='offline';$('#state').className='pill bad'}}setTimeout(poll,wsOk?1000:300)}
+catch(e){$('#state').textContent='Offline';$('#plate').className='p-bad'}}setTimeout(poll,wsOk?1000:300)}
 
 // ---- status overview: one line per subsystem, green / yellow / red / grey
 function sysItems(t){const F=n=>S.faults.includes(n),D=S.dev||{},it=[],add=(n,s,x)=>it.push({n,s,x});
@@ -309,7 +330,7 @@ add('Clock',S.clock?'ok':'warn',S.clock?'set':'not set: no internet or GNSS time
 add('Access',S.open?'warn':'ok',S.open?'no password: anyone on the network can drive':'protected');
 if(S.j10mm)add('J10 header','bad','setting does not match what is connected');
 return it}
-function renderSys(t){const R={bad:0,warn:1,ok:2,off:3};$('#sysg').innerHTML=sysItems(t).sort((a,b)=>R[a.s]-R[b.s]).map(i=>`<div class="si"><i class="dot ${i.s==='off'?'':i.s}"></i><div><b>${esc(i.n)}</b><span>${esc(i.x)}</span></div></div>`).join('')}
+function renderSys(t){const R={bad:0,warn:1,ok:2,off:3};$('#sysg').innerHTML=sysItems(t).sort((a,b)=>R[a.s]-R[b.s]).map(i=>`<div class="si s-${i.s}"><b>${esc(i.n)}</b><span>${esc(i.x)}</span></div>`).join('')}
 // ---- position
 const dms=(v,p,n)=>{const a=Math.abs(v),d=Math.floor(a),m=Math.floor((a-d)*60),s=((a-d)*60-m)*60;return `${d}° ${m}′ ${s.toFixed(1)}″ ${v>=0?p:n}`};
 function renderPos(){const g=S.gnss,has=g&&g.run&&g.age!=null&&g.lat!==0;
@@ -354,10 +375,10 @@ $('#layDone').onclick=async()=>{const t=layStr(layEditing);const r=await jpost('
 if(r.ok){lay=layEditing;layEditing=null;layApply()}else $('#layMsg').textContent='Not saved: '+(r.error||'needs the web password (admin)')};
 layLoad();
 function render(){
-const st=$('#state');st.textContent=S.st;
-st.className='pill '+(['RC','PI','WEB','PAD'].includes(S.st)?'ok':['ESTOP','TILT','LOWBAT','FAILSAFE'].includes(S.st)?'bad':S.st==='SHUTDOWN'?'warn':'');
+const st=$('#state');st.textContent=({DISARMED:'Disarmed',RC:'Driving (RC)',PI:'Driving (Pi)',WEB:'Driving (web)',PAD:'Driving (gamepad)',FAILSAFE:'Failsafe',LOWBAT:'Battery low',ESTOP:'E-stop',TILT:'Tilted',SHUTDOWN:'Shutting down'})[S.st]||S.st;
+$('#plate').className=(['RC','PI','WEB','PAD'].includes(S.st)?'p-ok':['ESTOP','TILT','LOWBAT','FAILSAFE'].includes(S.st)?'p-bad':S.st==='SHUTDOWN'?'p-warn':'');
 $('#modeTag').textContent=MODES[S.mode]+' mode';
-$('#bat').textContent=(S.v?f(S.v,2,' V'):'no battery')+(S.soc!=null?' · '+S.soc+' %':'');
+$('#bat').textContent=(S.v?f(S.v,1,' V'):'No battery')+(S.soc!=null?'  '+S.soc+' %':'');$('#batBar').style.width=(S.soc!=null?Math.max(0,Math.min(100,S.soc)):0)+'%';
 $('#bannerOpen').hidden=!S.open;$('#bannerJ10').hidden=!S.j10mm;
 $('#bannerNet').hidden=S.netTest==null;if(S.netTest!=null)$('#netLeft').textContent='Going back in '+S.netTest+' s unless you keep them.';
 if(tab!=='status'&&tab!=='drive'&&tab!=='map'&&tab!=='power')return;
@@ -377,7 +398,7 @@ $('#sRc').textContent=S.rc?'connected':'lost';$('#sEth').textContent=(S.eth?'up'
 $('#sPad').textContent=S.pad.c?('connected'+(S.pad.bat!=null?', '+S.pad.bat+' %':'')+(S.pad.slow?', slow mode':'')):'not connected';
 $('#sGnss').textContent=S.j10!==2?'not set up':!S.gnss.a?'no data on J10':S.gnss.fix?('fix, '+S.gnss.sats+' sats'+(S.gnss.hd!=null&&S.gnss.hd>=0?', '+f(S.gnss.hd,0,' m')+' from home':'')):'no fix ('+S.gnss.sats+' sats)';
 $('#sLog').textContent=['internal flash','SD card','flash and SD','off'][S.store]+((S.store===1||S.store===2)&&!S.card?' (card missing)':'');
-$('#sUp').textContent=hm(S.up)+' (total '+hm(S.work)+')';$('#sFw').textContent=S.fw;
+$('#sUp').textContent=hm(S.up)+' (total '+hm(S.work)+')';$('#sFw').textContent=S.fw;$('#fwFoot').textContent='Firmware '+S.fw;
 $('#sF').innerHTML=S.faults.length?S.faults.map(x=>`<span>${esc(x)}</span>`).join(''):'<span class="note">None</span>';
 const sa=S.mode===0;
 $('#dNote').textContent=sa?'Standalone mode: drive from this page or the gamepad, whichever arms first. If the RC transmitter is on, its arm switch must be on too.':

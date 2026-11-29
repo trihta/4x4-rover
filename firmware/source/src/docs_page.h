@@ -6,12 +6,12 @@ static const char DOCS_PAGE[] = R"rawpage(<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rover API</title>
 <style>
-:root{--bg:#fff;--fg:#1d2126;--mut:#5d656e;--line:#dcdfe2;--acc:#a85a08;--code:#f4f5f6}
-@media(prefers-color-scheme:dark){:root{--bg:#121518;--fg:#e7e9ea;--mut:#9aa1a9;--line:#2c3238;--acc:#f0a03c;--code:#1b1f24}}
+:root{--bg:#fff;--fg:#142029;--mut:#56636e;--line:#cdd4d9;--acc:#142029;--code:#eceff1}
+@media(prefers-color-scheme:dark){:root{--bg:#12171b;--fg:#e6ecef;--mut:#93a0aa;--line:#2b343c;--acc:#e6ecef;--code:#1a2026}}
 *{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 main{max-width:1040px;margin:0 auto;padding:24px max(16px,4vw) 60px}
 h1{font-size:34px;line-height:1.1;margin:0 0 6px}h2{font-size:22px;margin:36px 0 8px;padding-top:8px;border-top:1px solid var(--line)}h3{font-size:17px;margin:20px 0 6px}
-p,li{max-width:72ch}a{color:var(--acc)}
+p,li{max-width:72ch}a{color:var(--acc);text-underline-offset:3px}
 nav{display:flex;flex-wrap:wrap;gap:6px 14px;margin:14px 0 4px;font-size:15px}
 code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px}
 code{background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
