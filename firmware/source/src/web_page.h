@@ -26,6 +26,9 @@ nav button.on{color:var(--fg);border-color:var(--acc);font-weight:600}
 .si b{display:block;font-weight:600;font-size:14px}.si span{display:block;color:var(--mut);font-size:12.5px;overflow-wrap:anywhere}
 .dot{width:11px;height:11px;border-radius:50%;margin-top:4px;flex:none;background:var(--mut);opacity:.5}
 .dot.ok{background:var(--ok);opacity:1}.dot.warn{background:var(--warn);opacity:1}.dot.bad{background:var(--bad);opacity:1}
+.card .ctl{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 10px;padding-bottom:8px;border-bottom:1px dashed var(--line)}
+.card .ctl .b{padding:5px 10px;min-height:0}
+#sGrid.editing .card{outline:2px dashed var(--acc);outline-offset:-2px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .card h2{font-size:13px;color:var(--mut);margin:0 0 8px;font-weight:600}
@@ -74,26 +77,37 @@ input[type=file]{max-width:100%}
 <button data-t="log">Log</button><button data-t="debug">Debug</button><button data-t="access">Access</button><button data-t="fw">Firmware</button>
 </nav>
 
-<section id="status"><div class="grid">
-<div class="card" style="grid-column:1/-1"><h2>System</h2><div class="sysg" id="sysg"></div>
+<section id="status"><div class="grid" id="sGrid">
+<div class="card" data-card="sys"><h2>System</h2><div class="sysg" id="sysg"></div>
 <p class="note" style="margin-bottom:0"><span class="dot ok" style="display:inline-block;margin:0 4px -1px 0"></span>working <span class="dot warn" style="display:inline-block;margin:0 4px -1px 8px"></span>warning <span class="dot bad" style="display:inline-block;margin:0 4px -1px 8px"></span>fault <span class="dot" style="display:inline-block;margin:0 4px -1px 8px"></span>off or not fitted</p></div>
-<div class="card"><h2>Position</h2><div class="big" id="pPos" style="font-size:20px;overflow-wrap:anywhere;user-select:all">–</div><div class="note" id="pDms"></div>
+<div class="card" data-card="pos"><h2>Position</h2><div class="big" id="pPos" style="font-size:20px;overflow-wrap:anywhere;user-select:all">–</div><div class="note" id="pDms"></div>
 <div class="kv"><span>Fix</span><span id="pFix">–</span></div><div class="kv"><span>Altitude</span><span id="pAlt">–</span></div>
 <div class="kv"><span>Speed</span><span id="pSp">–</span></div><div class="kv"><span>Heading</span><span id="pHdg">–</span></div>
 <div class="row" style="margin-top:10px"><button class="b" id="pCopy">Copy</button><a class="b" id="pOsm" target="_blank" rel="noopener">OpenStreetMap</a><a class="b" id="pGm" target="_blank" rel="noopener">Google Maps</a></div></div>
-<div class="card"><h2>Battery</h2><div class="big" id="sV">–</div>
+<div class="card" data-card="bat"><h2>Battery</h2><div class="big" id="sV">–</div>
 <div class="kv"><span>Current</span><span id="sI">–</span></div><div class="kv"><span>Power</span><span id="sP">–</span></div>
 <div class="kv"><span>State of charge</span><span id="sSoc">–</span></div><div class="kv"><span>Used since power-up</span><span id="sUsed">–</span></div></div>
-<div class="card"><h2>Drive</h2><table><thead><tr><th>Wheel</th><th>Duty</th><th>Pulses/s</th></tr></thead><tbody id="wheels"></tbody></table>
+<div class="card" data-card="drv"><h2>Drive</h2><table><thead><tr><th>Wheel</th><th>Duty</th><th>Pulses/s</th></tr></thead><tbody id="wheels"></tbody></table>
 <div class="kv"><span>Source</span><span id="sSrc">–</span></div></div>
-<div class="card"><h2>Sensors and links</h2><div class="kv"><span>Controllers L / R</span><span id="sTc">–</span></div>
+<div class="card" data-card="sen"><h2>Sensors and links</h2><div class="kv"><span>Controllers L / R</span><span id="sTc">–</span></div>
 <div class="kv"><span>Battery / ambient</span><span id="sTb">–</span></div><div class="kv"><span>Roll / pitch</span><span id="sTilt">–</span></div><div class="kv"><span>Heading</span><span id="sHdg">–</span></div>
 <div class="kv"><span>RC link</span><span id="sRc">–</span></div><div class="kv"><span>Ethernet / Wi-Fi joined</span><span id="sEth">–</span></div>
 <div class="kv"><span>Gamepad</span><span id="sPad">–</span></div><div class="kv"><span>GNSS</span><span id="sGnss">–</span></div>
 <div class="kv"><span>Log storage</span><span id="sLog">–</span></div>
 <div class="kv"><span>Uptime</span><span id="sUp">–</span></div><div class="kv"><span>Firmware</span><span id="sFw">–</span></div></div>
-<div class="card"><h2>Faults</h2><div class="faults" id="sF"></div></div>
-</div></section>
+<div class="card" data-card="flt"><h2>Faults</h2><div class="faults" id="sF"></div></div>
+<div class="card" data-card="cmp" hidden><h2>Compass</h2><div class="row" style="align-items:center;gap:16px">
+<svg viewBox="-55 -55 110 110" width="96" height="96" style="flex:none"><circle r="48" fill="none" stroke="var(--line)" stroke-width="2"/>
+<g fill="var(--mut)" font-size="12" text-anchor="middle" dominant-baseline="central"><text y="-38">N</text><text x="38">E</text><text y="38">S</text><text x="-38">W</text></g>
+<g id="sNeedle"><path d="M0 -30 L7 6 L0 2 L-7 6 Z" fill="var(--acc)"/><path d="M0 30 L5 10 L-5 10 Z" fill="var(--line)"/></g></svg>
+<div><div class="big" id="sCmp">–</div><div class="note" id="sCmpN"></div></div></div></div>
+</div>
+<div id="layEditBox" class="card" hidden style="margin-top:12px"><h2>Customize the Status tab</h2>
+<p class="note" style="margin-top:0">Move cards with the arrows, make them full width or normal, remove the ones you don't need. Saved on the rover, so every phone and computer sees the same layout.</p>
+<div class="row" id="layAdd"></div>
+<div class="row" style="margin-top:10px"><button class="b p" id="layDone">Save</button><button class="b" id="layCancel">Cancel</button><button class="b" id="layReset">Default layout</button></div><p class="note" id="layMsg"></p></div>
+<div class="row" style="margin-top:12px" id="layBar"><button class="b" id="layEdit">Customize this page</button></div>
+</section>
 
 <section id="drive" hidden><div class="grid">
 <div class="card">
@@ -304,6 +318,34 @@ $('#pGm').href=`https://www.google.com/maps?q=${g.lat.toFixed(6)},${g.lon.toFixe
 $('#pCopy').onclick=()=>{const ta=document.createElement('textarea');ta.value=$('#pPos').textContent;ta.style.position='absolute';ta.style.left='-9999px';
 document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();
 $('#pCopy').textContent=ok?'Copied':'Select and copy';setTimeout(()=>$('#pCopy').textContent='Copy',1500)};
+// ---- Status tab layout: order, width and which cards show (setting statusCards)
+const CARDS={sys:'System',pos:'Position',bat:'Battery',drv:'Drive',sen:'Sensors and links',flt:'Faults',cmp:'Compass'};
+const LAY_DEF='sys:w,pos,bat,drv,sen,flt';
+let lay=null,layEditing=null;
+const layParse=t=>{const seen={};return String(t||'').split(',').map(x=>x.trim()).filter(x=>x).map(x=>{const[id,w]=x.split(':');return{id,w:w==='w'}}).filter(c=>CARDS[c.id]&&!seen[c.id]&&(seen[c.id]=1))};
+const layStr=L=>L.map(c=>c.id+(c.w?':w':'')).join(',');
+function layApply(){const L=layEditing||lay||layParse(LAY_DEF),G=$('#sGrid'),els={};
+G.querySelectorAll('[data-card]').forEach(e=>{els[e.dataset.card]=e;e.querySelector('.ctl')?.remove()});
+L.forEach((c,i)=>{const e=els[c.id];if(!e)return;e.hidden=false;e.style.gridColumn=c.w?'1/-1':'';G.appendChild(e);
+if(layEditing){const d=document.createElement('div');d.className='ctl';
+d.innerHTML=`<button class="b" data-a="up" ${i?'':'disabled'} aria-label="Move up">↑</button><button class="b" data-a="dn" ${i<L.length-1?'':'disabled'} aria-label="Move down">↓</button><button class="b" data-a="w">${c.w?'Normal width':'Full width'}</button><button class="b" data-a="rm">Remove</button>`;
+d.onclick=ev=>{const a=ev.target.dataset.a;if(!a)return;const j=layEditing.findIndex(x=>x.id===c.id);
+if(a==='up'&&j>0)[layEditing[j-1],layEditing[j]]=[layEditing[j],layEditing[j-1]];
+if(a==='dn'&&j<layEditing.length-1)[layEditing[j+1],layEditing[j]]=[layEditing[j],layEditing[j+1]];
+if(a==='w')layEditing[j].w=!layEditing[j].w;if(a==='rm')layEditing.splice(j,1);layApply()};
+e.insertBefore(d,e.firstChild)}});
+Object.keys(els).forEach(id=>{if(!L.some(c=>c.id===id)){els[id].hidden=true;G.appendChild(els[id])}});
+G.classList.toggle('editing',!!layEditing);$('#layEditBox').hidden=!layEditing;$('#layBar').hidden=!!layEditing;
+if(layEditing){const miss=Object.keys(CARDS).filter(id=>!layEditing.some(c=>c.id===id));
+$('#layAdd').innerHTML=miss.length?'<span class="note">Add:</span>'+miss.map(id=>`<button class="b" data-add="${id}">+ ${CARDS[id]}</button>`).join(''):'<span class="note">All cards are shown.</span>';
+$('#layAdd').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{layEditing.push({id:b.dataset.add,w:false});layApply()})}}
+async function layLoad(){try{const L=await(await fetch('/api/settings')).json();const x=L.find(s=>s.k==='statusCards');lay=layParse(x?x.v:LAY_DEF)}catch(e){lay=layParse(LAY_DEF)}layApply()}
+$('#layEdit').onclick=()=>{layEditing=(lay||layParse(LAY_DEF)).map(c=>({...c}));$('#layMsg').textContent='';layApply()};
+$('#layCancel').onclick=()=>{layEditing=null;layApply()};
+$('#layReset').onclick=()=>{layEditing=layParse(LAY_DEF);layApply()};
+$('#layDone').onclick=async()=>{const t=layStr(layEditing);const r=await jpost('/api/settings',{statusCards:t});
+if(r.ok){lay=layEditing;layEditing=null;layApply()}else $('#layMsg').textContent='Not saved: '+(r.error||'needs the web password (admin)')};
+layLoad();
 function render(){
 const st=$('#state');st.textContent=S.st;
 st.className='pill '+(['RC','PI','WEB','PAD'].includes(S.st)?'ok':['ESTOP','TILT','LOWBAT','FAILSAFE'].includes(S.st)?'bad':S.st==='SHUTDOWN'?'warn':'');
@@ -319,6 +361,8 @@ $('#wheels').innerHTML=nm.map((n,i)=>`<tr><td>${n}</td><td>${Math.round(S.duty[i
 $('#sSrc').textContent=S.src;
 const t=S.t.map(v=>v==null?'–':v.toFixed(0)+' °C');
 renderSys(t);renderPos();
+$('#sNeedle').setAttribute('transform','rotate('+(S.hdg??0)+')');$('#sCmp').textContent=S.hdg==null?'–':Math.round(S.hdg)+'° '+hdgName(S.hdg);
+$('#sCmpN').textContent=S.hdg==null?'No compass found.':S.hdgOk?'Calibrated.':'Not calibrated or disturbed: calibrate on the Map tab.';
 $('#sTc').textContent=t[0]+' / '+t[1];$('#sTb').textContent=t[2]+' / '+t[3];
 $('#sTilt').textContent=f(S.roll,1,'°')+' / '+f(S.pitch,1,'°');
 $('#sHdg').textContent=S.hdg==null?'no compass':Math.round(S.hdg)+'° '+hdgName(S.hdg)+(S.hdgOk?'':' (not calibrated or disturbed)');

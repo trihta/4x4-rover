@@ -5,10 +5,11 @@
 #include <stddef.h>
 
 static const uint32_t SETTINGS_MAGIC = 0x52565331;   // "RVS1"
-static const uint16_t SETTINGS_VERSION = 7;
+static const uint16_t SETTINGS_VERSION = 8;
 // Older layouts are a prefix of this one: their bytes are kept and the newer fields get defaults.
 static const uint16_t SETTINGS_V5_SIZE = offsetof(Settings, revPauseMs);
 static const uint16_t SETTINGS_V6_SIZE = offsetof(Settings, magMount);
+static const uint16_t SETTINGS_V7_SIZE = offsetof(Settings, statusCards);
 
 #define OFS(member) (uint16_t)offsetof(Settings, member)
 #define TRIM(i) (uint16_t)(offsetof(Settings, trim) + sizeof(float) * (i))
@@ -93,6 +94,7 @@ const SettingDesc SETTINGS[] = {
   {"magSclX",     "Compass scale X",             "Compass",     T_FLOAT, OFS(magSclX), 0.1f, 10, SF_HIDDEN, nullptr},
   {"magSclY",     "Compass scale Y",             "Compass",     T_FLOAT, OFS(magSclY), 0.1f, 10, SF_HIDDEN, nullptr},
   {"magR",        "Compass calibrated field",    "Compass",     T_FLOAT, OFS(magR), 0, 2000, SF_HIDDEN, nullptr},
+  {"statusCards", "Status tab layout",           "Web page",    T_STR,   OFS(statusCards), 0, 63, SF_HIDDEN, nullptr},
   // network: changed only through the Network tab (test, then keep)
   {"ethDhcp",     "Automatic address (DHCP)",    NET_ETH,       T_BOOL,  OFS(ethDhcp), 0, 1, SF_NET, nullptr},
   {"ethIp",       "IP address",                  NET_ETH,       T_IP,    OFS(ethIp), 0, 0, SF_NET, nullptr},
@@ -157,6 +159,10 @@ static void v7Defaults(Settings &s) {
   s.magOffX = s.magOffY = 0;
   s.magSclX = s.magSclY = 1;
   s.magR = 0;
+}
+
+static void v8Defaults(Settings &s) {
+  strlcpy(s.statusCards, "sys:w,pos,bat,drv,sen,flt", sizeof(s.statusCards));
 }
 
 void settingsDefaults(Settings &s) {
@@ -224,6 +230,7 @@ void settingsDefaults(Settings &s) {
   s.padSlow = 0.35f;
   v6Defaults(s);
   v7Defaults(s);
+  v8Defaults(s);
 }
 
 static void terminateStrings(Settings &s) {
@@ -242,15 +249,16 @@ bool settingsLoad(Settings &s) {
     if (len == sizeof(Settings)) {
       p.getBytes("cfg", &s, sizeof(Settings));
       ok = s.magic == SETTINGS_MAGIC && s.version == SETTINGS_VERSION && s.size == sizeof(Settings);
-    } else if (len == SETTINGS_V5_SIZE || len == SETTINGS_V6_SIZE) {
-      // 2.6.x (v5) or 2.7.x (v6) settings: keep everything, add the newer fields with their defaults
-      uint16_t ver = len == SETTINGS_V5_SIZE ? 5 : 6;
+    } else if (len == SETTINGS_V5_SIZE || len == SETTINGS_V6_SIZE || len == SETTINGS_V7_SIZE) {
+      // 2.6.x (v5), 2.7.x (v6) or 2.8.x (v7) settings: keep everything, add the newer fields with their defaults
+      uint16_t ver = len == SETTINGS_V5_SIZE ? 5 : len == SETTINGS_V6_SIZE ? 6 : 7;
       memset(&s, 0, sizeof(s));
       p.getBytes("cfg", &s, len);
       ok = s.magic == SETTINGS_MAGIC && s.version == ver && s.size == len;
       if (ok) {
         if (ver < 6) v6Defaults(s);
-        v7Defaults(s);
+        if (ver < 7) v7Defaults(s);
+        v8Defaults(s);
         s.version = SETTINGS_VERSION;
         s.size = sizeof(Settings);
         migrated = true;

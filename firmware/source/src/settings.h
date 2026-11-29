@@ -77,6 +77,8 @@ struct Settings {
   float magOffX, magOffY;      // hard-iron offsets, µT (chip axes)
   float magSclX, magSclY;      // soft-iron scale per axis
   float magR;                  // calibrated horizontal field, µT (0 = not calibrated)
+  // v8: web page
+  char statusCards[64];        // Status tab layout: card ids in order, ":w" = full width; missing = hidden
 };
 
 // SettingType: T_STR and T_PASS are char buffers of (max + 1) bytes, min = shortest

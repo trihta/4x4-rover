@@ -4,6 +4,10 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.9.1
+
+- **Customizable Status tab:** "Customize this page" at the bottom: move cards up and down, full or normal width, remove them, add them back (also a new Compass card). Saved on the rover (setting `statusCards`, e.g. `sys:w,pos,bat,drv,sen,flt`), so every device shows the same layout; saving needs the web password when one is set. "Default layout" restores the original. Settings from older versions are kept.
+
 ## New in 2.9.0
 
 - **System overview** at the top of the Status tab: one tile per subsystem (battery, motors, safety inputs, current monitor, IMU, temperature inputs, front panel, expansion, GNSS, compass, network, Pi link, RC receiver, gamepad, logging, clock, access, J10). Green working, yellow warning, red fault, grey off or not fitted; problems are listed first. Links that the current mode doesn't need (RC receiver outside RC mode, Pi link outside Pi mode) are grey, not red.
