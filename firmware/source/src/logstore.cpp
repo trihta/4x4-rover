@@ -125,7 +125,7 @@ struct EventMsg {
 
 static const size_t EV_FILE_MAX = 64 * 1024;
 static const size_t TL_FILE_MAX = 256 * 1024;
-// Budgets follow the size of the log area: about 15 % events, 60 % telemetry,
+// Budgets follow the size of the log area: about 15 % events, 55 % telemetry,
 // the rest crash captures (186 KB each). Full 16 MB layout: 9.8 MB area.
 static size_t EV_BUDGET = 1536 * 1024, TL_BUDGET = 6 * 1024 * 1024;
 static int CRASH_KEEP = 10;
@@ -204,6 +204,39 @@ static void trimDir(const char *dir, const char *ext, size_t budget, int keepFil
     bytes -= sz;
     count--;
     lo++;
+  }
+}
+
+// Safety net under the per-folder budgets. A budget can be overshot by one
+// file until that file rolls over, and LittleFS needs spare blocks to work, so
+// before every write we keep at least 5 % of the area (128 KB or more) free:
+// oldest telemetry goes first, then crash captures (the newest is always kept),
+// then events. The file being written is never touched.
+static uint32_t squeezeLogMs = 0;
+static int squeezeCount = 0;
+static size_t freeMin() { return logPartSize / 20 > 128 * 1024 ? logPartSize / 20 : 128 * 1024; }
+static bool dropOldest(const char *dir, const char *ext, uint32_t current, int keep) {
+  uint32_t lo, hi;
+  size_t b;
+  int n;
+  scanDir(dir, lo, hi, b, n);
+  if (n <= keep || lo >= current) return false;
+  return LittleFS.remove(idxName(dir, lo, ext));
+}
+static void ensureFree(size_t need) {
+  if (!flashOk) return;
+  for (int guard = 0; guard < 64; guard++) {
+    size_t total = LittleFS.totalBytes(), used = LittleFS.usedBytes();
+    if (used < total && total - used >= need + freeMin()) break;
+    if (!(dropOldest("/tl", "bin", tlIdx, 0) || dropOldest("/cr", "bin", UINT32_MAX, 1) ||
+          dropOldest("/ev", "csv", evIdx, 0)))
+      break;
+    squeezeCount++;
+  }
+  if (squeezeCount && millis() - squeezeLogMs > 60000) {
+    squeezeLogMs = millis();
+    logEvent("log", "internal flash nearly full: deleted %d oldest log files", squeezeCount);
+    squeezeCount = 0;
   }
 }
 
@@ -376,6 +409,7 @@ static void flushEvents() {
   if (loggingOff()) { evBuf = ""; return; }
   FsLock l;
   if (flashOk) {
+    ensureFree(evBuf.length());
     String p = idxName("/ev", evIdx, "csv");
     File f = LittleFS.open(p, FILE_APPEND);
     if (f) {
@@ -398,6 +432,7 @@ static void flushTelemetry() {
   bool toCard = cardWanted && cardOk;
   bool toFlash = flashOk && (store != 1 || !toCard);
   if (toFlash) {
+    ensureFree(telLen);
     String p = idxName("/tl", tlIdx, "bin");
     File f = LittleFS.open(p, FILE_APPEND);
     if (f) {
@@ -435,6 +470,7 @@ static void writeCrash(const char *reason) {
   strlcpy(h.reason, reason, sizeof(h.reason));
   int start = (crashHead - crashFill + CRASH_N) % CRASH_N;
   if (flashOk) {
+    ensureFree(sizeof(h) + (size_t)crashFill * sizeof(TelRec));
     crIdx++;
     File f = LittleFS.open(idxName("/cr", crIdx, "bin"), FILE_WRITE);
     if (f) {
@@ -481,7 +517,7 @@ void logInit() {
   }
   if (logPartSize) {
     EV_BUDGET = logPartSize * 15 / 100;
-    TL_BUDGET = logPartSize * 60 / 100;
+    TL_BUDGET = logPartSize * 55 / 100;   // 15 + 55 + 20 % leaves room for the file system
     CRASH_KEEP = constrain((int)(logPartSize * 20 / 100 / (sizeof(TelRec) * CRASH_N + 64)), 1, 10);
   }
   if (strcmp(logPart, "logs") != 0)

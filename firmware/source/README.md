@@ -4,6 +4,10 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.9.3
+
+- **Free-space safety net on the internal flash.** Each log kind still has its share (events 15 %, telemetry now 55 % (was 60 %), crash captures 20 %), oldest files deleted first. New: before every write at least 5 % of the area (min. 128 KB) is kept free; if not, the oldest telemetry file goes first, then the oldest crash capture (the newest is always kept), then the oldest events. Logged as "internal flash nearly full: deleted N oldest log files" (at most once a minute). Before, a share could be overshot by one file and the file system could run completely full.
+
 ## New in 2.9.2
 
 - **More in the recorder** (telemetry and crash captures): driver input (steering and throttle as asked, before the ramp; empty when the Pi drives), side targets after mixing and limits, brake per side, brake requested, power cut, armed, compass heading and whether it is trustworthy, yaw rate, GNSS altitude and HDOP, free internal RAM. 45 CSV columns (was 30).
