@@ -76,7 +76,7 @@ input[type=file]{max-width:100%}
 <div class="card"><h2>Drive</h2><table><thead><tr><th>Wheel</th><th>Duty</th><th>Pulses/s</th></tr></thead><tbody id="wheels"></tbody></table>
 <div class="kv"><span>Source</span><span id="sSrc">–</span></div></div>
 <div class="card"><h2>Sensors and links</h2><div class="kv"><span>Controllers L / R</span><span id="sTc">–</span></div>
-<div class="kv"><span>Battery / ambient</span><span id="sTb">–</span></div><div class="kv"><span>Roll / pitch</span><span id="sTilt">–</span></div>
+<div class="kv"><span>Battery / ambient</span><span id="sTb">–</span></div><div class="kv"><span>Roll / pitch</span><span id="sTilt">–</span></div><div class="kv"><span>Heading</span><span id="sHdg">–</span></div>
 <div class="kv"><span>RC link</span><span id="sRc">–</span></div><div class="kv"><span>Ethernet / Wi-Fi joined</span><span id="sEth">–</span></div>
 <div class="kv"><span>Gamepad</span><span id="sPad">–</span></div><div class="kv"><span>GNSS</span><span id="sGnss">–</span></div>
 <div class="kv"><span>Log storage</span><span id="sLog">–</span></div>
@@ -126,7 +126,17 @@ Standalone mode: left stick throttle, right stick steering, <b>hold LB to drive<
 <button class="b" id="fDraw">Draw geofence</button><button class="b p" id="fSave" hidden>Save geofence</button><button class="b" id="fUndo" hidden>Undo corner</button><button class="b" id="fCancel" hidden>Cancel</button><button class="b" id="fClear">Clear geofence</button></div>
 <p class="note" id="mNote">Drag to move, wheel or +/− to zoom. Geofence: click Draw, then click 3 to 16 corners on the map. What leaving it does is set in Settings › GNSS.</p>
 <p class="note">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors.</p>
-</div></section>
+</div>
+<div class="card"><h2>Compass</h2>
+<div class="row" style="align-items:center;gap:16px"><svg id="cDial" viewBox="-55 -55 110 110" width="120" height="120" style="flex:none">
+<circle r="48" fill="none" stroke="var(--line)" stroke-width="2"/>
+<g fill="var(--mut)" font-size="12" text-anchor="middle" dominant-baseline="central"><text y="-38">N</text><text x="38">E</text><text y="38">S</text><text x="-38">W</text></g>
+<g id="cNeedle"><path d="M0 -30 L7 6 L0 2 L-7 6 Z" fill="var(--acc)"/><path d="M0 30 L5 10 L-5 10 Z" fill="var(--line)"/></g></svg>
+<div><div class="big" id="cHead">–</div><div id="cInfo" class="note"></div></div></div>
+<div class="row" style="margin-top:10px"><button class="b p" id="cStart">Calibrate</button><button class="b p" id="cFinish" hidden>Finish</button><button class="b" id="cCancel" hidden>Cancel</button><button class="b" id="cClear">Clear calibration</button></div>
+<p class="note" id="cMsg"></p>
+<p class="note"><b>Calibrate</b> once it is mounted: click Calibrate, turn the rover slowly through one or two full circles on level ground, then Finish. On the bench, turn the module flat on the table, away from steel, magnets and the laptop. <b>Check:</b> point the rover (or the arrow) north with a phone compass: the heading should read about 0°, and turning right should make it go up. If it goes down, tick Settings › Compass › upside down. Mounting and declination are in Settings › Compass.</p></div>
+</section>
 
 <section id="settings" hidden><div class="card"><form id="setForm" onsubmit="return false"></form>
 <div class="row" style="margin-top:12px"><button class="b p" id="saveSet">Save settings</button><button class="b" id="restartB">Restart controller</button><span id="setMsg" class="note"></span></div></div></section>
@@ -188,6 +198,7 @@ Standalone mode: left stick throttle, right stick steering, <b>hold LB to drive<
 {
 const $=s=>document.querySelector(s);
 const MODES=['Standalone','RC','Pi'];
+const hdgName=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8];
 let S=null,tab='status',joy={x:0,y:0},keysDown={},settingsList=null,lvl=0.5,ptr=false,brk=false,armBtn=[0,0];
 const post=(u,d)=>fetch(u,{method:'POST',body:new URLSearchParams(d||{})});
 const jpost=async(u,d)=>{const r=await post(u,d);let j={};try{j=await r.json()}catch(e){j={ok:r.ok,error:r.status+' '+r.statusText}}return j};
@@ -201,7 +212,7 @@ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.g
 function show(t){tab=t;document.querySelectorAll('section').forEach(e=>e.hidden=e.id!==t);
 document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('on',b.dataset.t===t);if(b.dataset.t===t)b.scrollIntoView({block:'nearest',inline:'nearest'})});
 if(t==='settings')loadSettings();if(t==='network')loadNet();if(t==='log')loadLog();if(t==='access')loadAccess();
-if(t==='power')loadAux();if(t==='map'){loadGeo();sizeMap()}if(t==='drive')loadPad();
+if(t==='power')loadAux();if(t==='map'){loadGeo();sizeMap();loadCompass()}if(t==='drive')loadPad();
 if(t==='debug')dbgStart();
 if(t!=='drive'){allStop();if(S&&S.armed&&S.src==='web')post('/api/arm',{on:0})}}
 
@@ -230,6 +241,7 @@ $('#sSrc').textContent=S.src;
 const t=S.t.map(v=>v==null?'–':v.toFixed(0)+' °C');
 $('#sTc').textContent=t[0]+' / '+t[1];$('#sTb').textContent=t[2]+' / '+t[3];
 $('#sTilt').textContent=f(S.roll,1,'°')+' / '+f(S.pitch,1,'°');
+$('#sHdg').textContent=S.hdg==null?'no compass':Math.round(S.hdg)+'° '+hdgName(S.hdg)+(S.hdgOk?'':' (not calibrated or disturbed)');
 $('#sRc').textContent=S.rc?'connected':'lost';$('#sEth').textContent=(S.eth?'up':'down')+' / '+(S.wifi?'yes':'no');
 $('#sPad').textContent=S.pad.c?('connected'+(S.pad.bat!=null?', '+S.pad.bat+' %':'')+(S.pad.slow?', slow mode':'')):'not connected';
 $('#sGnss').textContent=S.j10!==2?'not set up':!S.gnss.a?'no data on J10':S.gnss.fix?('fix, '+S.gnss.sats+' sats'+(S.gnss.hd!=null&&S.gnss.hd>=0?', '+f(S.gnss.hd,0,' m')+' from home':'')):'no fix ('+S.gnss.sats+' sats)';
@@ -476,8 +488,21 @@ if(G&&G.fence.length)poly(G.fence,true,G.outside?bad:ok,true);
 if(drawPts){poly(drawPts,false,acc,false);drawPts.forEach(p=>{const[x,y]=toScr(p[0],p[1]);ctx.fillStyle=acc;ctx.beginPath();ctx.arc(x,y,5*d,0,7);ctx.fill()})}
 if(track.length>1){ctx.globalAlpha=.7;poly(track,false,acc,false);ctx.globalAlpha=1}
 if(G&&G.home){const[x,y]=toScr(G.home[0],G.home[1]);ctx.fillStyle=cs.getPropertyValue('--fg');ctx.fillRect(x-6*d,y-6*d,12*d,12*d);ctx.fillText('Home',x+9*d,y+4*d)}
-if(G&&G.fix){const[x,y]=toScr(G.lat,G.lon),a=(G.course||0)*Math.PI/180;ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle=acc;ctx.strokeStyle='#fff';ctx.lineWidth=2*d;
+if(G&&G.fix){const[x,y]=toScr(G.lat,G.lon),a=((S&&S.hdgOk)?S.hdg:(G.course||0))*Math.PI/180;ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle=acc;ctx.strokeStyle='#fff';ctx.lineWidth=2*d;
 ctx.beginPath();ctx.moveTo(0,-14*d);ctx.lineTo(9*d,10*d);ctx.lineTo(0,5*d);ctx.lineTo(-9*d,10*d);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}}
+let CM=null;
+async function loadCompass(){try{CM=await(await fetch('/api/compass')).json();
+$('#cNeedle').setAttribute('transform','rotate('+(CM.found?CM.heading:0)+')');
+$('#cHead').textContent=CM.found?Math.round(CM.heading)+'° '+hdgName(CM.heading):'–';
+$('#cInfo').textContent=!CM.found?'No compass found. Check SDA/SCL and the Debug tab › I2C scan (QMC5883L at 0x0D).':
+CM.calibrating?`Turning… span X ${CM.span[0].toFixed(0)} µT, Y ${CM.span[1].toFixed(0)} µT (both should reach about 40)`:
+(!CM.calibrated?'Not calibrated yet: the heading can be off by a lot.':CM.disturbed?`Disturbed: field ${CM.horizontal.toFixed(0)} µT, calibrated ${CM.calField.toFixed(0)} µT. Steel or current nearby, heading unreliable.`:`Calibrated, field ${CM.horizontal.toFixed(0)} µT. Declination ${CM.declination>=0?'+':''}${CM.declination}°.`)+
+` Raw ${CM.raw.map(v=>v.toFixed(1)).join(' / ')} µT.`;
+$('#cMsg').textContent=CM.message||'';$('#cStart').hidden=CM.calibrating;$('#cFinish').hidden=$('#cCancel').hidden=!CM.calibrating;$('#cStart').disabled=!CM.found}catch(e){}
+if(tab==='map')setTimeout(loadCompass,300)}
+const ccal=async a=>{const r=await jpost('/api/compass/cal',{action:a});if(!r.ok)$('#cMsg').textContent=r.error||'Failed'};
+$('#cStart').onclick=()=>ccal('start');$('#cFinish').onclick=()=>ccal('finish');$('#cCancel').onclick=()=>ccal('cancel');
+$('#cClear').onclick=()=>{if(confirm('Forget the compass calibration?'))ccal('clear')};
 let drag=null;C.onpointerdown=e=>{C.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,moved:false}};
 C.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;if(!drag.moved)return;
 const[cx,cy]=ll2p(view.lat,view.lon,view.z);[view.lat,view.lon]=p2ll(cx-dx,cy-dy,view.z);view.set=true;drag.x=e.clientX;drag.y=e.clientY;drawMap()};

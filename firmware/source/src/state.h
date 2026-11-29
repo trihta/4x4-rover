@@ -75,8 +75,21 @@ struct SensorData {
   bool expOk = false;                   // expansion MCP23017 (0x21)
   uint16_t expIn = 0xFFFF, expDir = 0xFFFF, expOut = 0;
   bool bumperFront = false, bumperRear = false;
+  // compass
+  bool magOk = false;                   // QMC5883L found
+  bool magCalibrating = false;
+  float magRaw[3] = {0, 0, 0};          // µT, chip axes, uncorrected
+  float heading = 0;                    // degrees from true north (declination added), 0-360
+  float magH = 0;                       // horizontal field after calibration, µT
+  bool magDisturbed = false;            // field differs >25 % from the calibrated one: heading unreliable
+  float calSpan[2] = {0, 0};            // calibration in progress: X and Y span so far, µT
+  char magMsg[96] = "";                 // result of the last calibration
   uint32_t faults = 0;
 };
+
+// Compass calibration requests from the web server to the sensor task
+enum : uint8_t { MAGCMD_NONE = 0, MAGCMD_START, MAGCMD_FINISH, MAGCMD_CANCEL, MAGCMD_CLEAR };
+extern volatile uint8_t g_magCmd;
 
 struct PiInput {
   bool valid = false;

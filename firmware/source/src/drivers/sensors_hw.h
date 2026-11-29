@@ -87,6 +87,37 @@ private:
 // --------------------------------------------------------------- MPU-6050 --
 // Accel +-4 g (8192 LSB/g), gyro +-500 deg/s (65.5 LSB/(deg/s)).
 // Mount with X forward, Y left, Z up.
+// QMC5883L 3-axis magnetometer (the compass on Matek M8Q-5883 and most
+// "HMC5883" boards sold today). Range +-8 G, 3000 LSB/G, continuous 50 Hz.
+class QMC5883L {
+public:
+  bool begin() {
+    // A bare bus without pull-ups can ACK anything and reads 0xFF, so the
+    // chip is only accepted if register writes read back.
+    if (!i2cWrite8(ADDR_QMC, 0x0A, 0x80)) return false;   // soft reset
+    delay(10);
+    uint8_t v = 0;
+    if (!i2cWrite8(ADDR_QMC, 0x0B, 0x01)) return false;   // SET/RESET period (datasheet value)
+    if (!i2cRead(ADDR_QMC, 0x0B, &v, 1) || v != 0x01) return false;
+    if (!i2cWrite8(ADDR_QMC, 0x09, 0x15)) return false;   // OSR 512, 8 G, 50 Hz, continuous
+    if (!i2cRead(ADDR_QMC, 0x09, &v, 1) || v != 0x15) return false;
+    return true;
+  }
+  // Field in µT on the chip's own axes.
+  bool read(float &x, float &y, float &z) {
+    uint8_t b[7];
+    if (!i2cRead(ADDR_QMC, 0x00, b, 7)) return false;
+    auto s16 = [&](int i) { return (int16_t)(b[i + 1] << 8 | b[i]); };
+    const float k = 100.0f / 3000.0f;   // 1 G = 100 µT
+    x = s16(0) * k;
+    y = s16(2) * k;
+    z = s16(4) * k;
+    overflow = b[6] & 0x02;
+    return true;
+  }
+  bool overflow = false;
+};
+
 class MPU6050 {
 public:
   bool begin() {

@@ -5,8 +5,10 @@
 #include <stddef.h>
 
 static const uint32_t SETTINGS_MAGIC = 0x52565331;   // "RVS1"
-static const uint16_t SETTINGS_VERSION = 6;
-static const uint16_t SETTINGS_V5_SIZE = offsetof(Settings, revPauseMs);   // v5 ended before the v6 fields
+static const uint16_t SETTINGS_VERSION = 7;
+// Older layouts are a prefix of this one: their bytes are kept and the newer fields get defaults.
+static const uint16_t SETTINGS_V5_SIZE = offsetof(Settings, revPauseMs);
+static const uint16_t SETTINGS_V6_SIZE = offsetof(Settings, magMount);
 
 #define OFS(member) (uint16_t)offsetof(Settings, member)
 #define TRIM(i) (uint16_t)(offsetof(Settings, trim) + sizeof(float) * (i))
@@ -83,6 +85,14 @@ const SettingDesc SETTINGS[] = {
   {"padEnabled",  "Gamepad on",                  "Gamepad",     T_BOOL,  OFS(padEnabled), 0, 1, SF_REBOOT, nullptr},
   {"padNormal",   "Speed without boost (0-1)",   "Gamepad",     T_FLOAT, OFS(padNormal), 0.05f, 1, 0, nullptr},
   {"padSlow",     "Speed in slow mode (0-1)",    "Gamepad",     T_FLOAT, OFS(padSlow), 0.05f, 1, 0, nullptr},
+  {"magMount",    "Compass mounting (arrow on the module)", "Compass", T_SEL, OFS(magMount), 0, 3, 0, "Arrow forward|Arrow right|Arrow back|Arrow left"},
+  {"magFlip",     "Module mounted upside down",  "Compass",     T_BOOL,  OFS(magFlip), 0, 1, 0, nullptr},
+  {"magDecl",     "Declination (degrees, east +, Slovenia about +5)", "Compass", T_FLOAT, OFS(magDecl), -30, 30, 0, nullptr},
+  {"magOffX",     "Compass offset X",            "Compass",     T_FLOAT, OFS(magOffX), -2000, 2000, SF_HIDDEN, nullptr},
+  {"magOffY",     "Compass offset Y",            "Compass",     T_FLOAT, OFS(magOffY), -2000, 2000, SF_HIDDEN, nullptr},
+  {"magSclX",     "Compass scale X",             "Compass",     T_FLOAT, OFS(magSclX), 0.1f, 10, SF_HIDDEN, nullptr},
+  {"magSclY",     "Compass scale Y",             "Compass",     T_FLOAT, OFS(magSclY), 0.1f, 10, SF_HIDDEN, nullptr},
+  {"magR",        "Compass calibrated field",    "Compass",     T_FLOAT, OFS(magR), 0, 2000, SF_HIDDEN, nullptr},
   // network: changed only through the Network tab (test, then keep)
   {"ethDhcp",     "Automatic address (DHCP)",    NET_ETH,       T_BOOL,  OFS(ethDhcp), 0, 1, SF_NET, nullptr},
   {"ethIp",       "IP address",                  NET_ETH,       T_IP,    OFS(ethIp), 0, 0, SF_NET, nullptr},
@@ -138,6 +148,15 @@ static void v6Defaults(Settings &s) {
   s.revPauseMs = 400;
   s.revWaitStop = true;
   s.softBrake = true;
+}
+
+static void v7Defaults(Settings &s) {
+  s.magMount = 0;
+  s.magFlip = false;
+  s.magDecl = 5.0f;            // Slovenia, about 5° east
+  s.magOffX = s.magOffY = 0;
+  s.magSclX = s.magSclY = 1;
+  s.magR = 0;
 }
 
 void settingsDefaults(Settings &s) {
@@ -204,6 +223,7 @@ void settingsDefaults(Settings &s) {
   s.padNormal = 0.7f;
   s.padSlow = 0.35f;
   v6Defaults(s);
+  v7Defaults(s);
 }
 
 static void terminateStrings(Settings &s) {
@@ -222,13 +242,15 @@ bool settingsLoad(Settings &s) {
     if (len == sizeof(Settings)) {
       p.getBytes("cfg", &s, sizeof(Settings));
       ok = s.magic == SETTINGS_MAGIC && s.version == SETTINGS_VERSION && s.size == sizeof(Settings);
-    } else if (len == SETTINGS_V5_SIZE) {
-      // 2.6.x settings: keep everything, add the v6 fields with their defaults
+    } else if (len == SETTINGS_V5_SIZE || len == SETTINGS_V6_SIZE) {
+      // 2.6.x (v5) or 2.7.x (v6) settings: keep everything, add the newer fields with their defaults
+      uint16_t ver = len == SETTINGS_V5_SIZE ? 5 : 6;
       memset(&s, 0, sizeof(s));
-      p.getBytes("cfg", &s, SETTINGS_V5_SIZE);
-      ok = s.magic == SETTINGS_MAGIC && s.version == 5 && s.size == SETTINGS_V5_SIZE;
+      p.getBytes("cfg", &s, len);
+      ok = s.magic == SETTINGS_MAGIC && s.version == ver && s.size == len;
       if (ok) {
-        v6Defaults(s);
+        if (ver < 6) v6Defaults(s);
+        v7Defaults(s);
         s.version = SETTINGS_VERSION;
         s.size = sizeof(Settings);
         migrated = true;

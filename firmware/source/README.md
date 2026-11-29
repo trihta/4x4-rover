@@ -4,6 +4,17 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.8.0: compass
+
+- **QMC5883L compass** (the one on the Matek M8Q-5883 GNSS module, I2C 0x0D) on the carrier's I2C bus. Heading on the Status tab, a compass card on the Map tab, and the rover arrow on the map follows the compass once it is calibrated (before that, the GNSS course). `GET /api/compass`, and `hdg` / `hdgOk` in `/api/status`.
+- **Calibration** on the Map tab: Calibrate, turn the rover slowly through one or two full circles on level ground, Finish. Stored in the settings; Clear forgets it. `POST /api/compass/cal action=start|finish|cancel|clear`.
+- **Settings › Compass:** mounting (direction of the arrow on the module), upside down, declination (Slovenia about +5°).
+- The heading is marked unreliable when the field differs more than 25 % from the calibrated one (steel, motor current, magnets nearby). No tilt compensation: on slopes the heading is off by roughly the tilt angle.
+- The Pi telemetry packet is unchanged; the Pi can read the heading from `/api/status`.
+- Settings from 2.6.x and 2.7.x are kept. Same flash layout: the web update is enough.
+
+**Wiring:** module 5V and G to 5 V and GND, TX to J10 pin 2 (GNSS), DA to SDA (GPIO 47, header pin 25), CL to SCL (GPIO 48, header pin 24). RX stays unconnected. Mount it at least 10-15 cm away from the motors, motor cables, battery cables and steel, on a plastic or aluminium mast, arrow pointing forward, flat.
+
 ## New in 2.7.0
 
 - **Keyboard driving (Drive tab):** W A S D or arrows. Hold Shift for full speed, hold Space to brake, keys 1 2 3 pick the speed (Slow 25 %, Normal 50 %, Fast 100 %). The speed buttons on the Drive tab set the same limit for the on-screen joystick too. If the browser window loses focus with a key held, the rover stops. Ctrl is not used, because Ctrl+W closes the browser tab.

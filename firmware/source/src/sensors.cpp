@@ -9,6 +9,116 @@
 #include "logstore.h"
 #include "drivers/sensors_hw.h"
 
+volatile uint8_t g_magCmd = MAGCMD_NONE;
+
+// ---------------------------------------------------------------- compass --
+// Heading from the QMC5883L, 20 times a second. Calibration: turn the rover
+// (or, on the bench, the module, kept flat) slowly through at least one full
+// circle; the min/max of the two horizontal axes give the hard-iron offsets
+// and the soft-iron scale. No tilt compensation: on slopes the heading is off
+// by roughly the tilt angle.
+struct Compass {
+  QMC5883L chip;
+  bool ok = false, cal = false, disturbed = false;
+  float raw[3] = {0, 0, 0};
+  float mn[2], mx[2];
+  float heading = 0, h = 0;
+  char msg[96] = "";
+
+  void command(uint8_t cmd, const Settings &c) {
+    switch (cmd) {
+      case MAGCMD_START:
+        if (!ok) { snprintf(msg, sizeof(msg), "No compass found"); break; }
+        cal = true;
+        mn[0] = mn[1] = 1e9f;
+        mx[0] = mx[1] = -1e9f;
+        snprintf(msg, sizeof(msg), "Calibrating: turn it slowly through a full circle, then Finish");
+        logEvent("compass", "calibration started");
+        break;
+      case MAGCMD_CANCEL:
+        if (cal) snprintf(msg, sizeof(msg), "Calibration cancelled, the old one is kept");
+        cal = false;
+        break;
+      case MAGCMD_CLEAR: {
+        cal = false;
+        save(0, 0, 1, 1, 0);
+        snprintf(msg, sizeof(msg), "Calibration cleared");
+        logEvent("compass", "calibration cleared");
+        break;
+      }
+      case MAGCMD_FINISH: {
+        if (!cal) break;
+        cal = false;
+        float sx = mx[0] - mn[0], sy = mx[1] - mn[1];
+        if (sx < 10 || sy < 10) {
+          snprintf(msg, sizeof(msg), "Not saved: turned too little (span %.0f / %.0f uT, need 10+). Try again, a full circle.", sx, sy);
+          break;
+        }
+        if (sx / sy > 3 || sy / sx > 3) {
+          snprintf(msg, sizeof(msg), "Not saved: very uneven (%.0f / %.0f uT). Keep it flat and away from steel, then try again.", sx, sy);
+          break;
+        }
+        float r = (sx + sy) / 4;   // average radius
+        save((mx[0] + mn[0]) / 2, (mx[1] + mn[1]) / 2, r / (sx / 2), r / (sy / 2), r);
+        snprintf(msg, sizeof(msg), "Saved: horizontal field %.0f uT (Slovenia: about 22 uT)", r);
+        logEvent("compass", "calibrated, horizontal field %.1f uT", r);
+        break;
+      }
+    }
+  }
+
+  void save(float ox, float oy, float kx, float ky, float r) {
+    // on the heap: this task's stack is small, and NVS needs some of it
+    Settings *sp = (Settings *)malloc(sizeof(Settings));
+    if (!sp) { snprintf(msg, sizeof(msg), "Not saved: out of memory"); return; }
+    Settings &saved = *sp;
+    {
+      Guard lk;
+      g.cfg.magOffX = ox; g.cfg.magOffY = oy;
+      g.cfg.magSclX = kx; g.cfg.magSclY = ky;
+      g.cfg.magR = r;
+    }
+    settingsLoad(saved);
+    saved.magOffX = ox; saved.magOffY = oy;
+    saved.magSclX = kx; saved.magSclY = ky;
+    saved.magR = r;
+    settingsSave(saved);
+    free(sp);
+  }
+
+  void update(const Settings &c) {
+    float x, y, z;
+    if (!chip.read(x, y, z)) {
+      ok = false;
+      cal = false;
+      logEvent("sensor", "compass lost");
+      return;
+    }
+    raw[0] = x; raw[1] = y; raw[2] = z;
+    if (cal) {
+      for (int i = 0; i < 2; i++) {
+        if (raw[i] < mn[i]) mn[i] = raw[i];
+        if (raw[i] > mx[i]) mx[i] = raw[i];
+      }
+    }
+    float cx = (x - c.magOffX) * c.magSclX;
+    float cy = (y - c.magOffY) * c.magSclY;
+    // chip axes -> module axes (arrow forward, Y right), as ArduPilot does for QMC5883L
+    float fx = cy, fy = -cx;
+    if (c.magFlip) fy = -fy;
+    // module -> rover: the arrow points magMount x 90° clockwise from forward
+    float a = c.magMount * (float)M_PI / 2;
+    float rx = fx * cosf(a) - fy * sinf(a);
+    float ry = fx * sinf(a) + fy * cosf(a);
+    float hd = atan2f(-ry, rx) * 180.0f / (float)M_PI + c.magDecl;
+    while (hd < 0) hd += 360;
+    while (hd >= 360) hd -= 360;
+    heading = hd;
+    h = sqrtf(cx * cx + cy * cy);
+    disturbed = c.magR > 0 && (h < 0.75f * c.magR || h > 1.25f * c.magR || chip.overflow);
+  }
+};
+
 void sensorTask(void *) {
   PowerMonitor ina;
   MPU6050 imu;
@@ -16,6 +126,7 @@ void sensorTask(void *) {
   ADS1115 adsExp(ADDR_ADS_EXP);
   ExpanderIO exp;
   MCP23017 mcp;   // initialised by the system task; here we only read port A
+  Compass mag;
 
   Settings c;
   { Guard lk; c = g.cfg; }
@@ -28,6 +139,8 @@ void sensorTask(void *) {
   uint16_t expDir = c.expDir;
   bool expOk = exp.begin(expDir);
   bool panelOk = g_mcpAddr && mcpVerify(g_mcpAddr);   // found by the system task
+  mag.ok = mag.chip.begin();
+  Con.printf("Compass: %s\n", mag.ok ? "QMC5883L ok" : "not fitted");
   Con.printf("Sensors: IMU %s, current monitor %s, ADS1115 %s, panel %s\n", imuOk ? "ok" : "missing",
                 inaOk ? ina.name() : "missing", adsOk ? "ok" : "missing", panelOk ? "ok" : "missing");
   Con.printf("Expansion: ADS1115 0x49 %s, MCP23017 0x21 %s\n", anOk ? "ok" : "not fitted", expOk ? "ok" : "not fitted");
@@ -142,6 +255,13 @@ void sensorTask(void *) {
       if (!exp.write(wanted) || !exp.read(expIn)) expOk = false;
     }
 
+    // ---- compass, 20 Hz
+    if (tick % 5 == 2) {
+      uint8_t cmd = g_magCmd;
+      if (cmd) { g_magCmd = MAGCMD_NONE; mag.command(cmd, c); }
+      if (mag.ok) mag.update(c);
+    }
+
     // ---- settings that affect sensors, and retries, every second
     if (tick % 100 == 0) {
       { Guard lk; c = g.cfg; }
@@ -156,6 +276,7 @@ void sensorTask(void *) {
         if (!anOk) { anOk = adsExp.begin(); anPending = false; if (anOk) logEvent("sensor", "ADS1115 0x49 found"); }
         if (!expOk) { expDir = c.expDir; if ((expOk = exp.begin(expDir))) logEvent("sensor", "expansion MCP23017 found"); }
         if (!panelOk && (panelOk = g_mcpAddr && mcpVerify(g_mcpAddr))) logEvent("sensor", "panel found");
+        if (!mag.ok && (mag.ok = mag.chip.begin())) logEvent("sensor", "compass found");
       }
     }
 
@@ -195,6 +316,15 @@ void sensorTask(void *) {
       s.panelMode = modeStable;
       s.bumperFront = panelOk && !(portA & (1 << PANEL_BUMP_FRONT_BIT));
       s.bumperRear = panelOk && !(portA & (1 << PANEL_BUMP_REAR_BIT));
+      s.magOk = mag.ok;
+      s.magCalibrating = mag.cal;
+      for (int i = 0; i < 3; i++) s.magRaw[i] = mag.raw[i];
+      s.heading = mag.heading;
+      s.magH = mag.h;
+      s.magDisturbed = mag.disturbed;
+      s.calSpan[0] = mag.cal ? fmaxf(0, mag.mx[0] - mag.mn[0]) : 0;
+      s.calSpan[1] = mag.cal ? fmaxf(0, mag.mx[1] - mag.mn[1]) : 0;
+      strlcpy(s.magMsg, mag.msg, sizeof(s.magMsg));
       s.faults = f;
     }
   }

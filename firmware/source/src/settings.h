@@ -70,6 +70,13 @@ struct Settings {
   uint16_t revPauseMs;         // standstill pause before the direction pin flips
   bool revWaitStop;            // with wheel pulses: reverse only once the wheels have stopped
   bool softBrake;              // with wheel pulses: when the stick is released, brake only once slow
+  // v7: compass (QMC5883L on the GNSS module); appended, older settings are carried over
+  uint8_t magMount;            // 0 arrow forward, 1 right, 2 back, 3 left
+  bool magFlip;                // module mounted upside down
+  float magDecl;               // magnetic declination, degrees, east positive
+  float magOffX, magOffY;      // hard-iron offsets, µT (chip axes)
+  float magSclX, magSclY;      // soft-iron scale per axis
+  float magR;                  // calibrated horizontal field, µT (0 = not calibrated)
 };
 
 // SettingType: T_STR and T_PASS are char buffers of (max + 1) bytes, min = shortest

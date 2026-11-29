@@ -157,6 +157,8 @@ String statusJson() {
     s += sn.tempOk[i] ? num(sn.temp[i], 1) : String("null");
   }
   s += "],\"roll\":" + num(sn.roll, 1) + ",\"pitch\":" + num(sn.pitch, 1);
+  s += ",\"hdg\":" + (sn.magOk ? num(sn.heading, 1) : String("null"));
+  s += String(",\"hdgOk\":") + tf(sn.magOk && c.magR > 0 && !sn.magDisturbed);
   s += ",\"side\":[" + num(d.sideOut[0]) + "," + num(d.sideOut[1]) + "]";
   s += ",\"duty\":[";
   for (int w = 0; w < 4; w++) { if (w) s += ','; s += num(d.duty[w]); }
@@ -513,6 +515,33 @@ static void handleHome() {
   else { bad("action is here, set or clear"); return; }
   ok();
 }
+static void handleCompass() {
+  if (!need(LVL_READ)) return;
+  SensorData sn;
+  Settings c;
+  { Guard lk; sn = g.sens; c = g.cfg; }
+  char b[520];
+  snprintf(b, sizeof(b),
+           "{\"found\":%s,\"heading\":%.1f,\"calibrated\":%s,\"calibrating\":%s,\"disturbed\":%s,"
+           "\"raw\":[%.2f,%.2f,%.2f],\"horizontal\":%.2f,\"calField\":%.2f,\"span\":[%.1f,%.1f],"
+           "\"mount\":%u,\"flip\":%s,\"declination\":%.1f,\"message\":\"%s\"}",
+           tf(sn.magOk), sn.heading, tf(c.magR > 0), tf(sn.magCalibrating), tf(sn.magDisturbed),
+           sn.magRaw[0], sn.magRaw[1], sn.magRaw[2], sn.magH, c.magR, sn.calSpan[0], sn.calSpan[1],
+           c.magMount, tf(c.magFlip), c.magDecl, jsonEsc(sn.magMsg).c_str());
+  sendJson(b);
+}
+static void handleCompassCal() {
+  if (!need(LVL_ADMIN)) return;
+  String a = server.arg("action");
+  bool found;
+  { Guard lk; found = g.sens.magOk; }
+  uint8_t cmd = a == "start" ? MAGCMD_START : a == "finish" ? MAGCMD_FINISH : a == "cancel" ? MAGCMD_CANCEL
+              : a == "clear" ? MAGCMD_CLEAR : MAGCMD_NONE;
+  if (!cmd) { bad("action is start, finish, cancel or clear"); return; }
+  if (cmd == MAGCMD_START && !found) { sendJson("{\"ok\":false,\"error\":\"no compass found\"}", 409); return; }
+  g_magCmd = cmd;
+  ok();
+}
 static void handleFence() {
   if (!need(LVL_ADMIN)) return;
   // pts = "lat,lon;lat,lon;..." (3 to 16 corners), empty = clear
@@ -654,6 +683,9 @@ static const Endpoint ENDPOINTS[] = {
   {"GET", "/api/gnss/track", LVL_READ, "", "Recent track, up to 900 points"},
   {"POST", "/api/gnss/home", LVL_ADMIN, "action|string|here, set or clear;lat|number|for set;lon|number|for set", "Home point"},
   {"POST", "/api/gnss/fence", LVL_ADMIN, "pts|string|corners as lat,lon pairs separated by semicolons (3 to 16), empty clears", "Geofence"},
+  {"GET", "/api/compass", LVL_READ, "", "Compass: heading, raw field, calibration state"},
+  {"POST", "/api/compass/cal", LVL_ADMIN, "action|string|start, finish, cancel or clear",
+   "Compass calibration: start, turn the rover a full circle slowly, finish"},
   {"GET", "/api/debug", LVL_ADMIN, "ch|string|con, pi, gnss, i2c or rc;since|integer|sequence number from the last reply (0 = all)",
    "Live debug view: new lines since the last call. Pi, GNSS, I2C and RC views only record while someone polls them."},
   {"GET", "/api/debug/text", LVL_ADMIN, "ch|string|con, pi, gnss, i2c or rc", "Download a debug view's last 300 lines"},
@@ -787,6 +819,8 @@ void webTask(void *) {
   server.on("/api/gnss/track", HTTP_GET, handleTrack);
   server.on("/api/gnss/home", HTTP_POST, handleHome);
   server.on("/api/gnss/fence", HTTP_POST, handleFence);
+  server.on("/api/compass", HTTP_GET, handleCompass);
+  server.on("/api/compass/cal", HTTP_POST, handleCompassCal);
   server.on("/api/debug", HTTP_GET, handleDebug);
   server.on("/api/debug/text", HTTP_GET, handleDebugText);
   server.on("/api/debug/i2c-scan", HTTP_GET, handleI2cScan);

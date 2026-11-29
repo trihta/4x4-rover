@@ -7,7 +7,7 @@
 // ============================================================================
 #include <Arduino.h>
 
-#define FW_VERSION "2.7.0"
+#define FW_VERSION "2.8.0"
 
 // ---------------------------------------------------------------- Ethernet --
 // W5500 on SPI. Defaults match the Waveshare ESP32-S3-ETH.
@@ -65,6 +65,7 @@ static const int PIN_BRAKE[2] = {45, 46};            // header pins 27, 26
 #define ADDR_ADS_EXP   0x49   // carrier Rev 3: analog inputs AN0-AN3 on J19 (0-3.3 V)
 #define ADDR_MCP_EXP   0x21   // carrier Rev 3: expansion MCP23017 on J18 (never used as the panel chip)
 #define ADDR_MPU       0x68
+#define ADDR_QMC       0x0D   // QMC5883L compass (on the Matek M8Q-5883 GNSS module)
 
 // MCP23017 port A inputs (active low, internal pull-ups)
 #define PANEL_BTN_BIT        0

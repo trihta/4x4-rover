@@ -124,6 +124,7 @@ static const char *i2cName(uint8_t a) {
     case 0x48: return "ADS1115 temperatures";
     case 0x49: return "ADS1115 analog in (J19)";
     case 0x68: return "MPU-6050/6500 IMU";
+    case 0x0D: return "QMC5883L compass (GNSS module)";
     default: return "unknown";
   }
 }
