@@ -4,6 +4,11 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.9.10: PSRAM test build, early I2C scan
+
+- **`rover-nopsram` build** (`pio run -e rover-nopsram`): the same firmware with PSRAM not used at all. A bench test for PSRAM signal problems; install over USB only, and go back to the normal build over USB afterwards.
+- The boot I2C scan also runs once before the motor, brake and direction outputs are set, and that result is printed too.
+
 ## New in 2.9.9: I2C scan retries
 
 - When nothing answers on a healthy bus, the boot scan tries again at 100 kHz and with SDA and SCL swapped, and prints each result.

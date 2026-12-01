@@ -88,6 +88,9 @@ static int scanPass(String &found, int codes[6]) {
   return n;
 }
 
+static int earlyN = -1;                 // scan before the motor/brake outputs are driven
+static String earlyFound;
+
 static void scanI2c() {
   if (busTested)
     Con.printf("I2C bus test: %s (rise SDA %lu us, SCL %lu us)\n", busFault ? busFault : "ok",
@@ -99,6 +102,9 @@ static void scanI2c() {
   int n = scanPass(found, codes);
   Con.printf("I2C scan: %d device%s%s; no answer %d, bus error %d, timeout %d\n", n, n == 1 ? "" : "s",
              n ? found.c_str() : " (none)", codes[2] + codes[3], codes[4] + codes[1], codes[5]);
+  if (earlyN >= 0)
+    Con.printf("I2C scan before the motor outputs were set: %d device%s%s\n", earlyN, earlyN == 1 ? "" : "s",
+               earlyN ? earlyFound.c_str() : " (none)");
   if (n || !busTested) return;
   // Nothing answered on a healthy bus: try slowly (heavy line load), then with
   // SDA and SCL swapped (header pins 24/25 the other way round), then restore.
@@ -155,6 +161,8 @@ void setup() {
       delay(2);
     }
   }
+
+  if (!g_i2cOff) { int c0[6] = {0}; earlyN = scanPass(earlyFound, c0); }
 
   Serial.begin(115200);
   delay(100);
