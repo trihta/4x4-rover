@@ -174,6 +174,16 @@ static void setClockFromGnss() {
   fx.timeOk = false;
 }
 
+// true if the J10 line goes high within 100 ms (a connected receiver idles high)
+static bool j10IdleHigh() {
+  pinMode(PIN_J10, INPUT);
+  for (int i = 0; i < 100; i++) {
+    if (digitalRead(PIN_J10) == HIGH) return true;
+    vTaskDelay(pdMS_TO_TICKS(1));
+  }
+  return false;
+}
+
 // ================================================================== task ==
 void gnssTask(void *) {
   uint8_t mode;
@@ -181,15 +191,45 @@ void gnssTask(void *) {
   if (mode != 2) { vTaskDelete(nullptr); return; }
   { Guard lk; g.gnss.running = true; }
   int bi = 0;
-  gpsSer.setRxBufferSize(1024);
-  gpsSer.begin(BAUDS[bi], SERIAL_8N1, PIN_J10, -1);
-  Con.printf("GNSS: listening on J10 at %lu baud\n", (unsigned long)BAUDS[bi]);
   char line[100];
   size_t len = 0;
-  uint32_t lastGood = 0, baudSince = millis(), goodCount = 0, lastTrack = 0;
-  bool locked = false;
+  uint32_t lastGood = 0, baudSince = millis(), goodCount = 0, lastTrack = 0, lowSince = 0;
+  bool locked = false, uartOn = false, toldLow = false;
 
   for (;;) {
+    // A receiver's TX idles high. With nothing on J10 the carrier's 10 k
+    // pull-down holds the line low, which a UART sees as an endless break:
+    // a flood of receive interrupts on this core. So the UART only runs
+    // while the line idles high, and stops when it stays low for 2 s.
+    if (!uartOn) {
+      if (!j10IdleHigh()) {
+        if (!toldLow) { Con.println("GNSS: J10 line is low (no receiver connected?), waiting for one"); toldLow = true; }
+        { Guard lk; g.gnss.active = false; }
+        vTaskDelay(pdMS_TO_TICKS(2000));
+        continue;
+      }
+      gpsSer.setRxBufferSize(1024);
+      gpsSer.begin(BAUDS[bi], SERIAL_8N1, PIN_J10, -1);
+      Con.printf("GNSS: listening on J10 at %lu baud\n", (unsigned long)BAUDS[bi]);
+      uartOn = true;
+      toldLow = false;
+      baudSince = millis();
+      lowSince = 0;
+    }
+    if (digitalRead(PIN_J10) == LOW) {
+      if (!lowSince) lowSince = millis() | 1;
+      else if (millis() - lowSince > 2000) {
+        gpsSer.end();
+        pinMode(PIN_J10, INPUT);
+        uartOn = false;
+        locked = false;
+        goodCount = 0;
+        if (lastGood) logEvent("gnss", "J10 line held low, receiver disconnected?");
+        continue;
+      }
+    } else {
+      lowSince = 0;
+    }
     while (gpsSer.available()) {
       char ch = gpsSer.read();
       if (ch == '$') len = 0;

@@ -11,7 +11,46 @@
 #include "debug.h"
 #include <esp_heap_caps.h>
 
+// ---- boot pin check: tells a carrier problem from a firmware one without a meter.
+// Each line is read twice before anything drives it: with the internal pull-down
+// (reads HIGH only if something on the board pulls it up, e.g. the carrier's
+// 4.7 k I2C pull-ups or its 10 k E-stop pull-up to 3.3 V) and with the internal
+// pull-up (reads LOW only if something holds it down).
+struct PinProbe { const char *name; int pin; bool pd, pu; };
+static PinProbe probes[] = {{"SDA (GPIO47)", PIN_SDA, 0, 0}, {"SCL (GPIO48)", PIN_SCL, 0, 0},
+                            {"E-stop (GPIO21)", PIN_ESTOP, 0, 0}, {"J10 (GPIO42)", PIN_J10, 0, 0}};
+static void probePins() {
+  for (auto &p : probes) {
+    pinMode(p.pin, INPUT_PULLDOWN); delayMicroseconds(300); p.pd = digitalRead(p.pin);
+    pinMode(p.pin, INPUT_PULLUP);   delayMicroseconds(300); p.pu = digitalRead(p.pin);
+    pinMode(p.pin, INPUT);
+  }
+}
+static void reportPins() {
+  for (auto &p : probes) {
+    const char *what = p.pd ? "pulled up on the board"
+                     : !p.pu ? "HELD LOW on the board"
+                     : "nothing connected (floating)";
+    Con.printf("Pin check: %-16s %s\n", p.name, what);
+  }
+  bool rail = probes[0].pd && probes[1].pd && probes[2].pd;
+  bool none = !probes[0].pd && !probes[1].pd && !probes[2].pd && probes[0].pu && probes[1].pu && probes[2].pu;
+  Con.printf("Pin check: carrier 3.3 V %s\n", rail ? "present (I2C and E-stop pull-ups seen)"
+                                              : none ? "not seen (bare ESP, or the carrier's 3.3 V is missing)"
+                                                     : "SUSPECT: some pull-ups missing or a line held low");
+}
+static void scanI2c() {
+  String found;
+  int n = 0;
+  for (uint8_t a = 0x08; a < 0x78; a++) {
+    Wire.beginTransmission(a);
+    if (Wire.endTransmission() == 0) { char b[8]; snprintf(b, sizeof b, " 0x%02X", a); found += b; n++; }
+  }
+  Con.printf("I2C scan: %d device%s%s\n", n, n == 1 ? "" : "s", n ? found.c_str() : " (none)");
+}
+
 void setup() {
+  probePins();                         // before anything drives the lines (see above)
   // Hold the power latch first, so releasing the button doesn't switch us off.
   powerLatchInit();
 
@@ -62,6 +101,8 @@ void setup() {
   controlInit();                       // motor outputs to a safe state first: brakes on, no PWM
   logInit();                           // console ring, log storage (the first start formats it, a few seconds)
   Con.printf("\nRover controller %s starting\n", FW_VERSION);
+  reportPins();
+  scanI2c();
   if (!loaded) {
     settingsSave(g.cfg);               // first boot or new settings layout: store the defaults
     Con.println("Settings: defaults (first start of this version)");

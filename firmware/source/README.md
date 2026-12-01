@@ -4,6 +4,11 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.9.6: carrier bring-up fixes
+
+- **GNSS input no longer floods the processor when nothing is on J10.** With no receiver connected, the carrier's 10 k pull-down holds J10 pin 2 low, which the UART saw as an endless break: an interrupt flood on core 0 that starved the web server (2.9.1: page never opens) or tripped the interrupt watchdog (2.9.5: crash loop). The UART now only runs while the line idles high (a receiver's TX does), and stops when it stays low for 2 s.
+- **Boot pin check on the USB console:** before anything drives them, SDA, SCL, E-stop and J10 are read with the internal pull-down and pull-up, and the console says whether each is pulled up on the board, held low, or floating, and whether the carrier's 3.3 V is seen. Then a full I2C scan lists every address that answers.
+
 ## New in 2.9.5: new look, smaller page
 
 - **Design:** colour now only means state. Green working, amber warning, red fault; everything you can press is ink-coloured (the orange accent is gone, it looked like a warning). The header is a **state plate** that stays at the top while you scroll: dark when disarmed, green while driving, red on E-stop, tilt, low battery or failsafe, with a battery gauge. The System overview is an **annunciator panel**: faults light up solid red, warnings amber, working items have a green edge, things that are off are greyed. Larger titles and readouts, 44 px touch targets, crosshair joystick. Light and dark follow the phone or computer. No fonts or images are downloaded: system fonts only.
@@ -284,7 +289,7 @@ The only external library is NimBLE-Arduino (Bluetooth LE for the gamepad), fetc
 
 All four wheels off the ground.
 
-1. **USB only.** Serial monitor at 115200 (`tio /dev/ttyACM0`): each task reports its devices, then a status line every second. Type `help` for the console commands. A bare board shows ESTOP until GPIO 21 is connected to GND (the E-stop's closed contact).
+1. **USB for the console, 5 V on J11 for the carrier.** On USB alone only the ESP32 is powered; the carrier's 5 V side stays off. Serial monitor at 115200 (`tio /dev/ttyACM0`): each task reports its devices, then a status line every second. Type `help` for the console commands. A bare board shows ESTOP until GPIO 21 is connected to GND (the E-stop's closed contact).
 2. **Web UI.** Over Ethernet: laptop at 192.168.50.1/24, open http://192.168.50.10. Over Wi-Fi: join `Rover-XXXX` with `MyRobot123!`, open http://192.168.4.1. Without a panel, pick the mode on the Drive tab.
 3. **Access.** Set a web password on the Access tab (the red bar goes away). Create a Drive key for the Pi if it will use the HTTP API.
 4. **Settings.** Check the Battery group (13 cells, 17,500 mAh, 24 A) and Driving (max duty 0.60, motor 36 V). Save, restart, and check the values stayed.
