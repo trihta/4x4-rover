@@ -11,6 +11,7 @@
 #include "debug.h"
 #include <esp_heap_caps.h>
 #include <Preferences.h>
+#include "diag.h"
 
 // ---- boot pin check: tells a carrier problem from a firmware one without a meter.
 // Each line is read twice before anything drives it: with the internal pull-down
@@ -75,20 +76,11 @@ static void busTest() {
   if (riseUs[0] >= 2000 || riseUs[1] >= 2000) busFault = "a line does not rise (pull-up missing or line loaded)";
 }
 
-// ---- test switches set from the USB console ("i2c off", "psram off"), kept in NVS
-static bool diagI2cOff = false, diagPsramOff = false;
-static void loadDiag() {
-  Preferences p;
-  if (p.begin("diag", true)) { diagI2cOff = p.getBool("i2coff", false); diagPsramOff = p.getBool("psoff", false); p.end(); }
-}
-
 static void scanI2c() {
   if (busTested)
     Con.printf("I2C bus test: %s (rise SDA %lu us, SCL %lu us)\n", busFault ? busFault : "ok",
                (unsigned long)riseUs[0], (unsigned long)riseUs[1]);
   if (busFault) Con.println("I2C: bus fault, I2C switched off until the next restart so it can't disturb the rest");
-  if (diagI2cOff) Con.println("I2C: switched off by the console test switch (type \"i2c on\", then restart, to undo)");
-  if (diagPsramOff) Con.println("PSRAM: general allocations kept in internal RAM by the console test switch (\"psram on\" to undo)");
   if (g_i2cOff) return;
   String found;
   int n = 0, codes[6] = {0};
@@ -105,8 +97,8 @@ static void scanI2c() {
 void setup() {
   probePins();                         // before anything drives the lines (see above)
   busTest();
-  loadDiag();
-  g_i2cOff = busFault || diagI2cOff;
+  diagLoad();                          // test switches and the crash-loop guard
+  g_i2cOff = busFault || g_diag.i2cOff;
   // Hold the power latch first, so releasing the button doesn't switch us off.
   powerLatchInit();
 
@@ -148,7 +140,7 @@ void setup() {
   // Anything of 512 bytes or more that the firmware allocates goes to PSRAM
   // (8 MB), keeping the internal RAM for Wi-Fi, the network, Bluetooth and
   // the task stacks. The radio and DMA drivers ask for internal RAM themselves.
-  if (!diagPsramOff) heap_caps_malloc_extmem_enable(512);
+  if (!g_diag.psramOff) heap_caps_malloc_extmem_enable(512);
 
   gMutex = xSemaphoreCreateMutex();
   i2cMutex = xSemaphoreCreateMutex();
@@ -158,6 +150,7 @@ void setup() {
   controlInit();                       // motor outputs to a safe state first: brakes on, no PWM
   logInit();                           // console ring, log storage (the first start formats it, a few seconds)
   Con.printf("\nRover controller %s starting\n", FW_VERSION);
+  diagPrintBoot();
   reportPins();
   scanI2c();
   if (!loaded) {

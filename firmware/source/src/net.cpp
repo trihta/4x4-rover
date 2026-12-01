@@ -5,6 +5,7 @@
 #include <Arduino.h>
 #include <SPI.h>
 #include <ETH.h>
+#include "diag.h"
 #include <NetworkUdp.h>
 #include <WiFi.h>
 #include <ESPmDNS.h>
@@ -96,19 +97,21 @@ static void applyWifi(const Settings &c) {
   WiFi.disconnect(true);
   apUp = false;
   staStart = 0;
-  switch (c.wifiMode) {
+  uint8_t mode = diagWifiOff() ? 0 : c.wifiMode;   // bench test switch or safe start
+  switch (mode) {
     case 1: startAp(c, WIFI_AP); break;
     case 2:
     case 3:
       if (c.staSsid[0]) startSta(c, WIFI_STA);
       else if (c.wifiMode == 3) startAp(c, WIFI_AP);    // nothing to join: hotspot at once
       break;
-    default: WiFi.mode(WIFI_OFF); Con.println("Wi-Fi off"); break;
+    default: WiFi.mode(WIFI_OFF); Con.println(diagWifiOff() ? "Wi-Fi off (test switch or safe start)" : "Wi-Fi off"); break;
   }
-  if (c.wifiMode) WiFi.setTxPower(txPowerEnum(c.txPower));
+  if (mode) WiFi.setTxPower(g_diag.wifiLow ? WIFI_POWER_2dBm : txPowerEnum(c.txPower));
 }
 
 static void applyEth(const Settings &c) {
+  if (diagEthOff()) return;
   ETH.setHostname(c.hostname);
   if (c.ethDhcp) ETH.config();
   else ETH.config(IPAddress(c.ethIp), IPAddress(c.ethGw), IPAddress(c.ethMask), IPAddress(c.ethDns));
@@ -455,10 +458,15 @@ void netInit() {
   Network.onEvent(onNetEvent);
   Settings c;
   { Guard lk; c = g.cfg; }
-  SPI.begin(ETH_SPI_SCK, ETH_SPI_MISO, ETH_SPI_MOSI);
-  ETH.setHostname(c.hostname);
-  if (!ETH.begin(ETH_PHY_W5500, 1, ETH_CS, ETH_INT, ETH_RST, SPI, ETH_SPI_MHZ))
-    Con.println("Ethernet init failed, check the W5500 pins in config.h");
+  Network.begin();                     // network stack up even with both interfaces off
+  if (diagEthOff()) {
+    Con.println("Ethernet off (test switch or safe start)");
+  } else {
+    SPI.begin(ETH_SPI_SCK, ETH_SPI_MISO, ETH_SPI_MOSI);
+    ETH.setHostname(c.hostname);
+    if (!ETH.begin(ETH_PHY_W5500, 1, ETH_CS, ETH_INT, ETH_RST, SPI, ETH_SPI_MHZ))
+      Con.println("Ethernet init failed, check the W5500 pins in config.h");
+  }
   applyEth(c);
   applyWifi(c);
 }
@@ -517,7 +525,7 @@ void netTask(void *) {
       bool joined = (c.wifiMode == 2 || c.wifiMode == 3) && WiFi.status() == WL_CONNECTED;
       // join with fallback: open the hotspot if joining takes too long, close it
       // again once joined and nobody is connected to it
-      if (c.wifiMode == 3 && c.staSsid[0]) {
+      if (c.wifiMode == 3 && c.staSsid[0] && !diagWifiOff()) {
         if (!joined && !apUp && staStart && now - staStart > c.fallbackS * 1000UL) {
           Con.println("Wi-Fi join failed, opening the hotspot");
           startAp(c, WIFI_AP_STA);

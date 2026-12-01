@@ -9,6 +9,7 @@
 #include "logstore.h"
 #include "net.h"
 #include "keys.h"
+#include "diag.h"
 
 static void help() {
   Con.println("Commands:\n"
@@ -18,21 +19,19 @@ static void help() {
               "  wifi          hotspot name and password\n"
               "  access reset  remove the web password and all API keys\n"
               "  restart       restart the controller\n"
-              "  i2c off|on    test switch: leave the I2C bus alone (after a restart)\n"
-              "  psram off|on  test switch: keep general allocations in internal RAM (after a restart)");
+              "Test switches (kept until undone, act from the next restart):\n"
+              "  tests         show the test switches     tests clear   all back to normal\n"
+              "  wifi off|low|on   Wi-Fi off, at 2 dBm, or normal\n"
+              "  eth off|on    Ethernet chip (W5500) off or on\n"
+              "  i2c off|on    leave the I2C bus alone\n"
+              "  psram off|on  keep general allocations in internal RAM");
 }
 
 static void command(String line) {
   line.trim();
   if (!line.length()) return;
   if (line == "help" || line == "?") { help(); return; }
-  if (line == "i2c off" || line == "i2c on" || line == "psram off" || line == "psram on") {
-    bool off = line.endsWith("off");
-    Preferences p;
-    if (p.begin("diag", false)) { p.putBool(line.startsWith("i2c") ? "i2coff" : "psoff", off); p.end(); }
-    Con.printf("%s %s from the next restart. Type restart.\n", line.startsWith("i2c") ? "I2C" : "PSRAM use", off ? "off" : "on");
-    return;
-  }
+  if (diagCommand(line)) return;
   if (line == "restart") { Con.println("Restarting"); Serial.flush(); ESP.restart(); }
   if (line == "net show" || line == "net") { Con.println(netStatusJson()); return; }
   if (line == "net reset") { netResetDefaults(); Con.println("Network settings reset to the defaults"); return; }
