@@ -177,6 +177,7 @@ struct Shared {
 extern Shared g;
 extern SemaphoreHandle_t gMutex;
 extern SemaphoreHandle_t i2cMutex;
+extern volatile bool g_i2cOff;     // I2C bus faulty or switched off for a test: every helper returns false
 
 struct Guard {
   Guard() { xSemaphoreTake(gMutex, portMAX_DELAY); }

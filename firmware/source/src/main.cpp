@@ -10,6 +10,7 @@
 #include "keys.h"
 #include "debug.h"
 #include <esp_heap_caps.h>
+#include <Preferences.h>
 
 // ---- boot pin check: tells a carrier problem from a firmware one without a meter.
 // Each line is read twice before anything drives it: with the internal pull-down
@@ -28,8 +29,9 @@ static void probePins() {
 }
 static void reportPins() {
   for (auto &p : probes) {
+    bool isJ10 = p.pin == PIN_J10;
     const char *what = p.pd ? "pulled up on the board"
-                     : !p.pu ? "HELD LOW on the board"
+                     : !p.pu ? (isJ10 ? "pulled down on the board (normal: 10 k, nothing on J10)" : "HELD LOW on the board")
                      : "nothing connected (floating)";
     Con.printf("Pin check: %-16s %s\n", p.name, what);
   }
@@ -39,18 +41,72 @@ static void reportPins() {
                                               : none ? "not seen (bare ESP, or the carrier's 3.3 V is missing)"
                                                      : "SUSPECT: some pull-ups missing or a line held low");
 }
+
+// ---- I2C bus test (only when the pull-ups were seen): finds SDA/SCL shorted
+// together or stuck, and how fast each line rises (slow = heavy load).
+static const char *busFault = nullptr;
+static uint32_t riseUs[2] = {0, 0};
+static bool busTested = false;
+static uint32_t riseTime(int pin) {
+  pinMode(pin, OUTPUT_OPEN_DRAIN);
+  digitalWrite(pin, LOW);
+  delayMicroseconds(20);
+  uint32_t t0 = micros();
+  pinMode(pin, INPUT);
+  while (!digitalRead(pin) && micros() - t0 < 2000) {}
+  return micros() - t0;
+}
+static void busTest() {
+  if (!(probes[0].pd && probes[1].pd)) return;       // no pull-ups: bare board, nothing to test
+  busTested = true;
+  pinMode(PIN_SDA, INPUT);
+  pinMode(PIN_SCL, INPUT);
+  delayMicroseconds(50);
+  if (!digitalRead(PIN_SDA) || !digitalRead(PIN_SCL)) { busFault = "a line is stuck low"; return; }
+  pinMode(PIN_SCL, OUTPUT_OPEN_DRAIN); digitalWrite(PIN_SCL, LOW); delayMicroseconds(20);
+  bool sdaOk = digitalRead(PIN_SDA);
+  pinMode(PIN_SCL, INPUT); delayMicroseconds(50);
+  pinMode(PIN_SDA, OUTPUT_OPEN_DRAIN); digitalWrite(PIN_SDA, LOW); delayMicroseconds(20);
+  bool sclOk = digitalRead(PIN_SCL);
+  pinMode(PIN_SDA, INPUT); delayMicroseconds(50);
+  if (!sdaOk || !sclOk) { busFault = "SDA and SCL are shorted together"; return; }
+  riseUs[0] = riseTime(PIN_SDA);
+  riseUs[1] = riseTime(PIN_SCL);
+  if (riseUs[0] >= 2000 || riseUs[1] >= 2000) busFault = "a line does not rise (pull-up missing or line loaded)";
+}
+
+// ---- test switches set from the USB console ("i2c off", "psram off"), kept in NVS
+static bool diagI2cOff = false, diagPsramOff = false;
+static void loadDiag() {
+  Preferences p;
+  if (p.begin("diag", true)) { diagI2cOff = p.getBool("i2coff", false); diagPsramOff = p.getBool("psoff", false); p.end(); }
+}
+
 static void scanI2c() {
+  if (busTested)
+    Con.printf("I2C bus test: %s (rise SDA %lu us, SCL %lu us)\n", busFault ? busFault : "ok",
+               (unsigned long)riseUs[0], (unsigned long)riseUs[1]);
+  if (busFault) Con.println("I2C: bus fault, I2C switched off until the next restart so it can't disturb the rest");
+  if (diagI2cOff) Con.println("I2C: switched off by the console test switch (type \"i2c on\", then restart, to undo)");
+  if (diagPsramOff) Con.println("PSRAM: general allocations kept in internal RAM by the console test switch (\"psram on\" to undo)");
+  if (g_i2cOff) return;
   String found;
-  int n = 0;
+  int n = 0, codes[6] = {0};
   for (uint8_t a = 0x08; a < 0x78; a++) {
     Wire.beginTransmission(a);
-    if (Wire.endTransmission() == 0) { char b[8]; snprintf(b, sizeof b, " 0x%02X", a); found += b; n++; }
+    uint8_t e = Wire.endTransmission();
+    if (e == 0) { char b[8]; snprintf(b, sizeof b, " 0x%02X", a); found += b; n++; }
+    else codes[e < 6 ? e : 4]++;
   }
-  Con.printf("I2C scan: %d device%s%s\n", n, n == 1 ? "" : "s", n ? found.c_str() : " (none)");
+  Con.printf("I2C scan: %d device%s%s; no answer %d, bus error %d, timeout %d\n", n, n == 1 ? "" : "s",
+             n ? found.c_str() : " (none)", codes[2] + codes[3], codes[4] + codes[1], codes[5]);
 }
 
 void setup() {
   probePins();                         // before anything drives the lines (see above)
+  busTest();
+  loadDiag();
+  g_i2cOff = busFault || diagI2cOff;
   // Hold the power latch first, so releasing the button doesn't switch us off.
   powerLatchInit();
 
@@ -74,6 +130,7 @@ void setup() {
   digitalWrite(PIN_SDA, HIGH); delayMicroseconds(5);
   Wire.begin(PIN_SDA, PIN_SCL, I2C_HZ);
   for (uint8_t a : {(uint8_t)ADDR_MCP23017, (uint8_t)ADDR_MCP_EXP}) {
+    if (g_i2cOff) break;
     for (int attempt = 0; attempt < 3; attempt++) {
       Wire.beginTransmission(a);
       Wire.write((uint8_t)0x14);                       // OLATA, then OLATB (sequential)
@@ -91,7 +148,7 @@ void setup() {
   // Anything of 512 bytes or more that the firmware allocates goes to PSRAM
   // (8 MB), keeping the internal RAM for Wi-Fi, the network, Bluetooth and
   // the task stacks. The radio and DMA drivers ask for internal RAM themselves.
-  heap_caps_malloc_extmem_enable(512);
+  if (!diagPsramOff) heap_caps_malloc_extmem_enable(512);
 
   gMutex = xSemaphoreCreateMutex();
   i2cMutex = xSemaphoreCreateMutex();

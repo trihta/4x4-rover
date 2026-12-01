@@ -11,12 +11,14 @@ struct I2CLock {
 };
 
 inline bool i2cProbe(uint8_t a) {
+  if (g_i2cOff) return false;
   I2CLock l;
   Wire.beginTransmission(a);
   return Wire.endTransmission() == 0;
 }
 
 inline bool i2cWrite8(uint8_t a, uint8_t reg, uint8_t v) {
+  if (g_i2cOff) return false;
   I2CLock l;
   Wire.beginTransmission(a);
   Wire.write(reg);
@@ -27,6 +29,7 @@ inline bool i2cWrite8(uint8_t a, uint8_t reg, uint8_t v) {
 }
 
 inline bool i2cWrite16(uint8_t a, uint8_t reg, uint16_t v) {   // big-endian
+  if (g_i2cOff) return false;
   I2CLock l;
   Wire.beginTransmission(a);
   Wire.write(reg);
@@ -38,6 +41,7 @@ inline bool i2cWrite16(uint8_t a, uint8_t reg, uint16_t v) {   // big-endian
 }
 
 inline bool i2cWriteBuf(uint8_t a, uint8_t prefix, const uint8_t *buf, size_t n) {
+  if (g_i2cOff) return false;
   I2CLock l;
   Wire.beginTransmission(a);
   Wire.write(prefix);
@@ -48,6 +52,7 @@ inline bool i2cWriteBuf(uint8_t a, uint8_t prefix, const uint8_t *buf, size_t n)
 }
 
 inline bool i2cRead(uint8_t a, uint8_t reg, uint8_t *buf, size_t n) {
+  if (g_i2cOff) return false;
   I2CLock l;
   Wire.beginTransmission(a);
   Wire.write(reg);

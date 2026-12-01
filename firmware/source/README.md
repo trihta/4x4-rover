@@ -4,6 +4,11 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.9.7: bus test and test switches
+
+- **I2C bus test at boot** (when the carrier's pull-ups are seen): finds SDA and SCL shorted together or stuck low, and measures how fast each line rises. A faulty bus is switched off until the next restart instead of disturbing the rest. The scan line now counts the kinds of failure (no answer, bus error, timeout).
+- **USB console test switches**, kept across restarts: `i2c off|on` leaves the I2C bus alone, `psram off|on` keeps general allocations in internal RAM. For finding what makes a board crash.
+
 ## New in 2.9.6: carrier bring-up fixes
 
 - **GNSS input no longer floods the processor when nothing is on J10.** With no receiver connected, the carrier's 10 k pull-down holds J10 pin 2 low, which the UART saw as an endless break: an interrupt flood on core 0 that starved the web server (2.9.1: page never opens) or tripped the interrupt watchdog (2.9.5: crash loop). The UART now only runs while the line idles high (a receiver's TX does), and stops when it stays low for 2 s.
