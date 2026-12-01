@@ -76,6 +76,18 @@ static void busTest() {
   if (riseUs[0] >= 2000 || riseUs[1] >= 2000) busFault = "a line does not rise (pull-up missing or line loaded)";
 }
 
+// One pass over 0x08-0x77 on the bus as Wire is set up now.
+static int scanPass(String &found, int codes[6]) {
+  int n = 0;
+  for (uint8_t a = 0x08; a < 0x78; a++) {
+    Wire.beginTransmission(a);
+    uint8_t e = Wire.endTransmission();
+    if (e == 0) { char b[8]; snprintf(b, sizeof b, " 0x%02X", a); found += b; n++; }
+    else codes[e < 6 ? e : 4]++;
+  }
+  return n;
+}
+
 static void scanI2c() {
   if (busTested)
     Con.printf("I2C bus test: %s (rise SDA %lu us, SCL %lu us)\n", busFault ? busFault : "ok",
@@ -83,15 +95,25 @@ static void scanI2c() {
   if (busFault) Con.println("I2C: bus fault, I2C switched off until the next restart so it can't disturb the rest");
   if (g_i2cOff) return;
   String found;
-  int n = 0, codes[6] = {0};
-  for (uint8_t a = 0x08; a < 0x78; a++) {
-    Wire.beginTransmission(a);
-    uint8_t e = Wire.endTransmission();
-    if (e == 0) { char b[8]; snprintf(b, sizeof b, " 0x%02X", a); found += b; n++; }
-    else codes[e < 6 ? e : 4]++;
-  }
+  int codes[6] = {0};
+  int n = scanPass(found, codes);
   Con.printf("I2C scan: %d device%s%s; no answer %d, bus error %d, timeout %d\n", n, n == 1 ? "" : "s",
              n ? found.c_str() : " (none)", codes[2] + codes[3], codes[4] + codes[1], codes[5]);
+  if (n || !busTested) return;
+  // Nothing answered on a healthy bus: try slowly (heavy line load), then with
+  // SDA and SCL swapped (header pins 24/25 the other way round), then restore.
+  struct { int sda, scl; const char *what; } tries[] = {{PIN_SDA, PIN_SCL, "at 100 kHz"},
+                                                        {PIN_SCL, PIN_SDA, "with SDA and SCL swapped"}};
+  for (auto &t : tries) {
+    Wire.end();
+    Wire.begin(t.sda, t.scl, 100000);
+    String f2;
+    int c2[6] = {0};
+    int n2 = scanPass(f2, c2);
+    Con.printf("I2C scan %s: %d device%s%s\n", t.what, n2, n2 == 1 ? "" : "s", n2 ? f2.c_str() : " (none)");
+  }
+  Wire.end();
+  Wire.begin(PIN_SDA, PIN_SCL, I2C_HZ);
 }
 
 void setup() {

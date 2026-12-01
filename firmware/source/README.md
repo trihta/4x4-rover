@@ -4,6 +4,10 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.9.9: I2C scan retries
+
+- When nothing answers on a healthy bus, the boot scan tries again at 100 kHz and with SDA and SCL swapped, and prints each result.
+
 ## New in 2.9.8: crash-loop guard and radio test switches
 
 - **Safe start after a crash loop**: when the last 3 starts all crashed within 30 s, the next start keeps Wi-Fi and Ethernet off and says so on the console, so you can type commands without racing the next crash. A start that runs 30 s, or a normal restart, clears the count.
