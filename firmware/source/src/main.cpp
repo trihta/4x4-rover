@@ -88,6 +88,31 @@ static int scanPass(String &found, int codes[6]) {
   return n;
 }
 
+// Scan by hand: plain GPIO bit-banging at about 10 kHz, no I2C driver involved.
+// Tells "the chips don't answer" apart from "the I2C driver isn't working".
+static int bbN = -1;
+static String bbFound;
+static bool wireOk = true;
+static void bbScan() {
+  auto sda = [](int v) { digitalWrite(PIN_SDA, v); };
+  auto scl = [](int v) { digitalWrite(PIN_SCL, v); };
+  auto dly = [] { delayMicroseconds(25); };
+  pinMode(PIN_SDA, OUTPUT_OPEN_DRAIN); pinMode(PIN_SCL, OUTPUT_OPEN_DRAIN);   // input stays readable
+  sda(HIGH); scl(HIGH); delayMicroseconds(100);
+  bbN = 0;
+  for (uint8_t a = 0x08; a < 0x78; a++) {
+    sda(LOW); dly(); scl(LOW); dly();                                  // START
+    uint8_t b = a << 1;                                                // address + write
+    for (int i = 7; i >= 0; i--) { sda((b >> i) & 1); dly(); scl(HIGH); dly(); dly(); scl(LOW); dly(); }
+    sda(HIGH); dly(); scl(HIGH); dly();
+    bool ack = digitalRead(PIN_SDA) == LOW;                            // 9th clock: ACK?
+    dly(); scl(LOW); dly();
+    sda(LOW); dly(); scl(HIGH); dly(); sda(HIGH); dly(); dly();        // STOP
+    if (ack) { char t[8]; snprintf(t, sizeof t, " 0x%02X", a); bbFound += t; bbN++; }
+  }
+  pinMode(PIN_SDA, INPUT); pinMode(PIN_SCL, INPUT);
+}
+
 static int earlyN = -1;                 // scan before the motor/brake outputs are driven
 static String earlyFound;
 
@@ -102,6 +127,10 @@ static void scanI2c() {
   int n = scanPass(found, codes);
   Con.printf("I2C scan: %d device%s%s; no answer %d, bus error %d, timeout %d\n", n, n == 1 ? "" : "s",
              n ? found.c_str() : " (none)", codes[2] + codes[3], codes[4] + codes[1], codes[5]);
+  if (!wireOk) Con.println("I2C driver: FAILED to start (Wire.begin returned false)");
+  if (bbN >= 0)
+    Con.printf("I2C scan by hand (no driver, 10 kHz): %d device%s%s\n", bbN, bbN == 1 ? "" : "s",
+               bbN ? bbFound.c_str() : " (none)");
   if (earlyN >= 0)
     Con.printf("I2C scan before the motor outputs were set: %d device%s%s\n", earlyN, earlyN == 1 ? "" : "s",
                earlyN ? earlyFound.c_str() : " (none)");
@@ -125,6 +154,7 @@ static void scanI2c() {
 void setup() {
   probePins();                         // before anything drives the lines (see above)
   busTest();
+  if (busTested && !busFault) bbScan();   // before the I2C driver owns the pins
   diagLoad();                          // test switches and the crash-loop guard
   g_i2cOff = busFault || g_diag.i2cOff;
   // Hold the power latch first, so releasing the button doesn't switch us off.
@@ -148,7 +178,7 @@ void setup() {
   digitalWrite(PIN_SDA, LOW);  delayMicroseconds(5);
   digitalWrite(PIN_SCL, HIGH); delayMicroseconds(5);
   digitalWrite(PIN_SDA, HIGH); delayMicroseconds(5);
-  Wire.begin(PIN_SDA, PIN_SCL, I2C_HZ);
+  wireOk = Wire.begin(PIN_SDA, PIN_SCL, I2C_HZ);
   for (uint8_t a : {(uint8_t)ADDR_MCP23017, (uint8_t)ADDR_MCP_EXP}) {
     if (g_i2cOff) break;
     for (int attempt = 0; attempt < 3; attempt++) {
