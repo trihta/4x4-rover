@@ -130,6 +130,38 @@ static void rep(const char *fmt, ...) {
   i2cReport += b;
 }
 
+// Can the ESP actually pull each line low? Pin must be free of the driver.
+static void pullTest(int pin, const char *name) {
+  pinMode(pin, OUTPUT_OPEN_DRAIN);
+  digitalWrite(pin, LOW);
+  delayMicroseconds(100);
+  int lo = digitalRead(pin);
+  digitalWrite(pin, HIGH);
+  delayMicroseconds(300);
+  int hi = digitalRead(pin);
+  pinMode(pin, INPUT);
+  Con.printf("  %s: pulled low reads %s, let go reads %s\n", name,
+             lo ? "HIGH (the ESP can't pull it low!)" : "low (ok)", hi ? "high (ok)" : "LOW (no pull-up?)");
+}
+
+// Console "i2c hold": SDA and SCL held low for 30 s, to measure with a meter.
+void i2cHoldCommand() {
+  bool was = g_i2cOff;
+  { I2CLock l; g_i2cOff = true; Wire.end(); }
+  pinMode(PIN_SDA, OUTPUT_OPEN_DRAIN); pinMode(PIN_SCL, OUTPUT_OPEN_DRAIN);
+  digitalWrite(PIN_SDA, LOW); digitalWrite(PIN_SCL, LOW);
+  Con.println("SDA and SCL held low for 30 s: measure J20 pin 4 and pin 3, and the chip legs. Both should read about 0 V.");
+  for (int i = 30; i > 0; i -= 5) {
+    Con.printf("  %d s left, ESP reads SDA %s, SCL %s\n", i, digitalRead(PIN_SDA) ? "HIGH" : "low",
+               digitalRead(PIN_SCL) ? "HIGH" : "low");
+    vTaskDelay(pdMS_TO_TICKS(5000));
+  }
+  digitalWrite(PIN_SDA, HIGH); digitalWrite(PIN_SCL, HIGH);
+  pinMode(PIN_SDA, INPUT); pinMode(PIN_SCL, INPUT);
+  { I2CLock l; Wire.begin(PIN_SDA, PIN_SCL, I2C_HZ); g_i2cOff = was; }
+  Con.println("Released, I2C back to normal.");
+}
+
 // Console "i2c": the boot report again, then a fresh scan both ways.
 void i2cDiagCommand() {
   Con.print("--- I2C report from boot ---\n");
@@ -140,6 +172,9 @@ void i2cDiagCommand() {
     I2CLock l;
     n = scanPass(f, c);
     Wire.end();
+    Con.println("--- can the ESP pull the lines low? ---");
+    pullTest(PIN_SDA, "SDA (GPIO47)");
+    pullTest(PIN_SCL, "SCL (GPIO48)");
     bbFound = "";
     bbScan();
     Wire.begin(PIN_SDA, PIN_SCL, I2C_HZ);

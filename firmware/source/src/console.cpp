@@ -20,6 +20,7 @@ static void help() {
               "  access reset  remove the web password and all API keys\n"
               "  restart       restart the controller\n"
               "  i2c           I2C report from boot, then a fresh scan (driver and by hand)\n"
+              "  i2c hold      hold SDA and SCL low for 30 s, to measure with a meter\n"
               "Test switches (kept until undone, act from the next restart):\n"
               "  tests         show the test switches     tests clear   all back to normal\n"
               "  wifi off|low|on   Wi-Fi off, at 2 dBm, or normal\n"
@@ -33,6 +34,7 @@ static void command(String line) {
   if (!line.length()) return;
   if (line == "help" || line == "?") { help(); return; }
   if (line == "i2c") { void i2cDiagCommand(); i2cDiagCommand(); return; }
+  if (line == "i2c hold") { void i2cHoldCommand(); i2cHoldCommand(); return; }
   if (diagCommand(line)) return;
   if (line == "restart") { Con.println("Restarting"); Serial.flush(); ESP.restart(); }
   if (line == "net show" || line == "net") { Con.println(netStatusJson()); return; }

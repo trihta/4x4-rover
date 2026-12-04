@@ -4,6 +4,11 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.9.13: line drive test
+
+- Console `i2c` also checks that the ESP can pull SDA and SCL low and that they come back high.
+- Console `i2c hold`: SDA and SCL held low for 30 s, so they can be checked with a meter on the board.
+
 ## New in 2.9.12: I2C report you can catch
 
 - The I2C lines from boot are printed again 8 s after start, so the web console (Debug → Console) shows them even without PSRAM, where its history is short.
