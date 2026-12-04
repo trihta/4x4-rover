@@ -4,6 +4,11 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.9.12: I2C report you can catch
+
+- The I2C lines from boot are printed again 8 s after start, so the web console (Debug → Console) shows them even without PSRAM, where its history is short.
+- New console command `i2c`: the boot I2C report, then a fresh scan with the driver and by hand.
+
 ## New in 2.9.11: I2C scan by hand
 
 - At boot, after the bus test, the firmware scans the I2C bus by plain pin toggling (about 10 kHz, no I2C driver), and reports whether the I2C driver started. This separates "the chips don't answer" from "the driver isn't working".

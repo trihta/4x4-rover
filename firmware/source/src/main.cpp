@@ -12,6 +12,7 @@
 #include <esp_heap_caps.h>
 #include <Preferences.h>
 #include "diag.h"
+#include "drivers/i2cbus.h"
 
 // ---- boot pin check: tells a carrier problem from a firmware one without a meter.
 // Each line is read twice before anything drives it: with the internal pull-down
@@ -116,23 +117,62 @@ static void bbScan() {
 static int earlyN = -1;                 // scan before the motor/brake outputs are driven
 static String earlyFound;
 
+// The boot I2C report is kept so it can be shown again later: without PSRAM the
+// web console only holds the last few dozen lines, and USB misses the boot.
+static String i2cReport;
+static void rep(const char *fmt, ...) {
+  char b[200];
+  va_list ap;
+  va_start(ap, fmt);
+  vsnprintf(b, sizeof b, fmt, ap);
+  va_end(ap);
+  Con.print(b);
+  i2cReport += b;
+}
+
+// Console "i2c": the boot report again, then a fresh scan both ways.
+void i2cDiagCommand() {
+  Con.print("--- I2C report from boot ---\n");
+  Con.print(i2cReport.length() ? i2cReport : String("(none)\n"));
+  if (g_i2cOff) { Con.println("--- I2C is switched off, no live scan ---"); return; }
+  String f; int c[6] = {0}; int n;
+  {
+    I2CLock l;
+    n = scanPass(f, c);
+    Wire.end();
+    bbFound = "";
+    bbScan();
+    Wire.begin(PIN_SDA, PIN_SCL, I2C_HZ);
+  }
+  Con.printf("--- now: driver scan %d device%s%s (no answer %d, bus error %d, timeout %d); "
+             "by hand %d device%s%s ---\n", n, n == 1 ? "" : "s", n ? f.c_str() : " (none)",
+             c[2] + c[3], c[4] + c[1], c[5], bbN, bbN == 1 ? "" : "s", bbN ? bbFound.c_str() : " (none)");
+}
+
+static void i2cReportLater(void *) {
+  vTaskDelay(pdMS_TO_TICKS(8000));
+  Con.print("--- I2C report from boot (repeated; type i2c on USB for a fresh scan) ---\n");
+  Con.print(i2cReport);
+  vTaskDelete(nullptr);
+}
+
 static void scanI2c() {
   if (busTested)
-    Con.printf("I2C bus test: %s (rise SDA %lu us, SCL %lu us)\n", busFault ? busFault : "ok",
+    rep("I2C bus test: %s (rise SDA %lu us, SCL %lu us)\n", busFault ? busFault : "ok",
                (unsigned long)riseUs[0], (unsigned long)riseUs[1]);
-  if (busFault) Con.println("I2C: bus fault, I2C switched off until the next restart so it can't disturb the rest");
+  if (busFault) rep("I2C: bus fault, I2C switched off until the next restart so it can't disturb the rest\n");
   if (g_i2cOff) return;
   String found;
   int codes[6] = {0};
   int n = scanPass(found, codes);
-  Con.printf("I2C scan: %d device%s%s; no answer %d, bus error %d, timeout %d\n", n, n == 1 ? "" : "s",
+  rep("I2C scan: %d device%s%s; no answer %d, bus error %d, timeout %d\n", n, n == 1 ? "" : "s",
              n ? found.c_str() : " (none)", codes[2] + codes[3], codes[4] + codes[1], codes[5]);
-  if (!wireOk) Con.println("I2C driver: FAILED to start (Wire.begin returned false)");
+  if (!wireOk) rep("I2C driver: FAILED to start (Wire.begin returned false)\n");
   if (bbN >= 0)
-    Con.printf("I2C scan by hand (no driver, 10 kHz): %d device%s%s\n", bbN, bbN == 1 ? "" : "s",
+    rep("I2C scan by hand (no driver, 10 kHz): %d device%s%s\n", bbN, bbN == 1 ? "" : "s",
                bbN ? bbFound.c_str() : " (none)");
   if (earlyN >= 0)
-    Con.printf("I2C scan before the motor outputs were set: %d device%s%s\n", earlyN, earlyN == 1 ? "" : "s",
+    rep("I2C scan before the motor outputs were set: %d device%s%s\n", earlyN, earlyN == 1 ? "" : "s",
                earlyN ? earlyFound.c_str() : " (none)");
   if (n || !busTested) return;
   // Nothing answered on a healthy bus: try slowly (heavy line load), then with
@@ -145,7 +185,7 @@ static void scanI2c() {
     String f2;
     int c2[6] = {0};
     int n2 = scanPass(f2, c2);
-    Con.printf("I2C scan %s: %d device%s%s\n", t.what, n2, n2 == 1 ? "" : "s", n2 ? f2.c_str() : " (none)");
+    rep("I2C scan %s: %d device%s%s\n", t.what, n2, n2 == 1 ? "" : "s", n2 ? f2.c_str() : " (none)");
   }
   Wire.end();
   Wire.begin(PIN_SDA, PIN_SCL, I2C_HZ);
@@ -213,6 +253,7 @@ void setup() {
   diagPrintBoot();
   reportPins();
   scanI2c();
+  xTaskCreatePinnedToCore(i2cReportLater, "i2crep", 4096, nullptr, 1, nullptr, 0);
   if (!loaded) {
     settingsSave(g.cfg);               // first boot or new settings layout: store the defaults
     Con.println("Settings: defaults (first start of this version)");
