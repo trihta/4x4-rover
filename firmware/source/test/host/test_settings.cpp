@@ -37,12 +37,14 @@ static void olderLayout(size_t len, uint16_t version) {
   Settings d = defaults();
   CHECK(strcmp(t.statusCards, d.statusCards) == 0);     // newest field: default
   CHECK(t.revPauseMs == d.revPauseMs);
+  CHECK(t.imuFlip == d.imuFlip);
 }
 
 TEST(settings_upgrade_from_v5_v6_v7) {
   olderLayout(offsetof(Settings, revPauseMs), 5);
   olderLayout(offsetof(Settings, magMount), 6);
   olderLayout(offsetof(Settings, statusCards), 7);
+  olderLayout((offsetof(Settings, imuFlip) + 3) & ~3, 8);
 }
 
 TEST(settings_foreign_or_damaged_blob_gives_defaults) {

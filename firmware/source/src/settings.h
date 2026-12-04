@@ -79,6 +79,8 @@ struct Settings {
   float magR;                  // calibrated horizontal field, µT (0 = not calibrated)
   // v8: web page
   char statusCards[64];        // Status tab layout: card ids in order, ":w" = full width; missing = hidden
+  // v9: IMU (GY-521 on J17) lies chip side down: turned 180 deg about its pin row
+  bool imuFlip;
 };
 
 // SettingType: T_STR and T_PASS are char buffers of (max + 1) bytes, min = shortest

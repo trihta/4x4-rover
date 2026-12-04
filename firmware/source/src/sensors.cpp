@@ -176,6 +176,7 @@ void sensorTask(void *) {
     float rax, ray, raz, rgx, rgy, rgz;
     if (imuOk && imu.read(rax, ray, raz, rgx, rgy, rgz)) {
       ax = rax; ay = ray; az = raz; gx = rgx; gy = rgy; gz = rgz;
+      if (c.imuFlip) { ay = -ay; az = -az; gy = -gy; gz = -gz; }   // chip side down: 180 deg about X
       float accRoll = atan2f(ay, az) * RAD_TO_DEG;
       float accPitch = atan2f(-ax, sqrtf(ay * ay + az * az)) * RAD_TO_DEG;
       if (firstImu) {
