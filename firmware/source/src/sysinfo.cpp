@@ -1,5 +1,6 @@
 #include "sysinfo.h"
 #include <esp_heap_caps.h>
+#include "memwatch.h"
 #include <esp_chip_info.h>
 #include <esp_core_dump.h>
 #include <esp_ota_ops.h>
@@ -13,8 +14,8 @@
 
 // Stack sizes we gave our own tasks (FreeRTOS only reports what is left)
 static const struct { const char *name; uint32_t size; } OUR_TASKS[] = {
-  {"control", 6144}, {"sensors", 6144}, {"net", 8192}, {"system", 8192}, {"log", 8192}, {"gnss", 4096},
-  {"pad", 8192}, {"web", 12288}, {"ws", 6144}, {"console", 4096},
+  {"control", 5120}, {"sensors", 5632}, {"net", 6144}, {"system", 6144}, {"log", 8192}, {"gnss", 4096},
+  {"pad", 8192}, {"web", 9216}, {"ws", 5120}, {"console", 4096},
 };
 
 struct Prev { TaskHandle_t h; uint32_t run; };
@@ -142,7 +143,8 @@ String sysInfoJson() {
     free(sum);
     o += "}";
   }
-  o += ",\"tasks\":" + tasks + "}";
+  o += ",\"tasks\":" + tasks;
+  o += ",\"lowMarks\":" + memMarksJson() + "}";
   return o;
 }
 

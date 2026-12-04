@@ -4,6 +4,14 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.10.3: RAM headroom and RAM low-point tracking
+
+- Measured on the Rev 3 carrier (no PSRAM): 49 KB internal RAM free with Bluetooth off, but the lowest point since start was 7 KB, reached within the first minute.
+- Task stacks cut to what they were measured to use plus at least 2 KB margin: control 6144 → 5120, sensors 7168 → 5632, net 8192 → 6144, system 8192 → 6144, web 12288 → 9216, ws 6144 → 5120 bytes. About 11 KB back.
+- Debug tab › System › Memory now lists the **RAM low points since start**: each time the lowest free RAM drops by 1 KB or more, where the firmware was (boot step, the web request being served, WebSocket, Bluetooth start, or background). The console prints the same.
+- The system task checks our task stacks once a second; one that gets within 512 bytes of its end is reported on the console and in the event log.
+- The Debug tab showed the sensors task as 6144 bytes; it was 7168 (now 5632).
+
 ## New in 2.10.2: output test table
 
 - Drive tab, **Output test** (replaces the 2.10.1 fixed-input card): a table with one row per motor driver signal on J3–J6: PWM FL, RL, FR, RR (0–100 % of the Max duty), direction left and right, brake left and right. Type the values, press **Start test**, and they stay until **Stop**. The **Now** column shows what the pins really do (duty, pin high/low) and the wheel speed pulses; **Note** says why a value is held back. Values are remembered in the browser.

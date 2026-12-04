@@ -15,6 +15,7 @@
 #include <esp_heap_caps.h>
 #include "config.h"
 #include "state.h"
+#include "memwatch.h"
 #include "settings.h"
 #include "logstore.h"
 #include "pad.h"
@@ -200,6 +201,7 @@ static void bleStart() {
   scan->setInterval(97);
   scan->setWindow(37);
   bleUp = true;
+  memMark("Bluetooth start");
   Con.printf("Bluetooth started, free internal RAM %u bytes\n", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
 }
 

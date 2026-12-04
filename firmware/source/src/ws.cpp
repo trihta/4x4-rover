@@ -10,6 +10,7 @@
 #include <mbedtls/base64.h>
 #include "config.h"
 #include "state.h"
+#include "memwatch.h"
 #include "keys.h"
 #include "ws.h"
 
@@ -147,6 +148,7 @@ void wsTask(void *) {
       if (slot >= 0 && handshake(nc)) {
         clients[slot].c = nc;
         clients[slot].open = true;
+        memMark("WebSocket connect");
       } else {
         nc.stop();
       }
@@ -163,6 +165,7 @@ void wsTask(void *) {
       String s = statusJson();
       for (auto &w : clients)
         if (w.open && !sendText(w.c, s)) { w.c.stop(); w.open = false; }
+      memMark("WebSocket status push");
     }
     vTaskDelay(pdMS_TO_TICKS(10));
   }

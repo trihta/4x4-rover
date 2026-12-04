@@ -13,6 +13,7 @@
 #include "config.h"
 #include "state.h"
 #include "logstore.h"
+#include "memwatch.h"
 #include "settings.h"
 #include "keys.h"
 #include "net.h"
@@ -913,6 +914,7 @@ void webTask(void *) {
   Con.printf("Web UI on port %u, API docs at /docs\n", port);
   for (;;) {
     server.handleClient();
+    if (memDropped()) memMarkf("%s %s", server.method() == HTTP_GET ? "GET" : "POST", server.uri().c_str());
     vTaskDelay(pdMS_TO_TICKS(2));
   }
 }

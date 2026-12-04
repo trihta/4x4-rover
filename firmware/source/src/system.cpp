@@ -10,6 +10,7 @@
 #include "diag.h"
 #include "config.h"
 #include "state.h"
+#include "memwatch.h"
 #include "logstore.h"
 #include "drivers/sensors_hw.h"
 #include "drivers/oled.h"
@@ -284,6 +285,7 @@ void systemTask(void *) {
     tick++;
     uint32_t now = millis();
     const float dt = 0.1f;
+    if (tick % 10 == 0) { memMark("background (Wi-Fi, Ethernet, tasks)"); memCheckStacks(); }
 
     Settings c;
     SensorData sn;

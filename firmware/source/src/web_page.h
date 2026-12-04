@@ -651,7 +651,7 @@ $('#sysView').innerHTML=`<div class="grid" style="margin:8px 0">
 <div class="card"><h2>Processor</h2><div class="kv"><span>Core 0 (network, web)</span><span>${y.load[0]<0?'–':y.load[0].toFixed(0)+' %'}${y.load[0]<0?'':bar(y.load[0],80)}</span></div>
 <div class="kv"><span>Core 1 (control loop)</span><span>${y.load[1]<0?'–':y.load[1].toFixed(0)+' %'}${y.load[1]<0?'':bar(y.load[1],80)}</span></div>
 <div class="kv"><span>Chip temperature</span><span>${y.temp.toFixed(0)} °C</span></div><div class="kv"><span>Chip</span><span>${esc(y.chip)}</span></div></div>
-<div class="card"><h2>Memory</h2>${mem(y.heap,'Internal RAM')}${mem(y.psram,'PSRAM')}
+<div class="card"><h2>Memory</h2>${mem(y.heap,'Internal RAM')}${mem(y.psram,'PSRAM')}${(y.lowMarks||[]).length?`<div class="kv"><span>RAM low points since start</span><span></span></div>`+y.lowMarks.slice().reverse().map(m=>`<div class="kv"><span class="note">&nbsp;&nbsp;${m.kb.toFixed(1)} KB at ${Math.floor(m.s/60)} min ${m.s%60} s</span><span class="note" style="text-align:right">${esc(m.at)}</span></div>`).join(''):''}
 <div class="kv"><span>Program</span><span>${kb(y.flash.app)} of ${kb(y.flash.slot)} (${esc(y.flash.running)})</span></div><div class="kv"><span>Flash chip</span><span>${kb(y.flash.size)}</span></div></div>
 <div class="card"><h2>Running</h2><div class="kv"><span>Uptime</span><span>${dur(y.uptime)}</span></div><div class="kv"><span>Last restart</span><span>${esc(y.reset)}</span></div>
 <div class="kv"><span>Power-ups</span><span>${y.boots}</span></div><div class="kv"><span>Firmware</span><span>${esc(y.fw)}</span></div><div class="kv"><span>Built</span><span>${esc(y.built)}</span></div>
