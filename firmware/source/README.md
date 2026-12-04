@@ -4,6 +4,10 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.10.1: fixed input for bench tests
+
+- Drive tab, "Fixed input (bench test)": type a throttle and steering in %, press "Hold these values", and the page keeps sending them until Stop, Brake (Space), Disarm, leaving the tab or locking the phone. The values are remembered in the browser; holding always starts off. 100 % means the Max duty setting, and the rover still ramps.
+
 ## New in 2.10.0: carrier Rev 3 pin map (the real fix)
 
 The crashes and the silent I2C chips on carrier RCB-1 Rev 3 had one cause: its

@@ -141,6 +141,12 @@ input[type=file]{max-width:100%}
 <p class="note" style="text-align:center">Hold and drag to drive, let go to stop. Leaving this tab stops and disarms.</p>
 <p class="note"><b>Keyboard:</b> W A S D or arrows to drive, hold <b>Shift</b> for full speed, hold <b>Space</b> to brake, <b>1 2 3</b> pick the speed. Letting go of the keys rolls to a stop. The rover ramps the speed up and down itself, so tapping keys can't jerk it.</p>
 </div>
+<div class="card"><h2>Fixed input (bench test)</h2>
+<p class="note">Holds a set throttle and steering until you stop it, so you can measure the outputs calmly. Arm first. 100 % = the Max duty setting; the rover still ramps. Brake, Disarm, leaving this tab or locking the phone stops it.</p>
+<div class="row" style="margin-top:8px"><label>Throttle % <input id="fixY" type="number" min="-100" max="100" step="5" value="20" style="width:5.5em"></label>
+<label>Steering % <input id="fixX" type="number" min="-100" max="100" step="5" value="0" style="width:5.5em"></label></div>
+<div class="row" style="margin-top:10px"><button class="b p" id="fixGo">Hold these values</button><button class="b d" id="fixStop">Stop</button><span id="fixState" class="note"></span></div>
+</div>
 <div class="card"><h2>Gamepad</h2><div id="padInfo" class="note">…</div>
 <div class="row" style="margin-top:10px"><button class="b p" id="padPair">Pair gamepad</button><button class="b" id="padForget">Forget</button></div>
 <p class="note">Xbox Wireless Controller. Click Pair, then hold the pad's pair button until the Xbox logo flashes fast.<br>
@@ -250,7 +256,7 @@ Standalone mode: left stick throttle, right stick steering, <b>hold LB to drive<
 const $=s=>document.querySelector(s);
 const MODES=['Standalone','RC','Pi'];
 const hdgName=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8];
-let S=null,tab='status',joy={x:0,y:0},keysDown={},settingsList=null,lvl=0.5,ptr=false,brk=false,armBtn=[0,0];
+let S=null,tab='status',joy={x:0,y:0},fix=null,keysDown={},settingsList=null,lvl=0.5,ptr=false,brk=false,armBtn=[0,0];
 const post=(u,d)=>fetch(u,{method:'POST',body:new URLSearchParams(d||{})});
 const jpost=async(u,d)=>{const r=await post(u,d);let j={};try{j=await r.json()}catch(e){j={ok:r.ok,error:r.status+' '+r.statusText}}return j};
 const f=(v,d=1,u='')=>v==null?'–':(+v).toFixed(d)+u;
@@ -421,9 +427,15 @@ function setLvl(v){lvl=v;try{localStorage.setItem('lvl',v)}catch(e){}document.qu
 document.querySelectorAll('#lvlRow [data-l]').forEach(b=>b.onclick=()=>setLvl(+b.dataset.l));setLvl(lvl);
 const KEYS=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'];
 const kname=e=>e.key.length===1?e.key.toLowerCase():e.key;
-function allStop(){keysDown={};brk=false;ptr=false;joy.x=joy.y=0;knob(0,0)}
+function allStop(){keysDown={};brk=false;ptr=false;joy.x=joy.y=0;knob(0,0);fixOff()}
+function fixVal(id){const v=+$(id).value;return isFinite(v)?Math.max(-100,Math.min(100,v))/100:0}
+function fixOff(){fix=null;const e=$('#fixState');if(e)e.textContent=''}
+try{const f=JSON.parse(localStorage.getItem('fix')||'null');if(f){$('#fixY').value=f.y;$('#fixX').value=f.x}}catch(e){}
+$('#fixGo').onclick=()=>{fix={x:fixVal('#fixX'),y:fixVal('#fixY')};try{localStorage.setItem('fix',JSON.stringify({x:$('#fixX').value,y:$('#fixY').value}))}catch(e){}
+$('#fixState').textContent='holding throttle '+Math.round(fix.y*100)+' %, steering '+Math.round(fix.x*100)+' %'};
+$('#fixStop').onclick=()=>{fixOff();post('/api/drive',{x:0,y:0})};
 addEventListener('keydown',e=>{if(tab!=='drive'||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const k=kname(e);
-if(k===' '){brk=true;e.preventDefault();return}
+if(k===' '){brk=true;fixOff();e.preventDefault();return}
 if(k==='1'||k==='2'||k==='3'){setLvl([0.25,0.5,1][+k-1]);return}
 if(KEYS.includes(k)){keysDown[k]=1;e.preventDefault()}});
 addEventListener('keyup',e=>{const k=kname(e);if(k===' ')brk=false;delete keysDown[k]});
@@ -442,11 +454,12 @@ const t=`<b>${esc(p.id.slice(0,40))}</b> · `+(std?'gamepad':'joystick')+(r.live
 if(t!==padSeen){padSeen=t;$('#bpadInfo').innerHTML=t}return r}
 function webInput(){let x=0,y=0,b=brk,src='';const pd=readPad();
 if(b)src='brake';
+else if(fix){x=fix.x;y=fix.y;knob(x,y);src='fixed input'}
 else if(ptr){x=joy.x*lvl;y=joy.y*lvl;src='screen'}
 else if(Object.keys(keysDown).length){const k=keysDown;y=(k.ArrowUp||k.w?1:0)-(k.ArrowDown||k.s?1:0);x=(k.ArrowRight||k.d?1:0)-(k.ArrowLeft||k.a?1:0);
 const l=window.shiftHeld?1:lvl;if(y)x*=0.5;x*=l;y*=l;knob(x,y);src='keyboard'+(l===1?', full':'')}
 else if(pd){if(pd.brake){b=true;src='pad brake'}else if(pd.live){const l=lvl+pd.boost*(1-lvl);x=pd.x*l;y=pd.y*l;knob(x,y);src='pad'}}
-if(!ptr&&!src)knob(0,0);
+if(!ptr&&!fix&&!src)knob(0,0);
 $('#inSrc').textContent=src?'· '+src:'';return{x,y,b}}
 addEventListener('keydown',e=>{if(e.key==='Shift')window.shiftHeld=true});addEventListener('keyup',e=>{if(e.key==='Shift')window.shiftHeld=false});
 addEventListener('blur',()=>{window.shiftHeld=false});
