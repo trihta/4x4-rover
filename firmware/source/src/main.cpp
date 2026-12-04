@@ -320,6 +320,9 @@ void setup() {
   controlInit();                       // motor outputs to a safe state first: brakes on, no PWM
   logInit();                           // console ring, log storage (the first start formats it, a few seconds)
   Con.printf("\nRover controller %s starting\n", FW_VERSION);
+#ifdef CARRIER_REV3MOD
+  Con.println("Pin map: carrier Rev 3 with the PSRAM mod: SDA 47, SCL 48, PWM 45/42/41/40, brakes 38/46, J10 39; PSRAM on");
+#endif
 #ifdef CARRIER_REV3
   Con.println("Pin map: carrier Rev 3 (J2 row mirrored): SDA 36, SCL 35, PWM 45/42/41/40, brakes 38/37, J10 39; PSRAM not used");
 #endif

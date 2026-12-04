@@ -26,7 +26,37 @@ are, PSRAM not used. No change to the board.
 Without PSRAM: no crash recording, short console/debug history, no GNSS
 track on the map. Everything that drives the rover works. `env:rover-rev4`
 keeps the designed pin map with PSRAM, for a carrier with J2 corrected.
-Changing between the two builds needs a USB install.
+Changing between builds needs a USB install.
+
+**Which build goes on which board** (a wrong one drives the motor and brake
+lines from the wrong pins, so check the "Pin map" line at boot):
+
+| Board | Build |
+|---|---|
+| RCB-1 Rev 3 as delivered | `env:rover` |
+| RCB-1 Rev 3 with the PSRAM mod below | `env:rover-rev3mod` |
+| A carrier with the J2 row corrected | `env:rover-rev4` |
+
+### Optional mod: PSRAM back on Rev 3
+
+Not needed to drive. It brings back the crash recording, long console
+history and the GNSS track. Picture: `docs/carrier-rev3-psram-mod.png`.
+
+1. On the ESP32-S3-ETH, cut the header pins labelled **IO35, IO36, IO37**
+   flush with the black plastic. (They are PSRAM lines; nothing may connect
+   to them.)
+2. Under the carrier, solder three insulated wires (about 3 cm) between the
+   ESP socket pads (J2 row, counted from the RJ45 end):
+   - SDA: pad 16 (under IO36) to pad 5 (under IO47)
+   - SCL: pad 17 (under IO35) to pad 4 (under IO48)
+   - Brake R: pad 15 (under IO37) to pad 6 (under IO46)
+3. Install `env:rover-rev3mod` over USB. Its boot line reads "Pin map:
+   carrier Rev 3 with the PSRAM mod".
+4. Before connecting a motor: console `pins` (all ok) and `i2c` (0x20, 0x21,
+   0x48, 0x49), then the J3–J6 output check.
+
+For a future carrier revision: reverse the J2 row (IO20 at the RJ45 end,
+IO33 at the far end) and use `env:rover-rev4`.
 
 ## New in 2.9.15: quiet console
 

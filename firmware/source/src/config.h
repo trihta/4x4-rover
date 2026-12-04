@@ -46,12 +46,23 @@
 //   J2 pos (from RJ45 end): 7 PWM FL=IO45, 9 PWM RL=IO42, 10 PWM FR=IO41,
 //   11 PWM RR=IO40, 12 J10=IO39, 14 BRK L=IO38, 15 BRK R=IO37, 16 SDA=IO36,
 //   17 SCL=IO35. J1 (VBUS row) is correct as designed.
-#ifdef CARRIER_REV3
+//
+// CARRIER_REV3MOD: Rev 3 with the optional PSRAM mod (README): ESP pins IO35,
+// IO36, IO37 cut, and wires under the carrier from those socket pads to the
+// IO47, IO48, IO46 pads. Then SDA, SCL and brake R come in on 47, 48, 46 and
+// the PSRAM can run. Never install this build on an unmodified Rev 3.
+#if defined(CARRIER_REV3) || defined(CARRIER_REV3MOD)
 static const int PIN_PWM[4]   = {45, 42, 41, 40};   // FL RL FR RR (IO45 is the VDD_SPI strap: R1 pulls it low)
-static const int PIN_BRAKE[2] = {38, 37};            // L R
 #define PIN_J10       39
+#ifdef CARRIER_REV3MOD
+static const int PIN_BRAKE[2] = {38, 46};            // L R (R8 pulls the GPIO46 strap low)
+#define PIN_SDA       47
+#define PIN_SCL       48
+#else
+static const int PIN_BRAKE[2] = {38, 37};            // L R
 #define PIN_SDA       36
 #define PIN_SCL       35
+#endif
 #else
 static const int PIN_PWM[4]   = {38, 39, 40, 41};   // header pins 34, 32, 31, 30
 static const int PIN_BRAKE[2] = {45, 46};            // header pins 27, 26
