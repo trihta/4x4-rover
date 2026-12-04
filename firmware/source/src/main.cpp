@@ -162,6 +162,39 @@ void i2cHoldCommand() {
   Con.println("Released, I2C back to normal.");
 }
 
+// Console "pins": does each carrier signal reach its ESP GPIO? Every carrier
+// line has a pull resistor; the internal pull the other way must lose to it.
+// Run it on the carrier (and bare, to compare). Restarts afterwards, because
+// it takes the pins away from the motor outputs and the I2C driver.
+void pinsCommand() {
+  struct P { const char *name; int gpio; int pull; };  // pull: -1 down on the carrier, +1 up
+  static const P list[] = {
+    {"PWM FL", PIN_PWM[0], -1}, {"PWM RL", PIN_PWM[1], -1}, {"PWM FR", PIN_PWM[2], -1}, {"PWM RR", PIN_PWM[3], -1},
+    {"DIR L", PIN_DIR[0], -1}, {"DIR R", PIN_DIR[1], -1}, {"BRAKE L", PIN_BRAKE[0], -1}, {"BRAKE R", PIN_BRAKE[1], -1},
+    {"SPEED FL", PIN_SPEED[0], -1}, {"SPEED RL", PIN_SPEED[1], -1}, {"SPEED FR", PIN_SPEED[2], -1},
+    {"SPEED RR", PIN_SPEED[3], -1}, {"VBAT", PIN_VBAT, -1}, {"J10", PIN_J10, -1}, {"E-stop", PIN_ESTOP, +1},
+    {"SDA", PIN_SDA, +1}, {"SCL", PIN_SCL, +1}};
+  { I2CLock l; g_i2cOff = true; Wire.end(); }
+  Con.println("Pin check (carrier pull resistors as seen from the ESP):");
+  for (auto &p : list) {
+    pinMode(p.gpio, INPUT_PULLUP);   delayMicroseconds(300); int up = digitalRead(p.gpio);
+    pinMode(p.gpio, INPUT_PULLDOWN); delayMicroseconds(300); int dn = digitalRead(p.gpio);
+    pinMode(p.gpio, INPUT);
+    const char *v;
+    if (up && !dn) v = "nothing attached (floating)";
+    else if (!up && !dn) v = "pulled DOWN";
+    else if (up && dn) v = "pulled UP";
+    else v = "odd reading";
+    bool ok = (p.pull < 0 && !up && !dn) || (p.pull > 0 && up && dn);
+    Con.printf("  %-9s GPIO%-2d  %-28s %s\n", p.name, p.gpio, v, ok ? "ok" : "<-- not as on the carrier");
+    vTaskDelay(1);
+  }
+  Con.println("Note: SDA/SCL also have pull-ups on the ESP board itself, so 'pulled UP' there proves nothing.");
+  Con.println("Restarting in 3 s to put the pins back...");
+  vTaskDelay(pdMS_TO_TICKS(3000));
+  ESP.restart();
+}
+
 // Console "i2c": the boot report again, then a fresh scan both ways.
 void i2cDiagCommand() {
   Con.print("--- I2C report from boot ---\n");

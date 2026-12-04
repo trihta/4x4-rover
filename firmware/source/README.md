@@ -4,6 +4,10 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.9.14: pin check command
+
+- Console `pins`: for every carrier signal, checks from the ESP side that the carrier's pull resistor is seen on the expected GPIO, then restarts.
+
 ## New in 2.9.13: line drive test
 
 - Console `i2c` also checks that the ESP can pull SDA and SCL low and that they come back high.
