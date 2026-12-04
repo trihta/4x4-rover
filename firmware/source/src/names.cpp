@@ -2,7 +2,7 @@
 #include "types.h"
 
 const char *stateName(uint8_t s) {
-  static const char *n[] = {"DISARMED", "RC", "PI", "WEB", "FAILSAFE", "LOWBAT", "ESTOP", "TILT", "SHUTDOWN", "PAD"};
+  static const char *n[] = {"DISARMED", "RC", "PI", "WEB", "FAILSAFE", "LOWBAT", "ESTOP", "TILT", "SHUTDOWN", "PAD", "TEST"};
   return s < STATE_COUNT ? n[s] : "?";
 }
 

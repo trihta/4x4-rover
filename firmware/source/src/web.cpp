@@ -240,6 +240,53 @@ static void handleDrive() {
   server.send(204);
 }
 
+// Output test: on=1 starts or refreshes (the page repeats it every 300 ms),
+// on=0 ends. p0..p3 PWM 0-100 (% of the max duty), r0/r1 reverse, b0/b1 brake.
+// Refused while the rover is armed. Replies with what the pins really do.
+static void handleOutTest() {
+  if (!need(LVL_DRIVE)) return;
+  bool on = server.arg("on") == "1";
+  String o;
+  bool refused = false;
+  {
+    Guard lk;
+    OutTest &t = g.otest;
+    if (!on) {
+      t.active = false;
+    } else if (g.drv.armed) {
+      refused = true;
+    } else {
+      for (int w = 0; w < 4; w++) t.pwm[w] = constrain(server.arg("p" + String(w)).toFloat(), 0.0f, 100.0f) / 100.0f;
+      for (int s = 0; s < 2; s++) {
+        t.rev[s] = server.arg("r" + String(s)) == "1";
+        t.brake[s] = server.arg("b" + String(s)) != "0";   // missing = brake on
+      }
+      t.ms = millis();
+      t.active = true;
+    }
+    o.reserve(260);
+    o = "{\"ok\":true,\"active\":";
+    o += g.drv.testActive ? "true" : "false";
+    o += ",\"state\":\"";
+    o += stateName(g.drv.state);
+    o += "\",\"duty\":[";
+    for (int w = 0; w < 4; w++) { if (w) o += ','; o += String(t.duty[w] * 100.0f, 1); }
+    o += "],\"dirHigh\":[";
+    o += t.dirHigh[0] ? "1," : "0,"; o += t.dirHigh[1] ? "1" : "0";
+    o += "],\"brakeHigh\":[";
+    o += t.brakeHigh[0] ? "1," : "0,"; o += t.brakeHigh[1] ? "1" : "0";
+    o += "],\"brake\":[";
+    o += t.brakeNow[0] ? "1," : "0,"; o += t.brakeNow[1] ? "1" : "0";
+    o += "],\"rev\":[";
+    o += t.revNow[0] ? "1," : "0,"; o += t.revNow[1] ? "1" : "0";
+    o += "],\"pps\":[";
+    for (int w = 0; w < 4; w++) { if (w) o += ','; o += String(g.drv.pps[w], 0); }
+    o += "],\"held\":" + String(t.held) + "}";
+  }
+  if (refused) { bad("disarm first"); return; }
+  sendJson(o);
+}
+
 static void handleArm() {
   if (!need(LVL_DRIVE)) return;
   bool on = server.arg("on") == "1";
@@ -678,6 +725,8 @@ static const Endpoint ENDPOINTS[] = {
   {"GET", "/api/status", LVL_READ, "", "Live state: mode, battery, wheels, temperatures, aux outputs, GNSS, gamepad, faults"},
   {"GET", "/api/meta", LVL_READ, "", "Code tables: states, modes, sources, fault bits, aux channels"},
   {"GET", "/api/ws-token", LVL_READ, "", "One-use token (60 s) for the live WebSocket ws://<rover>:81/ws?token=..."},
+  {"POST", "/api/outtest", LVL_DRIVE, "on|integer|1 start or keep, 0 end;p0|number|PWM FL 0-100 (% of max duty);p1|number|PWM RL;p2|number|PWM FR;p3|number|PWM RR;r0|integer|left reverse;r1|integer|right reverse;b0|integer|left brake (default 1);b1|integer|right brake (default 1)",
+   "Output test: fixed motor-driver outputs with interlocks. Repeat at least every second; refused while armed."},
   {"POST", "/api/drive", LVL_DRIVE, "x|number|steering -1..1 (right +);y|number|throttle -1..1 (forward +);b|integer|1 = brake held (x and y ignored)",
    "Web joystick. Repeat at least every 400 ms while driving, or the rover stops."},
   {"POST", "/api/arm", LVL_DRIVE, "on|integer|1 arm, 0 disarm", "Arm or disarm web driving (Standalone mode)"},
@@ -813,6 +862,7 @@ void webTask(void *) {
   server.on("/api/openapi.json", HTTP_GET, handleOpenApi);
   server.on("/api/ws-token", HTTP_GET, handleWsToken);
   server.on("/api/drive", HTTP_POST, handleDrive);
+  server.on("/api/outtest", HTTP_POST, handleOutTest);
   server.on("/api/arm", HTTP_POST, handleArm);
   server.on("/api/aux", HTTP_GET, handleAuxGet);
   server.on("/api/aux", HTTP_POST, handleAux);

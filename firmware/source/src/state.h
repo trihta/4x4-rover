@@ -95,9 +95,34 @@ struct GnssData {
   float homeDist = -1;               // m, -1 = no home
 };
 
+// Output test (web page, Drive tab): fixed values for the motor driver
+// signals, with interlocks in the control task. The page refreshes it; it
+// ends 1 s after the last refresh.
+struct OutTest {
+  bool active = false;
+  uint32_t ms = 0;                     // last refresh from the page
+  float pwm[4] = {0, 0, 0, 0};         // asked, 0..1 of the max duty (FL RL FR RR)
+  bool rev[2] = {false, false};        // asked direction per side (L R): reverse
+  bool brake[2] = {true, true};        // asked brake per side
+  // applied by the control task
+  float duty[4] = {0, 0, 0, 0};        // real PWM duty, 0..1 of full
+  bool dirHigh[2] = {false, false}, brakeHigh[2] = {true, true};   // pin levels
+  bool revNow[2] = {false, false};     // direction in force
+  bool brakeNow[2] = {true, true};     // brake in force
+  uint16_t held = 0;                   // OT_HELD_* bits
+};
+enum : uint16_t {
+  OT_PWM_BRAKE = 1 << 0,   // bits 0-3: that wheel's PWM held at 0 because its brake is on
+  OT_DIR_WAIT = 1 << 4,    // bits 4-5: that side's direction change waits until it is at rest
+  OT_SAFETY = 1 << 8,      // E-stop, tilt, low battery, temperature, shutdown or update: all safe
+  OT_STALL = 1 << 9,       // bits 9-12: wheel stopped, no speed pulses with a battery connected
+  OT_POWER = 1 << 13,      // PWM waits: motor power (precharge, contactor) is still coming on
+};
+
 struct DriveData {
   uint8_t state = ST_DISARMED, mode = MODE_RC, src = SRC_NONE;
   bool armed = false;
+  bool testActive = false;          // output test running (motor power may be on)
   uint32_t lastArmedMs = 0;
   float sideOut[2] = {0, 0};
   bool sideBrake[2] = {true, true};
@@ -172,6 +197,7 @@ struct Shared {
   FaultLog log;
   PadInput pad;
   GnssData gnss;
+  OutTest otest;
 };
 
 extern Shared g;

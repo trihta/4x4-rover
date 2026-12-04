@@ -75,7 +75,7 @@ input,select{font:inherit;font-size:16px;padding:6px 8px;border-radius:6px;borde
 label.f input[type=number],label.f input[type=password],label.f input[type=text],label.f select{width:min(190px,50vw)}
 label.f input[type=number]{text-align:right}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
-.aux td{text-align:center}.aux td:first-child{text-align:left}.aux input[type=text]{width:100%;min-width:110px}
+.aux td{text-align:center}.aux td:first-child{text-align:left}#otTable td,#otTable th{text-align:left}#otTable td:nth-child(5){min-width:12em}.aux input[type=text]{width:100%;min-width:110px}
 [hidden]{display:none!important}
 #mapC{width:100%;height:min(62vh,520px);border-radius:6px;border:1px solid var(--line);touch-action:none;display:block;background:var(--card)}
 #dbgOut{height:min(60vh,520px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;margin:0;white-space:pre;font-size:12px;line-height:1.45}
@@ -141,18 +141,26 @@ input[type=file]{max-width:100%}
 <p class="note" style="text-align:center">Hold and drag to drive, let go to stop. Leaving this tab stops and disarms.</p>
 <p class="note"><b>Keyboard:</b> W A S D or arrows to drive, hold <b>Shift</b> for full speed, hold <b>Space</b> to brake, <b>1 2 3</b> pick the speed. Letting go of the keys rolls to a stop. The rover ramps the speed up and down itself, so tapping keys can't jerk it.</p>
 </div>
-<div class="card"><h2>Fixed input (bench test)</h2>
-<p class="note">Holds a set throttle and steering until you stop it, so you can measure the outputs calmly. Arm first. 100 % = the Max duty setting; the rover still ramps. Brake, Disarm, leaving this tab or locking the phone stops it.</p>
-<div class="row" style="margin-top:8px"><label>Throttle % <input id="fixY" type="number" min="-100" max="100" step="5" value="20" style="width:5.5em"></label>
-<label>Steering % <input id="fixX" type="number" min="-100" max="100" step="5" value="0" style="width:5.5em"></label></div>
-<div class="row" style="margin-top:10px"><button class="b p" id="fixGo">Hold these values</button><button class="b d" id="fixStop">Stop</button><span id="fixState" class="note"></span></div>
-</div>
 <div class="card"><h2>Gamepad</h2><div id="padInfo" class="note">…</div>
 <div class="row" style="margin-top:10px"><button class="b p" id="padPair">Pair gamepad</button><button class="b" id="padForget">Forget</button></div>
 <p class="note">Xbox Wireless Controller. Click Pair, then hold the pad's pair button until the Xbox logo flashes fast.<br>
 Standalone mode: left stick throttle, right stick steering, <b>hold LB to drive</b>, hold A 1 s to arm, B disarms, X light bar, Y slow mode, RT boost.</p>
 <h2 style="margin-top:14px">Gamepad or joystick on this computer</h2><div id="bpadInfo" class="note">Plug it in (USB or Bluetooth to the laptop) and press a button.</div>
 <p class="note">Read by this browser, sent like the on-screen joystick. Gamepad: left stick throttle, right stick steering, <b>hold LB to drive</b>, RT boost to full, B brakes, Start arms, Back disarms. Joystick: stick drives, <b>hold the trigger to drive</b>. The speed buttons set the normal limit.</p></div>
+<div class="card" style="grid-column:1/-1"><h2>Output test</h2>
+<p class="note">Sets the motor driver signals on J3–J6 to fixed values, for measuring. Only while disarmed. PWM 100 % = the Max duty setting (motor voltage cap included); it ramps up over 2 s. The rover keeps it safe: a brake that is on holds that side's PWM at 0, a direction change waits until that side is at 0 and still, and the E-stop, tilt and battery or temperature limits still stop everything. With a battery, a wheel that gets PWM but sends no speed pulses is stopped; set it to 0 to try again. Stops on its own 1 s after this page stops sending (Stop, Disarm, another tab, a locked phone).</p>
+<div style="overflow-x:auto"><table class="aux" id="otTable"><thead><tr><th>Output</th><th>Pin</th><th>Set</th><th>Now</th><th>Note</th></tr></thead><tbody>
+<tr><td>PWM front left (J3)</td><td data-l="Pin">J3-1</td><td data-l="Set"><input type="number" class="otP" data-w="0" min="0" max="100" step="5" value="0" style="width:5em"> %</td><td data-l="Now" id="otA0">–</td><td data-l="Note" class="note" id="otN0"></td></tr>
+<tr><td>PWM rear left (J4)</td><td data-l="Pin">J4-1</td><td data-l="Set"><input type="number" class="otP" data-w="1" min="0" max="100" step="5" value="0" style="width:5em"> %</td><td data-l="Now" id="otA1">–</td><td data-l="Note" class="note" id="otN1"></td></tr>
+<tr><td>PWM front right (J5)</td><td data-l="Pin">J5-1</td><td data-l="Set"><input type="number" class="otP" data-w="2" min="0" max="100" step="5" value="0" style="width:5em"> %</td><td data-l="Now" id="otA2">–</td><td data-l="Note" class="note" id="otN2"></td></tr>
+<tr><td>PWM rear right (J6)</td><td data-l="Pin">J6-1</td><td data-l="Set"><input type="number" class="otP" data-w="3" min="0" max="100" step="5" value="0" style="width:5em"> %</td><td data-l="Now" id="otA3">–</td><td data-l="Note" class="note" id="otN3"></td></tr>
+<tr><td>Direction left</td><td data-l="Pin">J3-4, J4-4</td><td data-l="Set"><select class="otR" data-s="0"><option value="0">Forward</option><option value="1">Reverse</option></select></td><td data-l="Now" id="otD0">–</td><td data-l="Note" class="note" id="otM0"></td></tr>
+<tr><td>Direction right</td><td data-l="Pin">J5-4, J6-4</td><td data-l="Set"><select class="otR" data-s="1"><option value="0">Forward</option><option value="1">Reverse</option></select></td><td data-l="Now" id="otD1">–</td><td data-l="Note" class="note" id="otM1"></td></tr>
+<tr><td>Brake left</td><td data-l="Pin">J3-5, J4-5</td><td data-l="Set"><select class="otB" data-s="0"><option value="1">On</option><option value="0">Off</option></select></td><td data-l="Now" id="otB0">–</td><td data-l="Note" class="note"></td></tr>
+<tr><td>Brake right</td><td data-l="Pin">J5-5, J6-5</td><td data-l="Set"><select class="otB" data-s="1"><option value="1">On</option><option value="0">Off</option></select></td><td data-l="Now" id="otB1">–</td><td data-l="Note" class="note"></td></tr>
+</tbody></table></div>
+<div class="row" style="margin-top:10px"><button class="b p" id="otGo">Start test</button><button class="b d" id="otStop">Stop</button><button class="b" id="otZero">All safe (PWM 0, brakes on)</button><span id="otState" class="note"></span></div>
+</div>
 </div></section>
 
 <section id="power" hidden><div class="grid">
@@ -256,7 +264,7 @@ Standalone mode: left stick throttle, right stick steering, <b>hold LB to drive<
 const $=s=>document.querySelector(s);
 const MODES=['Standalone','RC','Pi'];
 const hdgName=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8];
-let S=null,tab='status',joy={x:0,y:0},fix=null,keysDown={},settingsList=null,lvl=0.5,ptr=false,brk=false,armBtn=[0,0];
+let S=null,tab='status',joy={x:0,y:0},otOn=false,otBusy=false,keysDown={},settingsList=null,lvl=0.5,ptr=false,brk=false,armBtn=[0,0];
 const post=(u,d)=>fetch(u,{method:'POST',body:new URLSearchParams(d||{})});
 const jpost=async(u,d)=>{const r=await post(u,d);let j={};try{j=await r.json()}catch(e){j={ok:r.ok,error:r.status+' '+r.statusText}}return j};
 const f=(v,d=1,u='')=>v==null?'–':(+v).toFixed(d)+u;
@@ -381,8 +389,8 @@ $('#layDone').onclick=async()=>{const t=layStr(layEditing);const r=await jpost('
 if(r.ok){lay=layEditing;layEditing=null;layApply()}else $('#layMsg').textContent='Not saved: '+(r.error||'needs the web password (admin)')};
 layLoad();
 function render(){
-const st=$('#state');st.textContent=({DISARMED:'Disarmed',RC:'Driving (RC)',PI:'Driving (Pi)',WEB:'Driving (web)',PAD:'Driving (gamepad)',FAILSAFE:'Failsafe',LOWBAT:'Battery low',ESTOP:'E-stop',TILT:'Tilted',SHUTDOWN:'Shutting down'})[S.st]||S.st;
-$('#plate').className=(['RC','PI','WEB','PAD'].includes(S.st)?'p-ok':['ESTOP','TILT','LOWBAT','FAILSAFE'].includes(S.st)?'p-bad':S.st==='SHUTDOWN'?'p-warn':'');
+const st=$('#state');st.textContent=({DISARMED:'Disarmed',RC:'Driving (RC)',PI:'Driving (Pi)',WEB:'Driving (web)',PAD:'Driving (gamepad)',TEST:'Output test',FAILSAFE:'Failsafe',LOWBAT:'Battery low',ESTOP:'E-stop',TILT:'Tilted',SHUTDOWN:'Shutting down'})[S.st]||S.st;
+$('#plate').className=(['RC','PI','WEB','PAD'].includes(S.st)?'p-ok':['ESTOP','TILT','LOWBAT','FAILSAFE'].includes(S.st)?'p-bad':S.st==='SHUTDOWN'||S.st==='TEST'?'p-warn':'');
 $('#modeTag').textContent=MODES[S.mode]+' mode';
 $('#bat').textContent=(S.v?f(S.v,1,' V'):'No battery')+(S.soc!=null?'  '+S.soc+' %':'');$('#batBar').style.width=(S.soc!=null?Math.max(0,Math.min(100,S.soc)):0)+'%';
 $('#bannerOpen').hidden=!S.open;$('#bannerJ10').hidden=!S.j10mm;
@@ -417,7 +425,7 @@ if(tab==='map')drawMap()}
 
 // ---- drive
 document.querySelectorAll('#modeRow button').forEach(b=>b.onclick=()=>post('/api/mode',{mode:b.dataset.m}));
-$('#arm').onclick=()=>post('/api/arm',{on:1});$('#disarm').onclick=()=>{allStop();post('/api/arm',{on:0})};
+$('#arm').onclick=()=>{otOff();post('/api/arm',{on:1})};$('#disarm').onclick=()=>{allStop();post('/api/arm',{on:0})};
 // Web driving inputs: on-screen joystick, keyboard, and a gamepad or joystick
 // plugged into this computer (browser Gamepad API). Brake (space / pad B)
 // wins, then the on-screen joystick, then keys, then the pad. The speed
@@ -427,15 +435,32 @@ function setLvl(v){lvl=v;try{localStorage.setItem('lvl',v)}catch(e){}document.qu
 document.querySelectorAll('#lvlRow [data-l]').forEach(b=>b.onclick=()=>setLvl(+b.dataset.l));setLvl(lvl);
 const KEYS=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'];
 const kname=e=>e.key.length===1?e.key.toLowerCase():e.key;
-function allStop(){keysDown={};brk=false;ptr=false;joy.x=joy.y=0;knob(0,0);fixOff()}
-function fixVal(id){const v=+$(id).value;return isFinite(v)?Math.max(-100,Math.min(100,v))/100:0}
-function fixOff(){fix=null;const e=$('#fixState');if(e)e.textContent=''}
-try{const f=JSON.parse(localStorage.getItem('fix')||'null');if(f){$('#fixY').value=f.y;$('#fixX').value=f.x}}catch(e){}
-$('#fixGo').onclick=()=>{fix={x:fixVal('#fixX'),y:fixVal('#fixY')};try{localStorage.setItem('fix',JSON.stringify({x:$('#fixX').value,y:$('#fixY').value}))}catch(e){}
-$('#fixState').textContent='holding throttle '+Math.round(fix.y*100)+' %, steering '+Math.round(fix.x*100)+' %'};
-$('#fixStop').onclick=()=>{fixOff();post('/api/drive',{x:0,y:0})};
+function allStop(){keysDown={};brk=false;ptr=false;joy.x=joy.y=0;knob(0,0);otOff()}
+function otVals(){const o={on:1};document.querySelectorAll('.otP').forEach(e=>{const v=+e.value;o['p'+e.dataset.w]=isFinite(v)?Math.max(0,Math.min(100,v)):0});
+document.querySelectorAll('.otR').forEach(e=>o['r'+e.dataset.s]=e.value);document.querySelectorAll('.otB').forEach(e=>o['b'+e.dataset.s]=e.value);return o}
+function otSave(){try{localStorage.setItem('otest',JSON.stringify(otVals()))}catch(e){}}
+try{const o=JSON.parse(localStorage.getItem('otest')||'null');if(o){document.querySelectorAll('.otP').forEach(e=>e.value=o['p'+e.dataset.w]??0);
+document.querySelectorAll('.otR').forEach(e=>e.value=o['r'+e.dataset.s]??'0');document.querySelectorAll('.otB').forEach(e=>e.value=o['b'+e.dataset.s]??'1')}}catch(e){}
+document.querySelectorAll('#otTable input,#otTable select').forEach(e=>e.onchange=otSave);
+function otShow(j){const on=!!(j&&j.active);
+for(let w=0;w<4;w++){$('#otA'+w).textContent=on?j.duty[w].toFixed(1)+' % duty, '+j.pps[w]+' pulses/s':'–';
+const h=on?j.held:0,n=[];if(h&(1<<w))n.push('held at 0: brake on');if(h&(512<<w))n.push('stopped: no speed pulses, set 0 to reset');
+if(h&(16<<(w>>1)))n.push('waits for the direction change');if(h&8192)n.push('waits for motor power');$('#otN'+w).textContent=n.join('; ')}
+for(let s=0;s<2;s++){$('#otD'+s).textContent=on?(j.rev[s]?'Reverse':'Forward')+' (pin '+(j.dirHigh[s]?'high':'low')+')':'–';
+$('#otM'+s).textContent=on&&(j.held&(16<<s))?'changes when this side is at 0 and still':'';
+$('#otB'+s).textContent=on?(j.brake[s]?'On':'Off')+' (pin '+(j.brakeHigh[s]?'high':'low')+')':'–'}
+$('#otState').textContent=!otOn?'':!on?'starting…':(j.held&256)?'all outputs safe: E-stop, tilt, battery or temperature':'running';
+$('#otGo').disabled=otOn;$('#otStop').disabled=!otOn}
+async function otSend(){if(!otOn||otBusy)return;otBusy=true;try{const j=await jpost('/api/outtest',otVals());
+if(!otOn)return;if(j.ok===false){otOn=false;otShow(null);$('#otState').textContent=j.error==='disarm first'?'Disarm first.':'Refused: '+(j.error||'');return}otShow(j)}
+catch(e){$('#otState').textContent='no reply from the rover'}finally{otBusy=false}}
+function otOff(){if(otOn){otOn=false;post('/api/outtest',{on:0})}otShow(null)}
+$('#otGo').onclick=()=>{otSave();otOn=true;otShow(null);otSend()};
+$('#otStop').onclick=otOff;
+$('#otZero').onclick=()=>{document.querySelectorAll('.otP').forEach(e=>e.value=0);document.querySelectorAll('.otB').forEach(e=>e.value='1');otSave();otSend()};
+setInterval(()=>{if(tab==='drive')otSend()},300);
 addEventListener('keydown',e=>{if(tab!=='drive'||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const k=kname(e);
-if(k===' '){brk=true;fixOff();e.preventDefault();return}
+if(k===' '){brk=true;e.preventDefault();return}
 if(k==='1'||k==='2'||k==='3'){setLvl([0.25,0.5,1][+k-1]);return}
 if(KEYS.includes(k)){keysDown[k]=1;e.preventDefault()}});
 addEventListener('keyup',e=>{const k=kname(e);if(k===' ')brk=false;delete keysDown[k]});
@@ -454,12 +479,11 @@ const t=`<b>${esc(p.id.slice(0,40))}</b> · `+(std?'gamepad':'joystick')+(r.live
 if(t!==padSeen){padSeen=t;$('#bpadInfo').innerHTML=t}return r}
 function webInput(){let x=0,y=0,b=brk,src='';const pd=readPad();
 if(b)src='brake';
-else if(fix){x=fix.x;y=fix.y;knob(x,y);src='fixed input'}
 else if(ptr){x=joy.x*lvl;y=joy.y*lvl;src='screen'}
 else if(Object.keys(keysDown).length){const k=keysDown;y=(k.ArrowUp||k.w?1:0)-(k.ArrowDown||k.s?1:0);x=(k.ArrowRight||k.d?1:0)-(k.ArrowLeft||k.a?1:0);
 const l=window.shiftHeld?1:lvl;if(y)x*=0.5;x*=l;y*=l;knob(x,y);src='keyboard'+(l===1?', full':'')}
 else if(pd){if(pd.brake){b=true;src='pad brake'}else if(pd.live){const l=lvl+pd.boost*(1-lvl);x=pd.x*l;y=pd.y*l;knob(x,y);src='pad'}}
-if(!ptr&&!fix&&!src)knob(0,0);
+if(!ptr&&!src)knob(0,0);
 $('#inSrc').textContent=src?'· '+src:'';return{x,y,b}}
 addEventListener('keydown',e=>{if(e.key==='Shift')window.shiftHeld=true});addEventListener('keyup',e=>{if(e.key==='Shift')window.shiftHeld=false});
 addEventListener('blur',()=>{window.shiftHeld=false});

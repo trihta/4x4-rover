@@ -7,9 +7,9 @@ enum OpMode : uint8_t { MODE_STANDALONE = 0, MODE_RC = 1, MODE_PI = 2 };
 enum DriveSrc : uint8_t { SRC_NONE = 0, SRC_RC = 1, SRC_PI = 2, SRC_WEB = 3, SRC_PAD = 4 };
 enum RoverState : uint8_t {
   ST_DISARMED = 0, ST_RC = 1, ST_PI = 2, ST_WEB = 3, ST_FAILSAFE = 4,
-  ST_LOWBAT = 5, ST_ESTOP = 6, ST_TILT = 7, ST_SHUTDOWN = 8, ST_PAD = 9,
+  ST_LOWBAT = 5, ST_ESTOP = 6, ST_TILT = 7, ST_SHUTDOWN = 8, ST_PAD = 9, ST_TEST = 10,
 };
-static const int STATE_COUNT = 10;
+static const int STATE_COUNT = 11;
 static const int SRC_COUNT = 5;
 
 // Fault bits (same numbering as the Pi protocol)

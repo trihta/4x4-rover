@@ -47,6 +47,13 @@ static uint32_t batLowSince = 0;
 static bool tiltLatched = false;
 static uint32_t tiltSince = 0;
 static int pwmMax = 0;
+// output test state
+static float otDuty[4] = {0, 0, 0, 0};
+static bool otRev[2] = {false, false};
+static uint32_t otRestSince[2] = {0, 0};
+static float otStallT[4] = {0, 0, 0, 0};
+static bool otStallLatch[4] = {false, false, false, false};
+static bool otWasOn = false;
 
 // ================================================================= helpers ==
 static float deadband(float v) {
@@ -116,6 +123,7 @@ void controlTask(void *) {
     WebInput web;
     PadInput pad;
     GnssData gn;
+    OutTest ot;
     uint8_t webEvt, padEvt, webMode;
     bool shutdown, ota;
     uint16_t auxState;
@@ -132,6 +140,7 @@ void controlTask(void *) {
       padEvt = g.pad.armEvent;
       g.pad.armEvent = 0;
       gn = g.gnss;
+      ot = g.otest;
       shutdown = g.sys.shutdownActive;
       ota = g.sys.otaActive;
       auxState = g.sys.auxState;
@@ -179,6 +188,9 @@ void controlTask(void *) {
     if (padLostMs && now - padLostMs < 3000) faults |= F_PAD_LOST;
     if (!rcAlive) faults |= F_RC_LOST;
     if (!piAlive) faults |= F_PI_LOST;
+    // Output test from the web page: nobody may arm while it runs.
+    bool testOn = ot.active && (int32_t)(now - ot.ms) < 1000;
+    if (testOn) rcArmed = piArmed = webArmed = padArmed = false;
 
     // ---- mode; changing it disarms everything
     uint8_t mode = sn.panelOk ? sn.panelMode : webMode;
@@ -440,6 +452,56 @@ void controlTask(void *) {
       if (stallLatch[w]) faults |= F_STALL_FL << w;
     }
 
+    // ---- output test: fixed values from the web page, with interlocks.
+    // Safety stops still win; a brake on holds that side's PWM at 0; a
+    // direction change waits until the side is at 0 and still for 0.5 s;
+    // PWM is capped at the max duty and ramped; with a battery, a wheel that
+    // gets PWM but sends no speed pulses is stopped (stall).
+    bool safetyStop = estop || ota || shutdown || tiltLatched || batCutoff || tempStop;
+    uint16_t otHeld = 0;
+    if (testOn && !otWasOn)
+      for (int s = 0; s < 2; s++) otRev[s] = !side[s].fwd;   // start from the direction in force
+    otWasOn = testOn;
+    if (testOn) {
+      if (safetyStop) otHeld |= OT_SAFETY;
+      else state = ST_TEST;
+      bool battery = sn.vbatValid && sn.vbat >= 5.0f;
+      for (int s = 0; s < 2; s++) {
+        bool br = ot.brake[s] || safetyStop;
+        bool rest = otDuty[2 * s] == 0 && otDuty[2 * s + 1] == 0 && fabsf(pps[2 * s]) < 3 && fabsf(pps[2 * s + 1]) < 3;
+        if (!rest) otRestSince[s] = 0;
+        else if (!otRestSince[s]) otRestSince[s] = now | 1;
+        bool turning = ot.rev[s] != otRev[s];
+        if (turning) {
+          if (rest && now - otRestSince[s] >= 500) { otRev[s] = ot.rev[s]; turning = false; }
+          else otHeld |= OT_DIR_WAIT << s;
+        }
+        side[s].brake = br;
+        side[s].fwd = !otRev[s];
+        for (int k = 0; k < 2; k++) {
+          int w = 2 * s + k;
+          float ask = constrain(ot.pwm[w], 0.0f, 1.0f);
+          if (ask == 0) otStallLatch[w] = false;              // set to 0 to clear a stall stop
+          float tgt = ask * maxDuty;
+          if (br && ask > 0) otHeld |= OT_PWM_BRAKE << w;
+          if (battery && otDuty[w] > 0.15f && fabsf(pps[w]) < 3) otStallT[w] += dt;
+          else otStallT[w] = 0;
+          if (otStallT[w] > fmaxf(c.stallS, 1.0f)) otStallLatch[w] = true;
+          if (otStallLatch[w]) { tgt = 0; otHeld |= OT_STALL << w; }
+          if (turning) tgt = 0;
+          if (!motorsReady) { tgt = 0; if (ask > 0) otHeld |= OT_POWER; }   // motor power not on yet
+          float up = 0.5f * dt, down = 2.0f * dt;             // 0 to full in 2 s, back in 0.5 s
+          otDuty[w] = tgt > otDuty[w] ? fminf(tgt, otDuty[w] + up) : fmaxf(tgt, otDuty[w] - down);
+          if (br || safetyStop) otDuty[w] = 0;                 // never PWM against a brake
+          else if (tgt == 0 && otDuty[w] < 0.002f) otDuty[w] = 0;
+          duty[w] = otDuty[w];
+        }
+      }
+    } else {
+      for (int w = 0; w < 4; w++) { otDuty[w] = 0; otStallT[w] = 0; otStallLatch[w] = false; }
+      for (int s = 0; s < 2; s++) { otRev[s] = false; otRestSince[s] = 0; }
+    }
+
     // ---- outputs
     for (int s = 0; s < 2; s++) {
       bool inv = s == 0 ? c.invertLeft : c.invertRight;
@@ -463,6 +525,18 @@ void controlTask(void *) {
       d.src = src;
       d.armed = armed;
       if (armed) d.lastArmedMs = now;
+      d.testActive = testOn;
+      OutTest &o = g.otest;
+      if (o.active && (int32_t)(now - o.ms) >= 1000) o.active = false;   // page gone
+      for (int w = 0; w < 4; w++) o.duty[w] = testOn ? otDuty[w] : 0;
+      for (int s = 0; s < 2; s++) {
+        bool inv = s == 0 ? c.invertLeft : c.invertRight;
+        o.dirHigh[s] = ((side[s].fwd != inv) == c.dirFwdHigh);
+        o.brakeHigh[s] = (side[s].brake == c.brakeOnHigh);
+        o.revNow[s] = otRev[s];
+        o.brakeNow[s] = side[s].brake;
+      }
+      o.held = otHeld;
       for (int s = 0; s < 2; s++) {
         d.sideOut[s] = side[s].out;
         d.sideBrake[s] = side[s].brake;

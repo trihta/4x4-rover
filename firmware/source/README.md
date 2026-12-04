@@ -4,9 +4,18 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
-## New in 2.10.1: fixed input for bench tests
+## New in 2.10.2: output test table
 
-- Drive tab, "Fixed input (bench test)": type a throttle and steering in %, press "Hold these values", and the page keeps sending them until Stop, Brake (Space), Disarm, leaving the tab or locking the phone. The values are remembered in the browser; holding always starts off. 100 % means the Max duty setting, and the rover still ramps.
+- Drive tab, **Output test** (replaces the 2.10.1 fixed-input card): a table with one row per motor driver signal on J3–J6: PWM FL, RL, FR, RR (0–100 % of the Max duty), direction left and right, brake left and right. Type the values, press **Start test**, and they stay until **Stop**. The **Now** column shows what the pins really do (duty, pin high/low) and the wheel speed pulses; **Note** says why a value is held back. Values are remembered in the browser.
+- Interlocks in the firmware, so no combination of values can do harm:
+  - only while disarmed; arming is refused while the test runs, and the test is refused while armed;
+  - E-stop, tilt, battery cutoff, temperature stop, shutdown and firmware update set all outputs safe (PWM 0, brakes on);
+  - a brake that is on holds that side's PWM at 0 (never PWM against a brake);
+  - a direction change waits until that side's PWM is 0 and its wheels have been still for 0.5 s;
+  - PWM waits until motor power (precharge, contactor) is on and settled, is capped at the Max duty and the motor voltage cap, and ramps 0 → full in 2 s, down in 0.5 s;
+  - with a battery connected, a wheel that gets more than 15 % duty but sends no speed pulses is stopped (stall); set it to 0 to try again;
+  - the page refreshes the test every 300 ms; it ends 1 s after the last refresh (Stop, Disarm, another tab, a locked phone, a lost connection).
+- The header shows **Output test** (amber) while it runs. API: `POST /api/outtest` (in the API docs).
 
 ## New in 2.10.0: carrier Rev 3 pin map (the real fix)
 

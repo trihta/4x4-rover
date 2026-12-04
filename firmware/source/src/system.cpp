@@ -397,7 +397,7 @@ void systemTask(void *) {
     uint16_t wanted = sy.auxWanted & 0x3F;
     if (d.rcLight) wanted |= 1 << AUX_LIGHT;
     if (faults & F_BAT_CUTOFF) wanted &= ~(c.auxLowOff & ~AUX_PROTECTED);
-    bool motors = (d.armed || (d.lastArmedMs && now - d.lastArmedMs < c.motorsOffS * 1000UL) || (wanted & 1)) &&
+    bool motors = (d.armed || d.testActive || (d.lastArmedMs && now - d.lastArmedMs < c.motorsOffS * 1000UL) || (wanted & 1)) &&
                   !(faults & F_ESTOP) && sdPhase == 0;
     if (sdPhase == 2) motors = false;
     // Motor power-up: precharge relay first (resistor charges the controllers'
