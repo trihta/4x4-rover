@@ -14,7 +14,8 @@ struct DiagSwitches {
   bool ethOff;     // don't start the W5500 Ethernet chip
 };
 extern DiagSwitches g_diag;
-extern bool g_safeStart;       // this start only: Wi-Fi and Ethernet off after a crash loop
+extern bool g_safeStart;
+extern volatile bool g_statusLine;   // the 1 Hz status line on the console ("status off|on", kept)       // this start only: Wi-Fi and Ethernet off after a crash loop
 extern uint32_t g_earlyCrashes;
 
 void diagLoad();               // first thing in setup(): switches and the crash-loop guard

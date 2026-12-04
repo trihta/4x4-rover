@@ -4,6 +4,10 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.9.15: quiet console
+
+- Console `status off` stops the once-a-second status line (kept across restarts); `status on` brings it back. `status` still prints it once.
+
 ## New in 2.9.14: pin check command
 
 - Console `pins`: for every carrier signal, checks from the ESP side that the carrier's pull resistor is seen on the expected GPIO, then restarts.

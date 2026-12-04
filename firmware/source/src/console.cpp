@@ -14,6 +14,7 @@
 static void help() {
   Con.println("Commands:\n"
               "  status        state, battery, faults\n"
+              "  status off|on stop or restart the status line printed every second\n"
               "  net show      network settings and addresses\n"
               "  net reset     network settings back to the defaults (Ethernet 192.168.50.10, hotspot)\n"
               "  wifi          hotspot name and password\n"

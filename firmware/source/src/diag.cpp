@@ -7,6 +7,7 @@
 
 DiagSwitches g_diag = {};
 bool g_safeStart = false;
+volatile bool g_statusLine = true;
 uint32_t g_earlyCrashes = 0;
 
 // Kept through software, panic and watchdog resets (not through power-off).
@@ -27,6 +28,7 @@ void diagLoad() {
   Preferences p;
   if (p.begin("diag", true)) {
     for (auto &k : KEYS) g_diag.*k.f = p.getBool(k.key, false);
+    g_statusLine = p.getBool("status", true);
     p.end();
   }
   esp_reset_reason_t r = esp_reset_reason();
@@ -61,6 +63,13 @@ bool diagCommand(const String &line) {
     {"wifi off", "wifioff", true, "Wi-Fi off"},      {"wifi low", "wifilow", true, "Wi-Fi at 2 dBm"},
     {"eth off", "ethoff", true, "Ethernet off"},     {"eth on", "ethoff", false, "Ethernet on"},
   };
+  if (line == "status off" || line == "status on") {
+    g_statusLine = line.endsWith("on");
+    save("status", g_statusLine);
+    Con.printf("Status line %s (kept after restarts). \"status\" still shows it once.\n",
+               g_statusLine ? "on, once a second" : "off");
+    return true;
+  }
   if (line == "tests") { show(); return true; }
   if (line == "tests clear") {
     for (auto &k : KEYS) { save(k.key, false); g_diag.*k.f = false; }

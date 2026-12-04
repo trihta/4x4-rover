@@ -7,6 +7,7 @@
 #include <Preferences.h>
 #include <ETH.h>
 #include <WiFi.h>
+#include "diag.h"
 #include "config.h"
 #include "state.h"
 #include "logstore.h"
@@ -521,7 +522,7 @@ void systemTask(void *) {
     }
 
     // ---- serial status, 1 Hz
-    if (tick % 10 == 0) {
+    if (tick % 10 == 0 && g_statusLine) {
       int tf = topFault(faults | sysFaults);
       Con.printf("%-8s %-10s src %-4s bat %5.2fV %5.1fA soc %3.0f%%  L%+.2f R%+.2f  aux 0x%02X  rc %lu/%lu  %s\n",
                     stateName(d.state), modeName(d.mode), srcName(d.src), sn.vbat, sn.current, soc,
