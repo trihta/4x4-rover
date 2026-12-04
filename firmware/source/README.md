@@ -4,6 +4,11 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.10.5: console fixes
+
+- USB console: every line now ends in CR LF, so PuTTY no longer draws a staircase (no "Implicit CR in every LF" needed).
+- `i2c` command: the live driver scan restarts the I2C driver first, as at boot. Before, a driver that had been in use answered "found" for every other address (51-53 false devices) while the scan by hand found the real 4.
+
 ## New in 2.10.4: IMU chip side down
 
 - Settings › Safety › **IMU lies chip side down**. On the Rev 3 carrier the GY-521 can only lie flat over the free area below J17 (towards the "IMU GY-521" label) with its chip facing the carrier: the area above J17 has J21 and SW1. With this on, the firmware turns the readings 180° about the module's X axis, so a level rover reads roll and pitch near 0° instead of 180° (which would be a permanent tilt fault).

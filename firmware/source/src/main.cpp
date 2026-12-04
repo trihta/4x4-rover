@@ -206,6 +206,10 @@ void i2cDiagCommand() {
   String f; int c[6] = {0}; int n;
   {
     I2CLock l;
+    // Restart the driver first, as at boot: a scan through a driver that has
+    // been in use for a while answered "found" for every other address.
+    Wire.end();
+    Wire.begin(PIN_SDA, PIN_SCL, I2C_HZ);
     n = scanPass(f, c);
     Wire.end();
     Con.println("--- can the ESP pull the lines low? ---");

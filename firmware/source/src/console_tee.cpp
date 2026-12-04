@@ -42,8 +42,25 @@ static void conLines(const uint8_t *b, size_t n) {
     if (have && done[0]) dbgRaw(DBG_CON, done);
   }
 }
-size_t ConsoleTee::write(uint8_t c) { conPut(&c, 1); conLines(&c, 1); return Serial.write(c); }
-size_t ConsoleTee::write(const uint8_t *buf, size_t n) { conPut(buf, n); conLines(buf, n); return Serial.write(buf, n); }
+// USB serial: a lone \n becomes \r\n, so terminals (PuTTY) start each line
+// at the left edge instead of drawing a staircase.
+static uint8_t serLast = 0;
+static size_t serialOut(const uint8_t *buf, size_t n) {
+  size_t start = 0;
+  for (size_t i = 0; i < n; i++) {
+    uint8_t prev = i ? buf[i - 1] : serLast;
+    if (buf[i] == '\n' && prev != '\r') {
+      if (i > start) Serial.write(buf + start, i - start);
+      Serial.write('\r');
+      start = i;
+    }
+  }
+  if (n > start) Serial.write(buf + start, n - start);
+  if (n) serLast = buf[n - 1];
+  return n;
+}
+size_t ConsoleTee::write(uint8_t c) { conPut(&c, 1); conLines(&c, 1); return serialOut(&c, 1); }
+size_t ConsoleTee::write(const uint8_t *buf, size_t n) { conPut(buf, n); conLines(buf, n); return serialOut(buf, n); }
 String ConsoleTee::tail(size_t maxBytes) {
   String s;
   if (!conRing) return s;
