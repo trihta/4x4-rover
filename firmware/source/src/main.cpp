@@ -20,8 +20,8 @@
 // 4.7 k I2C pull-ups or its 10 k E-stop pull-up to 3.3 V) and with the internal
 // pull-up (reads LOW only if something holds it down).
 struct PinProbe { const char *name; int pin; bool pd, pu; };
-static PinProbe probes[] = {{"SDA (GPIO47)", PIN_SDA, 0, 0}, {"SCL (GPIO48)", PIN_SCL, 0, 0},
-                            {"E-stop (GPIO21)", PIN_ESTOP, 0, 0}, {"J10 (GPIO42)", PIN_J10, 0, 0}};
+static PinProbe probes[] = {{"SDA", PIN_SDA, 0, 0}, {"SCL", PIN_SCL, 0, 0},
+                            {"E-stop", PIN_ESTOP, 0, 0}, {"J10", PIN_J10, 0, 0}};
 static void probePins() {
   for (auto &p : probes) {
     pinMode(p.pin, INPUT_PULLDOWN); delayMicroseconds(300); p.pd = digitalRead(p.pin);
@@ -35,7 +35,7 @@ static void reportPins() {
     const char *what = p.pd ? "pulled up on the board"
                      : !p.pu ? (isJ10 ? "pulled down on the board (normal: 10 k, nothing on J10)" : "HELD LOW on the board")
                      : "nothing connected (floating)";
-    Con.printf("Pin check: %-16s %s\n", p.name, what);
+    Con.printf("Pin check: %-7s GPIO%-2d %s\n", p.name, p.pin, what);
   }
   bool rail = probes[0].pd && probes[1].pd && probes[2].pd;
   bool none = !probes[0].pd && !probes[1].pd && !probes[2].pd && probes[0].pu && probes[1].pu && probes[2].pu;
@@ -140,7 +140,7 @@ static void pullTest(int pin, const char *name) {
   delayMicroseconds(300);
   int hi = digitalRead(pin);
   pinMode(pin, INPUT);
-  Con.printf("  %s: pulled low reads %s, let go reads %s\n", name,
+  Con.printf("  %s (GPIO%d): pulled low reads %s, let go reads %s\n", name, pin,
              lo ? "HIGH (the ESP can't pull it low!)" : "low (ok)", hi ? "high (ok)" : "LOW (no pull-up?)");
 }
 
@@ -189,7 +189,9 @@ void pinsCommand() {
     Con.printf("  %-9s GPIO%-2d  %-28s %s\n", p.name, p.gpio, v, ok ? "ok" : "<-- not as on the carrier");
     vTaskDelay(1);
   }
-  Con.println("Note: SDA/SCL also have pull-ups on the ESP board itself, so 'pulled UP' there proves nothing.");
+#ifndef CARRIER_REV3
+  Con.println("Note: GPIO47/48 also have pull-ups on the ESP board itself, so 'pulled UP' there proves nothing.");
+#endif
   Con.println("Restarting in 3 s to put the pins back...");
   vTaskDelay(pdMS_TO_TICKS(3000));
   ESP.restart();
@@ -206,8 +208,8 @@ void i2cDiagCommand() {
     n = scanPass(f, c);
     Wire.end();
     Con.println("--- can the ESP pull the lines low? ---");
-    pullTest(PIN_SDA, "SDA (GPIO47)");
-    pullTest(PIN_SCL, "SCL (GPIO48)");
+    pullTest(PIN_SDA, "SDA");
+    pullTest(PIN_SCL, "SCL");
     bbFound = "";
     bbScan();
     Wire.begin(PIN_SDA, PIN_SCL, I2C_HZ);
@@ -318,6 +320,9 @@ void setup() {
   controlInit();                       // motor outputs to a safe state first: brakes on, no PWM
   logInit();                           // console ring, log storage (the first start formats it, a few seconds)
   Con.printf("\nRover controller %s starting\n", FW_VERSION);
+#ifdef CARRIER_REV3
+  Con.println("Pin map: carrier Rev 3 (J2 row mirrored): SDA 36, SCL 35, PWM 45/42/41/40, brakes 38/37, J10 39; PSRAM not used");
+#endif
   diagPrintBoot();
   reportPins();
   scanI2c();

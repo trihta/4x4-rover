@@ -10,7 +10,7 @@
 #ifndef FW_VARIANT
 #define FW_VARIANT ""
 #endif
-#define FW_VERSION "2.9.15" FW_VARIANT
+#define FW_VERSION "2.10.0" FW_VARIANT
 
 // ---------------------------------------------------------------- Ethernet --
 // W5500 on SPI. Defaults match the Waveshare ESP32-S3-ETH.
@@ -33,20 +33,39 @@
 
 // ------------------------------------------------------------------- GPIO --
 // Waveshare ESP32-S3-ETH header. Not on the header or not usable:
-// GPIO 4-7 (TF card), 8-14 (TF/W5500), 19/20 (USB), 33-37 (PSRAM),
-// 0 (BOOT strap), 43 (UART0 TX, toggles at boot).
+// GPIO 4-7 (TF card), 8-14 (TF/W5500), 19/20 (USB), 0 (BOOT strap),
+// 43 (UART0 TX, toggles at boot), 33-37 (octal PSRAM, unless PSRAM is off).
 // GPIO 3, 45, 46 are strapping pins: used here as outputs only, with 10 k
-// pull-downs (45 and 46 must be low at reset).
+// pull-downs where wired (45 must be low at reset).
+//
+// Carrier RCB-1 Rev 3 (CARRIER_REV3): its J2 socket row is mirrored end to end
+// against the real board. The ESP's IO20..IO33 row runs IO20 at the RJ45 end;
+// Rev 3 was laid out with IO33 there. So each J2 signal lands on another GPIO,
+// and SDA, SCL and brake R land on PSRAM pins 36, 35 and 37. This build maps
+// the pins to where the signals really are and runs without PSRAM.
+//   J2 pos (from RJ45 end): 7 PWM FL=IO45, 9 PWM RL=IO42, 10 PWM FR=IO41,
+//   11 PWM RR=IO40, 12 J10=IO39, 14 BRK L=IO38, 15 BRK R=IO37, 16 SDA=IO36,
+//   17 SCL=IO35. J1 (VBUS row) is correct as designed.
+#ifdef CARRIER_REV3
+static const int PIN_PWM[4]   = {45, 42, 41, 40};   // FL RL FR RR (IO45 is the VDD_SPI strap: R1 pulls it low)
+static const int PIN_BRAKE[2] = {38, 37};            // L R
+#define PIN_J10       39
+#define PIN_SDA       36
+#define PIN_SCL       35
+#else
 static const int PIN_PWM[4]   = {38, 39, 40, 41};   // header pins 34, 32, 31, 30
+static const int PIN_BRAKE[2] = {45, 46};            // header pins 27, 26
+#define PIN_J10       42
+#define PIN_SDA       47
+#define PIN_SCL       48
+#endif
 static const int PIN_SPEED[4] = {15, 16, 17, 18};   // 10 k / 15 k divider from 5 V (3.0 V)
 static const int PIN_DIR[2]   = {3, 44};             // header pins 14, 19
-static const int PIN_BRAKE[2] = {45, 46};            // header pins 27, 26
 #define PIN_IBUS_RX    2
 #define PIN_VBAT       1     // backup battery divider (ADC1), 200 k / 10 k for up to 60 V
-// Carrier J10 pin 2 = GPIO 42, with a 10 k pull-down. The j10Mode setting
+// Carrier J10 pin 2 (PIN_J10 above), with a 10 k pull-down. The j10Mode setting
 // picks its use: Off (1-0-2 main switch), Pololu power switch (a high pulse
 // on its OFF pin switches everything off) or GNSS module (its TX wire, UART RX).
-#define PIN_J10       42
 // microSD slot on the Waveshare board (SPI, own bus)
 #define SD_SCK         7
 #define SD_MISO        5
@@ -54,8 +73,6 @@ static const int PIN_BRAKE[2] = {45, 46};            // header pins 27, 26
 #define SD_CS          4
 #define SD_SPI_MHZ    20
 #define PIN_ESTOP     21     // NC contact to GND; HIGH = pressed or wire broken
-#define PIN_SDA       47
-#define PIN_SCL       48
 #define I2C_HZ    400000
 
 // ------------------------------------------------------------- I2C devices --

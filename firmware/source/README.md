@@ -4,6 +4,30 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.10.0: carrier Rev 3 pin map (the real fix)
+
+The crashes and the silent I2C chips on carrier RCB-1 Rev 3 had one cause: its
+J2 socket row (the ESP's IO20…IO33 side) is mirrored end to end. On the real
+Waveshare board that row starts with IO20 at the RJ45 end; Rev 3 was drawn
+with IO33 there. So every J2 signal reaches a different GPIO than planned, and
+three of them (SDA, SCL, brake R) sit on the ESP's PSRAM pins 36, 35, 37,
+which corrupted the PSRAM. The VBUS row (J1) and all GND pins are correct.
+
+`env:rover` is now built for Rev 3: pins remapped to where the signals really
+are, PSRAM not used. No change to the board.
+
+| Signal | Rev 3 GPIO | Designed GPIO |
+|---|---|---|
+| PWM FL / RL / FR / RR | 45 / 42 / 41 / 40 | 38 / 39 / 40 / 41 |
+| Brake L / R | 38 / 37 | 45 / 46 |
+| J10 | 39 | 42 |
+| SDA / SCL | 36 / 35 | 47 / 48 |
+
+Without PSRAM: no crash recording, short console/debug history, no GNSS
+track on the map. Everything that drives the rover works. `env:rover-rev4`
+keeps the designed pin map with PSRAM, for a carrier with J2 corrected.
+Changing between the two builds needs a USB install.
+
 ## New in 2.9.15: quiet console
 
 - Console `status off` stops the once-a-second status line (kept across restarts); `status on` brings it back. `status` still prints it once.
