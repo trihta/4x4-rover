@@ -4,6 +4,10 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.10.6
+
+- RAM low points name the web request again (2.10.5 showed only "GET" / "POST": the address is cleared once a request is done, so it is now read inside the request).
+
 ## New in 2.10.5: console fixes
 
 - USB console: every line now ends in CR LF, so PuTTY no longer draws a staircase (no "Implicit CR in every LF" needed).

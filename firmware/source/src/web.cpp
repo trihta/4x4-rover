@@ -910,11 +910,18 @@ void webTask(void *) {
   server.on("/api/pad/forget", HTTP_POST, handlePadForget);
   server.on("/api/update", HTTP_POST, handleUpdateDone, handleUpdateUpload);
   server.onNotFound([]() { server.send(404, "text/plain", "not found"); });
+  // RAM low points: note which request was being served (the URI is
+  // cleared once handleClient returns, so it is read here, inside the request)
+  server.addMiddleware([](WebServer &s, Middleware::Callback next) {
+    bool r = next();
+    if (memDropped()) memMarkf("%s %s", s.method() == HTTP_GET ? "GET" : "POST", s.uri().c_str());
+    return r;
+  });
   server.begin();
   Con.printf("Web UI on port %u, API docs at /docs\n", port);
   for (;;) {
     server.handleClient();
-    if (memDropped()) memMarkf("%s %s", server.method() == HTTP_GET ? "GET" : "POST", server.uri().c_str());
+    if (memDropped()) memMark("web, between requests");
     vTaskDelay(pdMS_TO_TICKS(2));
   }
 }
