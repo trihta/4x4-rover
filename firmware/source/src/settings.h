@@ -81,6 +81,8 @@ struct Settings {
   char statusCards[64];        // Status tab layout: card ids in order, ":w" = full width; missing = hidden
   // v9: IMU (GY-521 on J17) lies chip side down: turned 180 deg about its pin row
   bool imuFlip;
+  // v10: controller brake fades in over this time (PWM on the brake pins); 0 = at once
+  float brakeRampS;
 };
 
 // SettingType: T_STR and T_PASS are char buffers of (max + 1) bytes, min = shortest

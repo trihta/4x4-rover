@@ -4,6 +4,15 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.11.0: brake fade-in
+
+- The controller brake (shorts the motor windings) now fades in instead of switching hard: the brake pins are driven with PWM (1 kHz) and the brake level rises from 0 to full over **Settings › Driving › Brake fade-in time** (default 0.5 s; 0 = at once, the old behaviour). Released at once when you drive again.
+- Holds as before at standstill: after the fade-in the brake is fully on.
+- Unchanged interlock: a side gets PWM only while its brake is fully off, and its brake only while its PWM is 0.
+- The output test still switches the brake fully on or off.
+- Settings layout v10 (one field appended); older settings are kept. Fresh defaults now also set the v9 field.
+- To check at the first motor test: that the ZS-X11H brake input follows the PWM (braking gets stronger over the fade-in, no buzzing or jerking). If it does not, set the fade-in time to 0.
+
 ## New in 2.10.6
 
 - RAM low points name the web request again (2.10.5 showed only "GET" / "POST": the address is cleared once a request is done, so it is now read inside the request).

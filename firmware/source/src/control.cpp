@@ -47,6 +47,7 @@ static uint32_t batLowSince = 0;
 static bool tiltLatched = false;
 static uint32_t tiltSince = 0;
 static int pwmMax = 0;
+static float brakeLvl[2] = {1, 1};   // 0..1, how much of the controller brake is applied
 // output test state
 static float otDuty[4] = {0, 0, 0, 0};
 static bool otRev[2] = {false, false};
@@ -68,8 +69,9 @@ void controlInit() {
   const Settings &c = g.cfg;
   for (int s = 0; s < 2; s++) {
     pinMode(PIN_DIR[s], OUTPUT);
-    pinMode(PIN_BRAKE[s], OUTPUT);
-    digitalWrite(PIN_BRAKE[s], c.brakeOnHigh ? HIGH : LOW);   // brakes on
+    // brake pins: PWM, so the brake can fade in (0 = off, full = on)
+    ledcAttach(PIN_BRAKE[s], BRAKE_PWM_HZ, BRAKE_PWM_BITS);
+    ledcWrite(PIN_BRAKE[s], c.brakeOnHigh ? (1 << BRAKE_PWM_BITS) - 1 : 0);   // brakes on
   }
   pwmMax = (1 << PWM_BITS) - 1;
   for (int w = 0; w < 4; w++) {
@@ -407,6 +409,10 @@ void controlTask(void *) {
       sideStall[s] = stallLatch[2 * s] || stallLatch[2 * s + 1];
       float spd = fmaxf(fabsf(pps[2 * s]), fabsf(pps[2 * s + 1]));
       sideStep(side[s], sideStall[s] ? 0 : target[s], brake || sideStall[s], cut, dt, now, sideParams, spd, pulsesSeen);
+      // the brake fades in (no jolt, less current in the windings); off at once
+      if (!side[s].brake) brakeLvl[s] = 0;
+      else if (c.brakeRampS <= 0) brakeLvl[s] = 1;
+      else brakeLvl[s] = fminf(1.0f, brakeLvl[s] + dt / c.brakeRampS);
     }
 
     // ---- slip detection
@@ -507,7 +513,11 @@ void controlTask(void *) {
       bool inv = s == 0 ? c.invertLeft : c.invertRight;
       bool motorFwd = side[s].fwd != inv;
       digitalWrite(PIN_DIR[s], (motorFwd == c.dirFwdHigh) ? HIGH : LOW);
-      digitalWrite(PIN_BRAKE[s], (side[s].brake == c.brakeOnHigh) ? HIGH : LOW);
+      // brake level as PWM; the output test sets it fully on or off
+      float lvl = testOn ? (side[s].brake ? 1.0f : 0.0f) : brakeLvl[s];
+      const int bmax = (1 << BRAKE_PWM_BITS) - 1;
+      int v = lroundf(lvl * bmax);
+      ledcWrite(PIN_BRAKE[s], c.brakeOnHigh ? v : bmax - v);
     }
     bool driving = false;
     for (int w = 0; w < 4; w++) {

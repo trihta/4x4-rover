@@ -11,13 +11,14 @@
 #include <string.h>
 
 static const uint32_t SETTINGS_MAGIC = 0x52565331;   // "RVS1"
-static const uint16_t SETTINGS_VERSION = 9;
+static const uint16_t SETTINGS_VERSION = 10;
 // Older layouts are a prefix of this one: their bytes are kept and the newer fields get defaults.
 static const uint16_t SETTINGS_V5_SIZE = offsetof(Settings, revPauseMs);
 static const uint16_t SETTINGS_V6_SIZE = offsetof(Settings, magMount);
 static const uint16_t SETTINGS_V7_SIZE = offsetof(Settings, statusCards);
 // v8 ended with statusCards; the struct is 4-byte aligned, so round up to what sizeof was then
 static const uint16_t SETTINGS_V8_SIZE = (offsetof(Settings, imuFlip) + 3) & ~3;
+static const uint16_t SETTINGS_V9_SIZE = (offsetof(Settings, brakeRampS) + 3) & ~3;
 
 #define OFS(member) (uint16_t)offsetof(Settings, member)
 #define TRIM(i) (uint16_t)(offsetof(Settings, trim) + sizeof(float) * (i))
@@ -44,6 +45,7 @@ const SettingDesc SETTINGS[] = {
   {"revPauseMs",  "Pause before reversing (ms)", "Driving",     T_U16,   OFS(revPauseMs), 100, 3000, 0, nullptr},
   {"revWaitStop", "Reverse only once the wheels have stopped (needs wheel pulses)", "Driving", T_BOOL, OFS(revWaitStop), 0, 1, 0, nullptr},
   {"softBrake",   "Stick released: brake only once slow (needs wheel pulses)", "Driving", T_BOOL, OFS(softBrake), 0, 1, 0, nullptr},
+  {"brakeRampS",  "Brake fade-in time (s, 0 = at once)", "Driving", T_FLOAT, OFS(brakeRampS), 0, 3, 0, nullptr},
   {"steerGain",   "RC steering gain",            "Driving",     T_FLOAT, OFS(steerGain), 0.1f, 1, 0, nullptr},
   {"speedCtl",    "Per-wheel speed control",     "Speed control", T_BOOL, OFS(speedCtl), 0, 1, 0, nullptr},
   {"kp",          "Kp",                          "Speed control", T_FLOAT, OFS(kp), 0, 5, 0, nullptr},
@@ -170,6 +172,10 @@ static void v7Defaults(Settings &s) {
   s.magR = 0;
 }
 
+static void v10Defaults(Settings &s) {
+  s.brakeRampS = 0.5f;
+}
+
 static void v9Defaults(Settings &s) {
   s.imuFlip = false;
 }
@@ -244,6 +250,8 @@ void settingsDefaults(Settings &s) {
   v6Defaults(s);
   v7Defaults(s);
   v8Defaults(s);
+  v9Defaults(s);
+  v10Defaults(s);
 }
 
 void settingsTerminateStrings(Settings &s) {
@@ -371,8 +379,9 @@ bool settingsFromBlob(const void *blob, size_t len, Settings &s, bool &migrated)
     memcpy(&s, blob, sizeof(Settings));
     ok = s.magic == SETTINGS_MAGIC && s.version == SETTINGS_VERSION && s.size == sizeof(Settings);
   } else if (blob && (len == SETTINGS_V5_SIZE || len == SETTINGS_V6_SIZE || len == SETTINGS_V7_SIZE ||
-                      len == SETTINGS_V8_SIZE)) {
-    uint16_t ver = len == SETTINGS_V5_SIZE ? 5 : len == SETTINGS_V6_SIZE ? 6 : len == SETTINGS_V7_SIZE ? 7 : 8;
+                      len == SETTINGS_V8_SIZE || len == SETTINGS_V9_SIZE)) {
+    uint16_t ver = len == SETTINGS_V5_SIZE ? 5 : len == SETTINGS_V6_SIZE ? 6 : len == SETTINGS_V7_SIZE ? 7
+                 : len == SETTINGS_V8_SIZE ? 8 : 9;
     memset(&s, 0, sizeof(s));
     memcpy(&s, blob, len);
     ok = s.magic == SETTINGS_MAGIC && s.version == ver && s.size == len;
@@ -380,7 +389,8 @@ bool settingsFromBlob(const void *blob, size_t len, Settings &s, bool &migrated)
       if (ver < 6) v6Defaults(s);
       if (ver < 7) v7Defaults(s);
       if (ver < 8) v8Defaults(s);
-      v9Defaults(s);
+      if (ver < 9) v9Defaults(s);
+      v10Defaults(s);
       s.version = SETTINGS_VERSION;
       s.size = sizeof(Settings);
       migrated = true;

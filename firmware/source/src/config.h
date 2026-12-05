@@ -10,7 +10,7 @@
 #ifndef FW_VARIANT
 #define FW_VARIANT ""
 #endif
-#define FW_VERSION "2.10.6" FW_VARIANT
+#define FW_VERSION "2.11.0" FW_VARIANT
 
 // ---------------------------------------------------------------- Ethernet --
 // W5500 on SPI. Defaults match the Waveshare ESP32-S3-ETH.
@@ -138,3 +138,5 @@ static const int PIN_DIR[2]   = {3, 44};             // header pins 14, 19
 #define STATS_SAVE_S        120
 #define PWM_FREQ_HZ         10000
 #define PWM_BITS            10
+#define BRAKE_PWM_HZ        1000   // controller brake pins: fade-in by PWM
+#define BRAKE_PWM_BITS      10
