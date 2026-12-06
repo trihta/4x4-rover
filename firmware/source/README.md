@@ -4,6 +4,8 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+Built by Tilen with Claude (Anthropic), 2026. See `FROM_CLAUDE.md`.
+
 ## New in 2.12.0: Pi link protocol version 4
 
 The UDP link to the Pi is redesigned for navigation and mapping. **Versions 2 and 3 are gone**: update `tools/rover_link.py` on the Pi together with the firmware. Everything is described in **`docs/PROTOCOL.md`**.
