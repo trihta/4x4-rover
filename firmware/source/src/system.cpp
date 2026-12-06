@@ -395,6 +395,15 @@ void systemTask(void *) {
       }
     }
 
+    {
+      Guard lk;
+      g.sys.shutdownLeftS = sdPhase == 1 ? (uint16_t)min<uint32_t>(sdLeft, 0xFFFE) : sdPhase == 2 ? 0 : 0xFFFF;
+    }
+    if (sy.beepReq) {                    // asked by the Pi (MSG_ACTION beep)
+      { Guard lk; g.sys.beepReq = false; }
+      play({{2700, 2}, {0, 1}, {2700, 2}});
+    }
+
     // ---- aux outputs
     uint16_t wanted = sy.auxWanted & 0x3F;
     if (d.rcLight) wanted |= 1 << AUX_LIGHT;

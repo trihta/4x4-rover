@@ -14,7 +14,15 @@ struct SensorData {
   bool imuOk = false, inaOk = false, adsOk = false, panelOk = false;
   float roll = 0, pitch = 0;            // degrees
   float ax = 0, ay = 0, az = 1;         // g
-  float gx = 0, gy = 0, gz = 0;         // deg/s
+  float gx = 0, gy = 0, gz = 0;         // deg/s, bias removed
+  // for the Pi link: running integrals, so the net task can average over its own interval
+  double gyroInt[3] = {0, 0, 0};        // rad, integral of the gyro (bias removed) since boot
+  double accInt[3] = {0, 0, 0};         // m/s, integral of the acceleration since boot
+  uint32_t imuSamples = 0;              // IMU readings since boot
+  int64_t imuUs = 0;                    // esp_timer time of the newest reading (0 = none yet)
+  float gyroBias[3] = {0, 0, 0};        // deg/s removed (boot calibration + tracking at standstill)
+  float imuTemp = NAN;                  // °C
+  bool imuStationary = false;           // standstill: gyro bias being tracked
   float vbat = 0, current = 0, power = 0;
   bool vbatValid = false;
   float temp[4] = {0, 0, 0, 0};         // 0 left ctrl, 1 right ctrl, 2 battery, 3 ambient
@@ -34,6 +42,7 @@ struct SensorData {
   float heading = 0;                    // degrees from true north (declination added), 0-360
   float magH = 0;                       // horizontal field after calibration, µT
   bool magDisturbed = false;            // field differs >25 % from the calibrated one: heading unreliable
+  int64_t magUs = 0;                    // esp_timer time of the newest compass reading
   float calSpan[2] = {0, 0};            // calibration in progress: X and Y span so far, µT
   char magMsg[96] = "";                 // result of the last calibration
   uint32_t faults = 0;
@@ -45,10 +54,12 @@ extern volatile uint8_t g_magCmd;
 
 struct PiInput {
   bool valid = false;
-  uint32_t ms = 0;
+  uint32_t ms = 0;                   // last valid MSG_CMD
   uint16_t seq = 0;
-  int16_t left = 0, right = 0;
-  uint8_t flags = 0;
+  uint32_t session = 0;              // client that sent it
+  uint8_t mode = 0;                  // DRIVE_NORMALIZED or DRIVE_VELOCITY
+  float left = 0, right = 0;         // -1..1 or m/s
+  uint8_t flags = 0;                 // CMD_*
   bool shutdownAck = false;
 };
 
@@ -93,6 +104,9 @@ struct GnssData {
   float course = 0;                  // degrees, 0 north
   bool fenceSet = false, outside = false;
   float homeDist = -1;               // m, -1 = no home
+  bool homeSet = false;
+  float geoidSep = NAN;              // m, ellipsoid height = alt + geoidSep
+  uint16_t fixCount = 0;             // +1 per new position
 };
 
 // Output test (web page, Drive tab): fixed values for the motor driver
@@ -146,6 +160,17 @@ struct DriveData {
   uint32_t loopPeriodMaxBootUs = 0, loopWorkMaxBootUs = 0;
   uint32_t loopLate = 0;                              // late cycles since power-up
   uint32_t loopPeriodMaxRecUs = 0;                    // worst since the recorder last took it (it resets this)
+  // for the Pi link
+  int64_t cycleUs = 0;              // esp_timer time of this control cycle
+  uint32_t inhibit = 0;             // INH_* (protocol.h): why Pi commands don't move the rover
+  uint32_t limits = 0;              // LIM_*: what changes the command now
+  uint8_t sideFlags[2] = {0, 0};    // SIDE_*
+  bool motorsReady = false;         // contactor closed and controllers booted
+  // odometry: wheel distance + gyro yaw
+  float odomX = 0, odomY = 0, odomYaw = 0;   // m, m, rad (-pi..pi)
+  float odomV = 0, odomW = 0;                // m/s, rad/s
+  float odomDist = 0;                        // m, sum of |distance|
+  uint16_t odomResets = 0;
   uint32_t faults = 0;
 };
 
@@ -166,7 +191,11 @@ struct SysData {
   bool wifiUp = false;                // joined a network
   bool j10Mismatch = false;
   bool logCardOk = false;
-  bool clockSet = false;              // real time known (browser, internet or GNSS)
+  bool clockSet = false;              // real time known (browser, internet, GNSS or the Pi)
+  uint32_t bootId = 0;                // random at every start (Pi link session id)
+  uint16_t shutdownLeftS = 0xFFFF;    // shutdown running: seconds until power is cut
+  bool beepReq = false;               // the Pi asked for a beep (system task)
+  bool odomResetReq = false;          // the Pi asked to zero the odometry (control task)
   uint32_t faults = 0;
 };
 

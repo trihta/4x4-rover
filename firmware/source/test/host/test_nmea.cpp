@@ -40,6 +40,7 @@ TEST(nmea_gga_fix) {
   CHECK_NEAR(fx.alt, 400.4, 1e-3);
   CHECK_NEAR(fx.lat, 46.0 + 3.4166 / 60, 1e-7);
   CHECK_NEAR(fx.lon, 14.0 + 30.348 / 60, 1e-7);
+  CHECK_NEAR(fx.geoidSep, 43.1, 1e-3);
 }
 
 TEST(nmea_gga_south_west) {
@@ -57,6 +58,16 @@ TEST(nmea_gga_no_fix_and_empty_fields) {
   CHECK(fx.q == 0);
   CHECK(std::isnan(fx.lat));
   CHECK_NEAR(fx.hdop, 99.99, 1e-3);
+  CHECK(std::isnan(fx.geoidSep));   // empty field: unknown
+}
+
+TEST(nmea_gga_short_sentence_no_geoid) {
+  NmeaFix fx;
+  parse(sentence("GPGGA,120000.00,4603.41660,N,01430.34800,E,1,08,1.20,295.0"), fx);   // ends after altitude
+  CHECK(fx.gga && fx.q == 1);
+  CHECK(std::isnan(fx.geoidSep));
+  parse(sentence("GPGGA,120000.00,4603.41660,N,01430.34800,E,1,08,1.20,295.0,M,-12.5,M,,"), fx);
+  CHECK_NEAR(fx.geoidSep, -12.5, 1e-4);
 }
 
 TEST(nmea_gga_bad_position_is_no_fix) {

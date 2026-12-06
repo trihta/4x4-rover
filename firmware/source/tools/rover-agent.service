@@ -1,6 +1,6 @@
 # Powers the Raspberry Pi off cleanly when the rover shuts down.
 # Install:
-#   sudo cp rover_link.py /usr/local/bin/rover_link.py
+#   sudo cp rover_link.py rover_proto.py /usr/local/bin/   (both: rover_link imports rover_proto)
 #   sudo cp rover-agent.service /etc/systemd/system/
 #   sudo systemctl enable --now rover-agent
 [Unit]

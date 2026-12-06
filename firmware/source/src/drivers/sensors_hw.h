@@ -138,11 +138,16 @@ public:
     ax = s16(0) / 8192.0f;
     ay = s16(2) / 8192.0f;
     az = s16(4) / 8192.0f;
+    temp = s16(6) / 340.0f + 36.53f;   // chip temperature, same read
     gx = s16(8) / 65.5f - bx;
     gy = s16(10) / 65.5f - by;
     gz = s16(12) / 65.5f - bz;
     return true;
   }
+  float temp = NAN;                     // °C, from the last read
+  float biasX() const { return bx; }
+  float biasY() const { return by; }
+  float biasZ() const { return bz; }
   // Average the gyro while standing still to remove its offset.
   void calibrate(int samples) {
     float sx = 0, sy = 0, sz = 0, ax, ay, az, gx, gy, gz;

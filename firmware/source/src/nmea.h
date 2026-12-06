@@ -9,6 +9,7 @@ struct NmeaFix {
   bool gga = false, rmc = false;      // set when a sentence of that type was parsed; the caller clears them
   uint8_t q = 0, sats = 0;            // GGA fix quality (0 none, 1 GPS, 2 DGPS/SBAS, 4/5 RTK, 6 estimated)
   float hdop = 99, alt = 0, speed = 0, course = 0;   // speed m/s, course degrees
+  float geoidSep = __builtin_nanf("");                // GGA: geoid above the ellipsoid, m (NaN if not sent)
   double lat = __builtin_nan(""), lon = __builtin_nan("");   // NaN until a valid fix
   bool timeOk = false;                // tmv holds a valid UTC date and time from RMC
   struct tm tmv = {};

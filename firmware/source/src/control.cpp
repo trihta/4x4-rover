@@ -48,6 +48,12 @@ static bool tiltLatched = false;
 static uint32_t tiltSince = 0;
 static int pwmMax = 0;
 static float brakeLvl[2] = {1, 1};   // 0..1, how much of the controller brake is applied
+// odometry (wheel distance + gyro yaw)
+static double odomX = 0, odomY = 0;
+static float odomDist = 0;
+static double yawOff = 0, prevYaw = 0;   // double: the gyro integral keeps growing while the rover turns
+static bool yawInit = false;
+static uint16_t odomResets = 0;
 // output test state
 static float otDuty[4] = {0, 0, 0, 0};
 static bool otRev[2] = {false, false};
@@ -57,6 +63,16 @@ static bool otStallLatch[4] = {false, false, false, false};
 static bool otWasOn = false;
 
 // ================================================================= helpers ==
+static float wrapPi(float a) {
+  while (a > (float)M_PI) a -= 2 * (float)M_PI;
+  while (a < -(float)M_PI) a += 2 * (float)M_PI;
+  return a;
+}
+
+// metres per speed pulse and top speed (normalized 1.0) in m/s
+static float metresPerTick(const Settings &c) { return (float)M_PI * c.wheelDiam / 1000.0f / c.ppr; }
+static float topSpeed(const Settings &c) { return c.maxPps * metresPerTick(c); }
+
 static float deadband(float v) {
   if (fabsf(v) < STICK_DEADBAND) return 0;
   return (v - copysignf(STICK_DEADBAND, v)) / (1.0f - STICK_DEADBAND);
@@ -127,6 +143,7 @@ void controlTask(void *) {
     GnssData gn;
     OutTest ot;
     uint8_t webEvt, padEvt, webMode;
+    bool odomReset;
     bool shutdown, ota;
     uint16_t auxState;
     uint32_t motorsOnSince;
@@ -148,9 +165,13 @@ void controlTask(void *) {
       auxState = g.sys.auxState;
       motorsOnSince = g.sys.motorsOnSince;
       webMode = g.sys.webMode;
+      odomReset = g.sys.odomResetReq;
+      g.sys.odomResetReq = false;
     }
 
     // ---- wheel speed
+    float mpt = metresPerTick(c);
+    float dsW[4];
     for (int w = 0; w < 4; w++) {
       uint32_t cnt = pulseCount[w];
       uint32_t d = cnt - lastPulse[w];
@@ -159,6 +180,27 @@ void controlTask(void *) {
       int sign = side[w < 2 ? 0 : 1].fwd ? 1 : -1;
       ticks[w] += sign * (int32_t)d;
       pps[w] = pps[w] * 0.8f + (sign * (float)d / dt) * 0.2f;
+      dsW[w] = sign * (float)d * mpt;
+    }
+
+    // ---- odometry: mean distance of the two sides, heading from the gyro
+    // (skid steering slips in turns, so the wheels can't give the heading).
+    // Without an IMU the heading stays where it was.
+    {
+      double yawNow = sn.gyroInt[2];
+      if (!yawInit || odomReset) {
+        if (odomReset) { odomX = odomY = 0; odomResets++; }
+        yawOff = yawNow;
+        prevYaw = yawNow;
+        yawInit = true;
+      }
+      if (!sn.imuOk) yawNow = prevYaw;
+      float ds = ((dsW[0] + dsW[1]) * 0.5f + (dsW[2] + dsW[3]) * 0.5f) * 0.5f;
+      double mid = 0.5 * (prevYaw + yawNow) - yawOff;
+      odomX += ds * cos(mid);
+      odomY += ds * sin(mid);
+      odomDist += fabsf(ds);
+      prevYaw = yawNow;
     }
 
     uint32_t faults = 0;
@@ -174,10 +216,15 @@ void controlTask(void *) {
       rcArmed = false;
     }
     bool piAlive = pi.valid && (now - pi.ms) < PI_TIMEOUT_MS;
+    // The Pi arms with its enable flag going 0 -> 1. While its commands are
+    // missing the last flag is kept, so after a link loss an enable that is
+    // still 1 does not re-arm: the Pi has to send 0, then 1 again.
     bool piEn = piAlive && (pi.flags & CMD_ENABLE);
-    if (piEn && !piEnPrev) piArmed = true;
+    if (piAlive) {
+      if (piEn && !piEnPrev) piArmed = true;
+      piEnPrev = piEn;
+    }
     if (!piEn) piArmed = false;
-    piEnPrev = piEn;
     bool webAlive = web.valid && (now - web.ms) < WEB_TIMEOUT_MS;
     // Gamepad: the Bluetooth link itself is the heartbeat. A lost pad is
     // reported as disconnected within the 400 ms supervision timeout.
@@ -262,6 +309,29 @@ void controlTask(void *) {
     }
     if (tiltLatched) faults |= F_TILT;
 
+    // ---- why the Pi can't drive now (for the Pi link; independent of the mode)
+    uint32_t inhibit = 0, limits = 0;
+    {
+      bool fenceHold = (c.fenceAction != 0 && gn.fenceSet) &&
+                       ((c.fenceAction == 2 && gn.outside && gn.active && gn.fix > 0 && (now - gn.ms) < 3000) ||
+                        (c.fixLostStop && !(gn.active && gn.fix > 0 && (now - gn.ms) < 3000)));
+      if (mode != MODE_PI) inhibit |= INH_NOT_PI_MODE;
+      if (rcAlive && rcArmed && ibus.on(RC_CH_OVERRIDE)) inhibit |= INH_RC_OVERRIDE;
+      if (rcAlive && !armSw) inhibit |= INH_RC_DEADMAN;
+      if (!rcAlive && c.requireRc) inhibit |= INH_RC_REQUIRED;
+      if (!piAlive) inhibit |= INH_LINK;
+      else if (!(pi.flags & CMD_ENABLE)) inhibit |= INH_NOT_ENABLED;
+      if (estop) inhibit |= INH_ESTOP;
+      if (tiltLatched) inhibit |= INH_TILT;
+      if (batCutoff) inhibit |= INH_BATTERY;
+      if (tempStop) inhibit |= INH_TEMP;
+      if (shutdown) inhibit |= INH_SHUTDOWN;
+      if (ota) inhibit |= INH_UPDATE;
+      if (fenceHold && !piArmed) inhibit |= INH_FENCE;
+      if (testOn) inhibit |= INH_OUTPUT_TEST;
+      if (!batPresent) inhibit |= INH_NO_BATTERY;
+    }
+
     // ---- decide who drives
     float L = 0, R = 0;
     bool brake = false, cut = false;
@@ -339,8 +409,18 @@ void controlTask(void *) {
       } else {
         state = ST_PI;
         src = SRC_PI;
-        L = constrain(pi.left, -1000, 1000) / 1000.0f;
-        R = constrain(pi.right, -1000, 1000) / 1000.0f;
+        float l = pi.left, r = pi.right;
+        if (pi.mode == DRIVE_VELOCITY) {
+          float vmax = topSpeed(c);
+          l /= vmax;
+          r /= vmax;
+        }
+        // more than top speed: both sides scaled down together (the curve stays the same)
+        float m = fmaxf(fabsf(l), fabsf(r));
+        if (m > 1.0f) { l /= m; r /= m; limits |= LIM_SPEED_SAT; }
+        L = l;
+        R = r;
+        if (pi.flags & CMD_BRAKE) { L = R = 0; brake = true; }
       }
     } else {                                             // standalone: web joystick or gamepad
       if (rcAlive && !armSw) {
@@ -378,20 +458,24 @@ void controlTask(void *) {
       }
     }
     bool armed = src != SRC_NONE;
+    if (piEn && !piArmed) inhibit |= INH_NEED_REARM;
 
     // ---- shaping
     if (fenceLimit) {
       float m = fmaxf(fabsf(L), fabsf(R));
-      if (m > c.fenceSlow) { L *= c.fenceSlow / m; R *= c.fenceSlow / m; }
+      if (m > c.fenceSlow) { L *= c.fenceSlow / m; R *= c.fenceSlow / m; limits |= LIM_FENCE_SLOW; }
     }
-    if (sn.bumperFront) { faults |= F_BUMPER; if (L > 0) L = 0; if (R > 0) R = 0; }
-    if (sn.bumperRear)  { faults |= F_BUMPER; if (L < 0) L = 0; if (R < 0) R = 0; }
+    if (sn.bumperFront) { faults |= F_BUMPER; limits |= LIM_BUMPER_FRONT; if (L > 0) L = 0; if (R > 0) R = 0; }
+    if (sn.bumperRear)  { faults |= F_BUMPER; limits |= LIM_BUMPER_REAR; if (L < 0) L = 0; if (R < 0) R = 0; }
     if (L * R < 0) {                                     // turning in place
       float m = fmaxf(fabsf(L), fabsf(R));
-      if (m > c.turnCap) { L *= c.turnCap / m; R *= c.turnCap / m; }
+      if (m > c.turnCap) { L *= c.turnCap / m; R *= c.turnCap / m; limits |= LIM_TURN_CAP; }
     }
     bool motorsReady = (auxState & (1 << AUX_MOTORS)) && (now - motorsOnSince >= CONTACTOR_SETTLE_MS);
-    if (!motorsReady) L = R = 0;
+    if (!motorsReady) {
+      L = R = 0;
+      if (src == SRC_PI) inhibit |= INH_MOTOR_POWER;
+    }
 
     // ---- stall latches hold a side until its command returns to zero
     float target[2] = {L, R};
@@ -422,6 +506,18 @@ void controlTask(void *) {
       float hi = fmaxf(a, b), lo = fminf(a, b);
       slip[s] = fabsf(side[s].out) > 0.05f && hi > 30 && hi > 1.5f * lo;
       if (slip[s]) faults |= F_SLIP_L << s;
+    }
+
+    if (curScale < 0.98f) limits |= LIM_CURRENT;
+    if (powerScale < 1.0f) limits |= LIM_TEMP_HALF;
+    uint8_t sideFlags[2];
+    for (int s = 0; s < 2; s++) {
+      if (sideStall[s]) limits |= LIM_STALL_L << s;
+      if (slip[s]) limits |= LIM_SLIP_L << s;
+      bool rev = (target[s] > 0 && !side[s].fwd) || (target[s] < 0 && side[s].fwd);
+      if (rev) limits |= LIM_REVERSE_L << s;
+      sideFlags[s] = (side[s].brake ? SIDE_BRAKE : 0) | (side[s].fwd ? SIDE_FWD : 0) | (sideStall[s] ? SIDE_STALL : 0) |
+                     (slip[s] ? SIDE_SLIP : 0) | (rev ? SIDE_REVERSING : 0);
     }
 
     // ---- per-wheel duty
@@ -577,6 +673,19 @@ void controlTask(void *) {
       d.loopWorkMaxBootUs = bootWorkMax;
       d.loopLate = late;
       if (period > d.loopPeriodMaxRecUs) d.loopPeriodMaxRecUs = period;
+      d.cycleUs = startUs;
+      d.inhibit = inhibit;
+      d.limits = limits;
+      d.sideFlags[0] = sideFlags[0];
+      d.sideFlags[1] = sideFlags[1];
+      d.motorsReady = motorsReady;
+      d.odomX = (float)odomX;
+      d.odomY = (float)odomY;
+      d.odomYaw = wrapPi((float)fmod(prevYaw - yawOff, 2 * M_PI));
+      d.odomV = (pps[0] + pps[1] + pps[2] + pps[3]) * 0.25f * mpt;
+      d.odomW = sn.imuOk ? sn.gz * DEG_TO_RAD : 0;
+      d.odomDist = odomDist;
+      d.odomResets = odomResets;
       d.faults = faults;
     }
 

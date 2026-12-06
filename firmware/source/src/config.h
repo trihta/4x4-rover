@@ -10,7 +10,7 @@
 #ifndef FW_VARIANT
 #define FW_VARIANT ""
 #endif
-#define FW_VERSION "2.11.0" FW_VARIANT
+#define FW_VERSION "2.12.0" FW_VARIANT
 
 // ---------------------------------------------------------------- Ethernet --
 // W5500 on SPI. Defaults match the Waveshare ESP32-S3-ETH.
@@ -128,7 +128,7 @@ static const int PIN_DIR[2]   = {3, 44};             // header pins 14, 19
 #define CONTROL_HZ          100
 #define PI_TIMEOUT_MS       300
 #define WEB_TIMEOUT_MS      400
-#define TELEMETRY_HZ        20
+#define TELEMETRY_HZ        50   // = PROTO_TELEM_HZ
 #define SUBSCRIBER_TIMEOUT_MS 3000
 #define REV_MAX_WAIT_MS     3000     // reversing: longest wait for the wheels to stop
 #define PRECHARGE_MS       1500     // precharge resistor charges the controllers' capacitors

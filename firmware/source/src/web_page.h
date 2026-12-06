@@ -247,7 +247,7 @@ Standalone mode: left stick throttle, right stick steering, <b>hold LB to drive<
 <select id="keyLevel"><option value="read">Read</option><option value="drive" selected>Drive</option><option value="admin">Admin</option></select>
 <button class="b p" id="keyNew">Create key</button></div><div id="keyShow"></div>
 <p class="note">Read: status, logs, settings. Drive: read, plus arm, drive, mode and the aux channels the Pi may switch. Admin: everything. Programs send the key as the header <code>X-Api-Key</code>. Up to 8 keys.</p></div>
-<div class="card"><h2>Pi link (UDP)</h2><p class="note">The Pi's drive commands come over UDP. They can be signed with a secret (protocol v3), for when they travel over Wi-Fi.</p>
+<div class="card"><h2>Pi link (UDP)</h2><p class="note">The Pi's drive commands come over UDP. They can be signed with a secret, for when they travel over Wi-Fi.</p>
 <div class="row"><button class="b" id="udpShow">Show secret</button><button class="b" id="udpNew">New secret</button></div><div id="udpBox"></div>
 <label class="f" style="margin-top:10px"><span><input type="checkbox" id="udpKey"> Pi commands must be signed with the secret</span></label>
 <p class="note" id="udpKeyMsg">Run <code>rover_link.py --secret &lt;secret&gt;</code> on the Pi before you turn this on, or the Pi can't drive.</p></div>

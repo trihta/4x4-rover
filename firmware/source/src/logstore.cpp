@@ -150,6 +150,30 @@ bool readCrashHead(File &f, CrashHead &h) {
 }
 
 // ------------------------------------------------------------------- events --
+// The newest events, numbered from 1, for the Pi link (MSG_EVENT)
+static const int EV_RING = 8;
+static EventMsg evRing[EV_RING];
+static uint32_t evCount = 0;
+static portMUX_TYPE evMux = portMUX_INITIALIZER_UNLOCKED;
+
+uint32_t logEventCount() {
+  portENTER_CRITICAL(&evMux);
+  uint32_t n = evCount;
+  portEXIT_CRITICAL(&evMux);
+  return n;
+}
+
+bool logEventGet(uint32_t number, EventMsg &out) {
+  bool ok = false;
+  portENTER_CRITICAL(&evMux);
+  if (number >= 1 && number <= evCount && evCount - number < (uint32_t)EV_RING) {
+    out = evRing[(number - 1) % EV_RING];
+    ok = true;
+  }
+  portEXIT_CRITICAL(&evMux);
+  return ok;
+}
+
 void logEvent(const char *type, const char *fmt, ...) {
   EventMsg e;
   e.ms = millis();
@@ -162,6 +186,10 @@ void logEvent(const char *type, const char *fmt, ...) {
   va_end(ap);
   Con.printf("[%s] %s\n", e.type, e.text);
   if (evQueue) xQueueSend(evQueue, &e, 0);
+  portENTER_CRITICAL(&evMux);
+  evRing[evCount % EV_RING] = e;
+  evCount++;
+  portEXIT_CRITICAL(&evMux);
 }
 
 // ------------------------------------------------------------------ SD card --
@@ -622,10 +650,12 @@ void logCardMount() {
   cardTryMount();
 }
 
-void logSetTimeFromBrowser(uint32_t unixTime) {
+void logSetTimeFrom(uint32_t unixTime, const char *source) {
   if (clockKnown() || unixTime < 1700000000) return;
   struct timeval tv = {(time_t)unixTime, 0};
   settimeofday(&tv, nullptr);
   { Guard lk; g.sys.clockSet = true; }
-  logEvent("clock", "time set from the browser");
+  logEvent("clock", "time set from %s", source);
 }
+
+void logSetTimeFromBrowser(uint32_t unixTime) { logSetTimeFrom(unixTime, "the browser"); }

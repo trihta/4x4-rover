@@ -11,7 +11,7 @@
 #include <string.h>
 
 static const uint32_t SETTINGS_MAGIC = 0x52565331;   // "RVS1"
-static const uint16_t SETTINGS_VERSION = 10;
+static const uint16_t SETTINGS_VERSION = 11;
 // Older layouts are a prefix of this one: their bytes are kept and the newer fields get defaults.
 static const uint16_t SETTINGS_V5_SIZE = offsetof(Settings, revPauseMs);
 static const uint16_t SETTINGS_V6_SIZE = offsetof(Settings, magMount);
@@ -19,6 +19,8 @@ static const uint16_t SETTINGS_V7_SIZE = offsetof(Settings, statusCards);
 // v8 ended with statusCards; the struct is 4-byte aligned, so round up to what sizeof was then
 static const uint16_t SETTINGS_V8_SIZE = (offsetof(Settings, imuFlip) + 3) & ~3;
 static const uint16_t SETTINGS_V9_SIZE = (offsetof(Settings, brakeRampS) + 3) & ~3;
+// v10 ended with the float brakeRampS: nothing to round
+static const uint16_t SETTINGS_V10_SIZE = offsetof(Settings, imuMount);
 
 #define OFS(member) (uint16_t)offsetof(Settings, member)
 #define TRIM(i) (uint16_t)(offsetof(Settings, trim) + sizeof(float) * (i))
@@ -66,6 +68,7 @@ const SettingDesc SETTINGS[] = {
   {"requireRc",   "Require RC in Pi mode",       "Safety",      T_BOOL,  OFS(requireRc), 0, 1, 0, nullptr},
   {"tiltLimit",   "Tilt limit (deg)",            "Safety",      T_FLOAT, OFS(tiltLimit), 5, 80, 0, nullptr},
   {"imuFlip",     "IMU lies chip side down",     "Safety",      T_BOOL,  OFS(imuFlip), 0, 1, 0, nullptr},
+  {"imuMount",    "IMU mounting (X arrow on the GY-521)", "Safety", T_SEL, OFS(imuMount), 0, 3, 0, "Arrow forward|Arrow right|Arrow back|Arrow left"},
   {"stallCheck",  "Stall detection (needs speed wires)", "Safety", T_BOOL, OFS(stallCheck), 0, 1, 0, nullptr},
   {"stallS",      "Stall time (s)",              "Safety",      T_FLOAT, OFS(stallS), 0.2f, 10, 0, nullptr},
   {"tempWarn",    "Controller warn (C)",         "Safety",      T_FLOAT, OFS(tempWarn), 20, 120, 0, nullptr},
@@ -176,6 +179,10 @@ static void v10Defaults(Settings &s) {
   s.brakeRampS = 0.5f;
 }
 
+static void v11Defaults(Settings &s) {
+  s.imuMount = 0;
+}
+
 static void v9Defaults(Settings &s) {
   s.imuFlip = false;
 }
@@ -252,6 +259,7 @@ void settingsDefaults(Settings &s) {
   v8Defaults(s);
   v9Defaults(s);
   v10Defaults(s);
+  v11Defaults(s);
 }
 
 void settingsTerminateStrings(Settings &s) {
@@ -379,9 +387,9 @@ bool settingsFromBlob(const void *blob, size_t len, Settings &s, bool &migrated)
     memcpy(&s, blob, sizeof(Settings));
     ok = s.magic == SETTINGS_MAGIC && s.version == SETTINGS_VERSION && s.size == sizeof(Settings);
   } else if (blob && (len == SETTINGS_V5_SIZE || len == SETTINGS_V6_SIZE || len == SETTINGS_V7_SIZE ||
-                      len == SETTINGS_V8_SIZE || len == SETTINGS_V9_SIZE)) {
+                      len == SETTINGS_V8_SIZE || len == SETTINGS_V9_SIZE || len == SETTINGS_V10_SIZE)) {
     uint16_t ver = len == SETTINGS_V5_SIZE ? 5 : len == SETTINGS_V6_SIZE ? 6 : len == SETTINGS_V7_SIZE ? 7
-                 : len == SETTINGS_V8_SIZE ? 8 : 9;
+                 : len == SETTINGS_V8_SIZE ? 8 : len == SETTINGS_V9_SIZE ? 9 : 10;
     memset(&s, 0, sizeof(s));
     memcpy(&s, blob, len);
     ok = s.magic == SETTINGS_MAGIC && s.version == ver && s.size == len;
@@ -390,7 +398,8 @@ bool settingsFromBlob(const void *blob, size_t len, Settings &s, bool &migrated)
       if (ver < 7) v7Defaults(s);
       if (ver < 8) v8Defaults(s);
       if (ver < 9) v9Defaults(s);
-      v10Defaults(s);
+      if (ver < 10) v10Defaults(s);
+      v11Defaults(s);
       s.version = SETTINGS_VERSION;
       s.size = sizeof(Settings);
       migrated = true;

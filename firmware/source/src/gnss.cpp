@@ -274,10 +274,11 @@ void gnssTask(void *) {
       fx.gga = false;
       setClockFromGnss();
       bool fix = fx.q > 0 && !isnan(fx.lat) && !isnan(fx.lon);
-      bool fenceSet, outside = false;
+      bool fenceSet, outside = false, homeSet;
       float homeDist = -1;
       xSemaphoreTake(geoMutex, portMAX_DELAY);
       fenceSet = geo.n >= 3;
+      homeSet = geo.homeSet;
       if (fix && fenceSet) outside = !insidePoly(fx.lat, fx.lon);
       if (fix && geo.homeSet) homeDist = distM(fx.lat, fx.lon, geo.homeLat, geo.homeLon);
       xSemaphoreGive(geoMutex);
@@ -293,11 +294,14 @@ void gnssTask(void *) {
           gn.lat = fx.lat;
           gn.lon = fx.lon;
           gn.alt = fx.alt;
+          gn.geoidSep = fx.geoidSep;
+          gn.fixCount++;
           gn.speed = fx.speed;
           gn.course = fx.course;
           gn.ms = now;
         }
         gn.fenceSet = fenceSet;
+        gn.homeSet = homeSet;
         gn.outside = outside;
         gn.homeDist = homeDist;
       }

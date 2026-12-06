@@ -44,22 +44,18 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <pre id="wsx">ws://rover.local:81/ws?token=TOKEN</pre>
 <p>Get a one-use token (valid 60 s) from <code>GET /api/ws-token</code>, or pass an API key of read level as <code>?key=</code>. With open access neither is needed.</p>
 
-<h2 id="udp">Pi UDP protocol</h2>
-<p>Port <b id="udpPort">9000</b>. Little-endian, packed. Every packet ends with a CRC16-CCITT (start 0xFFFF) over all bytes before it. Magic is <code>0x5652</code>. The rover answers each sender in the version it speaks. Telemetry goes to every address that sent a command or a ping in the last 3 s. No command for 300 ms means FAILSAFE.</p>
-<h3>Version 2</h3>
-<div class="scroll"><table><thead><tr><th>Packet</th><th>Size</th><th>Layout</th></tr></thead><tbody>
-<tr><td>Command, Pi → rover, 20-50 Hz</td><td class="n">18</td><td><code>u16 magic, u8 version=2, u8 type=1, u16 seq, i16 left, i16 right (−1000..1000), u8 flags (1 enable, 4 shutdown ack), u8 0, u16 aux_mask, u16 aux_value, u16 crc</code></td></tr>
-<tr><td>Ping, Pi → rover, ~1 Hz</td><td class="n">10</td><td><code>u16 magic, u8 2, u8 type=3, u16 seq, u8 flags, u8 0, u16 crc</code></td></tr>
-<tr><td>Telemetry, rover → Pi, 20 Hz</td><td class="n">86</td><td><code>u16 magic, u8 2, u8 type=2, u16 seq, u8 state, u8 mode, u8 source, u8 flags (1 armed, 2 shutdown request, 4 standalone), u32 faults, u16 battery mV, i16 current 0.01 A, u8 soc % (255 unknown), i8 temp[4] °C (−128 none), u8 0, i16 roll 0.01°, i16 pitch 0.01°, i16 accel[3] mg, i16 gyro[3] 0.1°/s, i16 out[4] (−1000..1000), i32 ticks[4], i16 pulses/s[4], u16 aux state, u32 uptime ms, u32 work time s, u16 last command seq, u16 crc</code></td></tr>
+<h2 id="udp">Pi UDP protocol (version 4)</h2>
+<p>Port <b id="udpPort">9000</b>. The full description, with every field, is <code>docs/PROTOCOL.md</code> in the firmware folder; <code>tools/rover_link.py</code> is the reference client and <code>tools/rover_sim.py</code> a simulated rover to develop against.</p>
+<p>Every packet: a 24-byte header (<code>u16 magic 0x5652, u8 version 4, u8 type, u16 length, u16 seq, u32 session, u32 peer, u64 time_us</code>), the payload, an 8-byte tag (first 8 bytes of HMAC-SHA256 with the UDP secret over everything before it; zeros while signing is off) and a CRC-16/CCITT-FALSE over everything before it. Little-endian, floats IEEE-754, SI units, NaN = unknown. Any valid packet subscribes its sender for 3 s; no command for 300 ms means FAILSAFE.</p>
+<div class="scroll"><table><thead><tr><th>Type</th><th>Direction</th><th>Bytes</th><th>When</th></tr></thead><tbody>
+<tr><td>0x01 CMD</td><td>Pi → rover</td><td class="n">54</td><td>20-50 Hz: enable, brake, shutdown ack, side speeds (m/s or −1..1), aux and J18 outputs</td></tr>
+<tr><td>0x02 PING</td><td>Pi → rover</td><td class="n">42</td><td>about 1 Hz: subscribe, clock, ask for the configuration</td></tr>
+<tr><td>0x03 ACTION</td><td>Pi → rover</td><td class="n">46</td><td>shutdown, restart, beep, reset odometry, set or clear home</td></tr>
+<tr><td>0x10 TELEM</td><td>rover → Pi</td><td class="n">434</td><td>50 Hz: state, why the Pi can't drive, wheels, odometry, IMU, compass, GNSS, battery, inputs, outputs</td></tr>
+<tr><td>0x11 CONFIG</td><td>rover → Pi</td><td class="n">370</td><td>on subscribe, on change, every 5 s, on request: wheel size, top speed, ramps, limits, aux names</td></tr>
+<tr><td>0x12 EVENT</td><td>rover → Pi</td><td class="n">158</td><td>each event log line</td></tr>
+<tr><td>0x13 ACK / 0x14 NACK</td><td>rover → Pi</td><td class="n">42</td><td>answer to an action / a packet was refused, with the reason</td></tr>
 </tbody></table></div>
-<h3>Version 3</h3>
-<p>Commands and pings carry an 8-byte signature before the CRC: the first 8 bytes of HMAC-SHA256 with the UDP secret (Access tab) over all bytes before the signature. Zeros are fine while "Pi UDP commands need the UDP secret" is off. With it on, version-2 packets are ignored and a signed packet must have a newer sequence number (a new session may start after 2 s of silence).</p>
-<div class="scroll"><table><thead><tr><th>Packet</th><th>Size</th><th>Layout</th></tr></thead><tbody>
-<tr><td>Command</td><td class="n">26</td><td>version 2 command with version=3, then <code>u8 tag[8]</code>, then the CRC</td></tr>
-<tr><td>Ping</td><td class="n">18</td><td>version 2 ping with version=3, then <code>u8 tag[8]</code>, then the CRC</td></tr>
-<tr><td>Telemetry</td><td class="n">106</td><td>the first 84 bytes of version 2 telemetry (version byte 3), then <code>i32 lat 1e-7°, i32 lon 1e-7°, i16 altitude 0.1 m, u16 speed cm/s, u16 course 0.01°, u8 fix, u8 satellites, u16 HDOP 0.01, u8 GNSS flags (1 fence set, 2 outside, 4 data arriving), u8 gamepad (1 connected, 2 dead-man held, 4 slow mode), u16 crc</code></td></tr>
-</tbody></table></div>
-<p><code>tools/rover_link.py</code> implements both versions: <code>monitor</code>, <code>drive</code>, <code>teleop</code>, <code>gamepad</code>, <code>aux</code>, <code>gnss</code>, <code>agent</code>. Add <code>--secret</code> for signed commands.</p>
 
 <h2 id="codes">Codes</h2>
 <div class="scroll"><table><thead><tr><th>Code</th><th>States</th><th>Sources</th><th>Modes</th></tr></thead><tbody id="codes1"></tbody></table></div>

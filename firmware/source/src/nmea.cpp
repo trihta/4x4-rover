@@ -57,6 +57,7 @@ void nmeaParse(char *line, NmeaFix &fx) {
     fx.sats = (uint8_t)atoi(f[7]);
     fx.hdop = f[8][0] ? (float)atof(f[8]) : 99;
     fx.alt = (float)atof(f[9]);
+    fx.geoidSep = (n >= 12 && f[11][0]) ? (float)atof(f[11]) : __builtin_nanf("");
     if (fx.q) {
       fx.lat = nmeaDeg(f[2], f[3], true);
       fx.lon = nmeaDeg(f[4], f[5], false);

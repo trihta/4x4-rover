@@ -24,6 +24,8 @@ static void olderLayout(size_t len, uint16_t version) {
   Settings s = defaults();
   s.maxDuty = 0.42f;                      // a user change that must survive
   strcpy(s.staSsid, "MyHomeWifi");
+  s.brakeRampS = 1.25f;                   // kept from v10 on
+  s.imuMount = 3;                         // not in any older layout
   s.version = version;
   s.size = (uint16_t)len;
   std::vector<uint8_t> blob((uint8_t *)&s, (uint8_t *)&s + len);
@@ -38,7 +40,8 @@ static void olderLayout(size_t len, uint16_t version) {
   CHECK(strcmp(t.statusCards, d.statusCards) == 0);     // newest field: default
   CHECK(t.revPauseMs == d.revPauseMs);
   CHECK(t.imuFlip == d.imuFlip);
-  CHECK(t.brakeRampS == d.brakeRampS);
+  CHECK(t.brakeRampS == (version >= 10 ? 1.25f : d.brakeRampS));
+  CHECK(t.imuMount == d.imuMount);
 }
 
 TEST(settings_upgrade_from_v5_v6_v7) {
@@ -47,6 +50,7 @@ TEST(settings_upgrade_from_v5_v6_v7) {
   olderLayout(offsetof(Settings, statusCards), 7);
   olderLayout((offsetof(Settings, imuFlip) + 3) & ~3, 8);
   olderLayout((offsetof(Settings, brakeRampS) + 3) & ~3, 9);
+  olderLayout(offsetof(Settings, imuMount), 10);
 }
 
 TEST(settings_foreign_or_damaged_blob_gives_defaults) {

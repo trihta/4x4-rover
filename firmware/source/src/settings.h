@@ -83,6 +83,8 @@ struct Settings {
   bool imuFlip;
   // v10: controller brake fades in over this time (PWM on the brake pins); 0 = at once
   float brakeRampS;
+  // v11: which way the GY-521's X arrow points on the rover (0 forward, 1 right, 2 back, 3 left)
+  uint8_t imuMount;
 };
 
 // SettingType: T_STR and T_PASS are char buffers of (max + 1) bytes, min = shortest

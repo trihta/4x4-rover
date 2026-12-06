@@ -38,3 +38,8 @@ void logCardEject();
 void logCardMount();
 // The browser's clock, used when no better time source has set it.
 void logSetTimeFromBrowser(uint32_t unixTime);
+void logSetTimeFrom(uint32_t unixTime, const char *source);   // only if the clock isn't set yet
+// Events for the Pi link: how many since boot, and number n (1-based) if still kept
+uint32_t logEventCount();
+struct EventMsg;
+bool logEventGet(uint32_t number, EventMsg &out);

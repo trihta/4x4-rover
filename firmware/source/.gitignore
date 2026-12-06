@@ -1,1 +1,3 @@
+*.pyc
 .pio/
+__pycache__/

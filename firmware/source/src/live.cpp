@@ -215,10 +215,30 @@ String liveJson() {
   }
 
   r.group("Pi link");
-  r.opt("Last packet age", pi.valid, (now - pi.ms) / 1000.0, 1, "s");
+  r.opt("Last command age", pi.valid, (now - pi.ms) / 1000.0, 1, "s");
   r.opt("Sequence", pi.valid, pi.seq, 0);
-  r.opt("Left", pi.valid, pi.left / 1000.0, 3);
-  r.opt("Right", pi.valid, pi.right / 1000.0, 3);
+  r.text("Command unit", !pi.valid ? "" : pi.mode == 1 ? "m/s" : "-1..1");
+  r.opt("Left", pi.valid, pi.left, 3);
+  r.opt("Right", pi.valid, pi.right, 3);
+  r.flag("Enable", pi.valid && (pi.flags & 1));
+  r.flag("Brake", pi.valid && (pi.flags & 2));
+  {
+    char hx[12];
+    snprintf(hx, sizeof(hx), "0x%08lX", (unsigned long)d.inhibit);
+    r.text("Blocked by (bits)", hx);
+    snprintf(hx, sizeof(hx), "0x%08lX", (unsigned long)d.limits);
+    r.text("Limited by (bits)", hx);
+  }
+  r.group("Odometry");
+  r.num("X", d.odomX, 2, "m");
+  r.num("Y", d.odomY, 2, "m");
+  r.num("Heading (gyro)", d.odomYaw * 57.29578f, 1, "°");
+  r.num("Speed", d.odomV, 2, "m/s");
+  r.num("Turn rate", d.odomW * 57.29578f, 1, "°/s");
+  r.num("Distance since power-up", d.odomDist, 1, "m");
+  r.flag("IMU at standstill (bias tracked)", sn.imuStationary);
+  r.num("Gyro offset Z", sn.gyroBias[2], 2, "°/s");
+  r.opt("IMU temperature", !isnan(sn.imuTemp), sn.imuTemp, 1, "°C");
 
   r.group("Web driving");
   r.opt("Last command age", web.valid, (now - web.ms) / 1000.0, 1, "s");

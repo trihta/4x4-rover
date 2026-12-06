@@ -15,3 +15,6 @@ g++ -std=c++17 -O1 -g -Wall -Wextra -Wno-unused-parameter \
     $SRC/nmea.cpp $SRC/pkcheck.cpp $SRC/telrec.cpp $SRC/names.cpp $SRC/settings_core.cpp $SRC/drive_logic.cpp \
     -o "$OUT"
 "$OUT"
+# Pi link protocol: firmware vs Python byte for byte, then the client against the simulator
+python3 ../proto/cross_test.py
+python3 ../proto/link_test.py | tail -1

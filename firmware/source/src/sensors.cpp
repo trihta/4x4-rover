@@ -4,6 +4,7 @@
 //  Missing devices are retried every 5 s, so they can be plugged in later.
 // ============================================================================
 #include <Arduino.h>
+#include <esp_timer.h>
 #include "config.h"
 #include "state.h"
 #include "logstore.h"
@@ -119,6 +120,19 @@ struct Compass {
   }
 };
 
+// GY-521 axes to rover axes (X forward, Y left, Z up): chip side down = 180°
+// about its X axis, then its X arrow turned imuMount x 90° clockwise from forward.
+static void imuToRover(const Settings &c, float &x, float &y, float &z) {
+  if (c.imuFlip) { y = -y; z = -z; }
+  float mx = x, my = y;
+  switch (c.imuMount & 3) {
+    case 1: x = my; y = -mx; break;    // arrow right
+    case 2: x = -mx; y = -my; break;   // arrow back
+    case 3: x = -my; y = mx; break;    // arrow left
+    default: break;
+  }
+}
+
 void sensorTask(void *) {
   PowerMonitor ina;
   MPU6050 imu;
@@ -151,6 +165,14 @@ void sensorTask(void *) {
   float shunt = c.shuntMohm;
   float roll = 0, pitch = 0, ax = 0, ay = 0, az = 1, gx = 0, gy = 0, gz = 0;
   bool firstImu = true;
+  // for the Pi link: integrals, standstill bias tracking, sample time
+  double gyroInt[3] = {0, 0, 0}, accInt[3] = {0, 0, 0};
+  uint32_t imuSamples = 0;
+  int64_t imuUs = 0, prevImuUs = 0, magUs = 0;
+  float resid[3] = {0, 0, 0};          // deg/s, bias change since the boot calibration
+  uint32_t stillSince = 0;
+  bool stationary = false, wheelsStill = false;
+  float imuTemp = NAN;
   float vbat = 0, amps = 0;
   bool vbatValid = false;
   float temps[4] = {0, 0, 0, 0};
@@ -175,8 +197,42 @@ void sensorTask(void *) {
     // ---- IMU, complementary filter
     float rax, ray, raz, rgx, rgy, rgz;
     if (imuOk && imu.read(rax, ray, raz, rgx, rgy, rgz)) {
+      int64_t tUs = esp_timer_get_time();
       ax = rax; ay = ray; az = raz; gx = rgx; gy = rgy; gz = rgz;
-      if (c.imuFlip) { ay = -ay; az = -az; gy = -gy; gz = -gz; }   // chip side down: 180 deg about X
+      imuToRover(c, ax, ay, az);
+      imuToRover(c, gx, gy, gz);
+      imuTemp = imu.temp;
+      // Standstill (no wheel pulses, no PWM, gyro quiet, about 1 g: the MPU-6050
+      // may be 0.1 g off without calibration) for 2 s: the
+      // gyro should read 0, so what it reads is drift of its offset. Followed
+      // slowly (20 s), so yaw doesn't creep while the rover is parked.
+      float amag = sqrtf(ax * ax + ay * ay + az * az);
+      bool quiet = wheelsStill && fabsf(amag - 1.0f) < 0.15f && fabsf(gx - resid[0]) < 2 && fabsf(gy - resid[1]) < 2 &&
+                   fabsf(gz - resid[2]) < 2;
+      uint32_t nowMs = millis();
+      if (!quiet) stillSince = 0;
+      else if (!stillSince) stillSince = nowMs | 1;
+      stationary = stillSince && nowMs - stillSince >= 2000;
+      if (stationary) {
+        float k = dt / 20.0f;
+        resid[0] += (gx - resid[0]) * k;
+        resid[1] += (gy - resid[1]) * k;
+        resid[2] += (gz - resid[2]) * k;
+      }
+      gx -= resid[0]; gy -= resid[1]; gz -= resid[2];
+      // integrals over the real time between readings (a gap of more than 50 ms is not bridged)
+      if (prevImuUs && tUs - prevImuUs < 50000) {
+        float h = (tUs - prevImuUs) * 1e-6f;
+        gyroInt[0] += gx * DEG_TO_RAD * h;
+        gyroInt[1] += gy * DEG_TO_RAD * h;
+        gyroInt[2] += gz * DEG_TO_RAD * h;
+        accInt[0] += ax * 9.80665f * h;
+        accInt[1] += ay * 9.80665f * h;
+        accInt[2] += az * 9.80665f * h;
+      }
+      prevImuUs = tUs;
+      imuUs = tUs;
+      imuSamples++;
       float accRoll = atan2f(ay, az) * RAD_TO_DEG;
       float accPitch = atan2f(-ax, sqrtf(ay * ay + az * az)) * RAD_TO_DEG;
       if (firstImu) {
@@ -260,7 +316,7 @@ void sensorTask(void *) {
     if (tick % 5 == 2) {
       uint8_t cmd = g_magCmd;
       if (cmd) { g_magCmd = MAGCMD_NONE; mag.command(cmd, c); }
-      if (mag.ok) mag.update(c);
+      if (mag.ok) { mag.update(c); if (mag.ok) magUs = esp_timer_get_time(); }
     }
 
     // ---- settings that affect sensors, and retries, every second
@@ -298,6 +354,21 @@ void sensorTask(void *) {
       s.pitch = pitch;
       s.ax = ax; s.ay = ay; s.az = az;
       s.gx = gx; s.gy = gy; s.gz = gz;
+      for (int i = 0; i < 3; i++) { s.gyroInt[i] = gyroInt[i]; s.accInt[i] = accInt[i]; }
+      s.imuSamples = imuSamples;
+      s.imuUs = imuUs;
+      {
+        float bxr = imu.biasX(), byr = imu.biasY(), bzr = imu.biasZ();
+        imuToRover(c, bxr, byr, bzr);
+        s.gyroBias[0] = bxr + resid[0];
+        s.gyroBias[1] = byr + resid[1];
+        s.gyroBias[2] = bzr + resid[2];
+      }
+      s.imuTemp = imuOk ? imuTemp : NAN;
+      s.imuStationary = imuOk && stationary;
+      // wheels at rest (for the next reading's standstill test)
+      wheelsStill = !g.drv.driving;
+      for (int w = 0; w < 4; w++) if (fabsf(g.drv.pps[w]) >= 0.5f) wheelsStill = false;
       s.vbat = vbat;
       s.current = amps;
       s.power = vbat * amps;
@@ -323,6 +394,7 @@ void sensorTask(void *) {
       s.heading = mag.heading;
       s.magH = mag.h;
       s.magDisturbed = mag.disturbed;
+      s.magUs = magUs;
       s.calSpan[0] = mag.cal ? fmaxf(0, mag.mx[0] - mag.mn[0]) : 0;
       s.calSpan[1] = mag.cal ? fmaxf(0, mag.mx[1] - mag.mn[1]) : 0;
       strlcpy(s.magMsg, mag.msg, sizeof(s.magMsg));

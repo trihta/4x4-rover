@@ -4,6 +4,21 @@ ESP32-S3 + W5500 Ethernet firmware for the 4×4 hub-motor rover. The full
 behaviour is described in the **Rover controller firmware spec** doc; this
 README covers building, wiring notes and the first test.
 
+## New in 2.12.0: Pi link protocol version 4
+
+The UDP link to the Pi is redesigned for navigation and mapping. **Versions 2 and 3 are gone**: update `tools/rover_link.py` on the Pi together with the firmware. Everything is described in **`docs/PROTOCOL.md`**.
+
+- **Velocity commands:** the Pi can ask for side speeds in m/s; the ESP32 converts with the wheel size, pulses per turn and top speed. A brake flag holds the rover. J18 expansion outputs can be switched by the Pi too.
+- **Telemetry at 50 Hz** in SI units: wheel ticks and speeds, **odometry** computed on the ESP32 (wheel distance + gyro heading), IMU means over each 20 ms (nothing aliased), gyro yaw, compass heading (also as ENU yaw), GNSS with height above the ellipsoid and fix counter, battery, temperatures, inputs and outputs, sample ages for exact timestamps.
+- **"Why can't the Pi drive" bits** (`inhibit`) and **"what limits it" bits** (`limits`) in every packet.
+- **Configuration message** (wheel size, top speed, ramps, caps, aux names ...) on connect, on every settings change and every 5 s.
+- **Events** (the event log) sent to the Pi as they happen. **Actions** with acknowledgement: shutdown, restart, beep, reset odometry, set and clear the GNSS home. **NACK** with the reason when a packet is refused.
+- **Signing** per client session (no more 2 s rule), commands tied to the ESP32's boot id, NTP-style clock echo.
+- **Rule change:** an enable flag held on no longer re-arms after a link loss; the Pi must send it off, then on.
+- **IMU:** new setting **IMU mounting** (which way the GY-521's X arrow points), chip temperature, gyro offset followed while the rover stands still (2 s still, 20 s time constant).
+- **Tools:** `tools/rover_link.py` rewritten (`json`, `config`, `events`, `why`, `action` commands; `drive` in m/s), new `tools/rover_sim.py` (a simulated ESP32 to develop the Pi side against), `test/proto/` (firmware and Python checked byte for byte; client against the simulator).
+- Settings layout v11 (adds IMU mounting); older settings are kept.
+
 ## New in 2.11.0: brake fade-in
 
 - The controller brake (shorts the motor windings) now fades in instead of switching hard: the brake pins are driven with PWM (1 kHz) and the brake level rises from 0 to full over **Settings › Driving › Brake fade-in time** (default 0.5 s; 0 = at once, the old behaviour). Released at once when you drive again.
@@ -263,7 +278,7 @@ IO33 at the far end) and use `env:rover-rev4`.
 - **API keys** (read, drive, admin; up to 8) and the web password; 10 wrong attempts block an address for 5 minutes. With no password and no keys, access stays open and a red bar says so.
 - **API docs on the rover** at `/docs`, built from the firmware's own tables, plus `/api/openapi.json`.
 - **Live WebSocket** on port 81 (`/ws`), status 10 times a second. The web page uses it and falls back to polling.
-- **UDP protocol v3:** optional signed commands (HMAC-SHA256 with a UDP secret, for the Pi link over Wi-Fi) and GNSS and gamepad fields in telemetry. Version 2 still works.
+- **UDP protocol v3** (replaced by v4 in 2.12.0): optional signed commands (HMAC-SHA256 with a UDP secret, for the Pi link over Wi-Fi) and GNSS and gamepad fields in telemetry. Version 2 still works.
 - **GNSS on J10:** NMEA at any common baud rate, map tab (OpenStreetMap when the phone has internet, a grid otherwise), track, home point, geofence of 3-16 corners: leaving it slows the rover or stops it once (Settings › GNSS).
 - **Xbox Wireless Controller** over Bluetooth LE (Drive tab › Pair). Standalone mode: left stick throttle, right stick steering, **hold LB to drive**, hold A 1 s to arm, B disarms, X light bar, Y slow mode, RT boost. Link loss stops the rover within about half a second. PlayStation pads use Bluetooth Classic, which the ESP32-S3 doesn't have: pair them to the Pi and run `rover_link.py gamepad`.
 - **Keyboard driving** on the Drive tab: arrow keys or WASD, space stops.
@@ -376,7 +391,7 @@ Battery - ───────────────────────�
 | `src/system.cpp` | System task: aux power, panel, buzzer, shutdown, SoC, counters, fault log |
 | `src/web.cpp`, `web_page.h`, `docs_page.h` | Web task: API, access levels, the web page and the API docs page |
 | `src/pages_gz.h`, `tools/gzip_pages.py` | The two pages gzipped at build time (generated, don't edit) |
-| `src/net.*` | Network: Ethernet, Wi-Fi modes, test-then-keep, mDNS, UDP protocol v2/v3 |
+| `src/net.*` | Network: Ethernet, Wi-Fi modes, test-then-keep, mDNS, Pi link (UDP protocol v4) |
 | `src/logstore.cpp` | Log task: events, telemetry black box, crash captures, flash budgets, SD card folders |
 | `src/logexport.cpp` | Log downloads, file list, storage status, support bundle |
 | `src/telrec.*` | Recorder record and CSV format (no Arduino; tested) |
@@ -386,7 +401,7 @@ Battery - ───────────────────────�
 | `src/keys.*` | API keys (hashed) |
 | `src/gnss.*` | GNSS reader on J10, home point, geofence, track |
 | `src/nmea.*` | NMEA sentence parser (no Arduino; tested) |
-| `src/pkcheck.*`, `src/protocol.h` | Pi UDP packet checks: size, CRC, signature, replay (no Arduino; tested) |
+| `src/pkcheck.*`, `src/protocol.h` | Pi UDP protocol v4: layouts, packet checks (CRC, signature, replay, peer), sealing (no Arduino; tested) |
 | `src/ibus.h` | i-BUS receiver parser (tested) and serial port |
 | `src/pad.*` | Xbox Wireless Controller over Bluetooth LE |
 | `src/ws.*` | Live status WebSocket (port 81) |
@@ -394,7 +409,10 @@ Battery - ───────────────────────�
 | `partitions.csv` | 16 MB flash layout: two 3 MB program slots, 9.8 MB logs, core dump |
 | `src/drivers/` | Register-level drivers, no external libraries |
 | `test/host/` | PC unit tests with fuzzing; `test/host/run_tests.sh` |
-| `tools/rover_link.py` | Pi side: monitor, drive, teleop, aux, shutdown agent |
+| `tools/rover_link.py`, `tools/rover_proto.py` | Pi side reference client: monitor, json, config, events, why, drive, teleop, gamepad, aux, action, gnss, shutdown agent |
+| `tools/rover_sim.py` | Simulated ESP32 (protocol v4) for developing the Pi software without the rover |
+| `docs/PROTOCOL.md` | The Pi link protocol, complete (tables generated by `tools/gen_protocol_tables.py`) |
+| `test/proto/` | Protocol cross test (firmware vs Python) and client-against-simulator test |
 | `tools/rover-agent.service` | systemd unit for the shutdown agent |
 
 ## Build and flash
@@ -436,7 +454,7 @@ All four wheels off the ground.
 5. **Standalone driving.** Mode Standalone, Arm, then drag the joystick gently. Fix direction, brake and PWM settings until forward is forward on both sides and Disarm stops the wheels at once.
 6. **Stall check.** If the speed wires aren't connected yet, switch "Stall detection" off, or every wheel will report a stall after 1.5 s.
 7. **RC.** Mode RC, arm switch off then on, drive with the right stick. Switch the transmitter off: state goes FAILSAFE.
-8. **Pi.** Mode Pi, then on the Pi `python3 rover_link.py teleop`, press e to enable. Unplug Ethernet: FAILSAFE within 0.3 s.
+8. **Pi.** Mode Pi, then on the Pi `python3 rover_link.py teleop`, press e to enable. Unplug Ethernet: FAILSAFE within 0.3 s; plug it back: `why` says the enable must go off and on again.
 9. **Gamepad.** Drive tab › Pair gamepad, hold the Xbox pad's pair button. Standalone mode, hold A 1 s to arm, hold LB and push the left stick. Let go of LB: the wheels brake. Switch the pad off while driving: FAILSAFE within about half a second.
 10. **GNSS.** J10 header use = GNSS module, restart. The Map tab shows the fix within a few minutes outdoors. Set home, draw a geofence, drive out of it slowly and check it slows or stops as set.
 11. **Logs.** Log tab › Support bundle downloads and opens. Choose the SD card in Settings › Logging and check files appear under /rover/.
@@ -447,13 +465,18 @@ All four wheels off the ground.
 
 ```
 python3 tools/rover_link.py monitor
+python3 tools/rover_link.py why                # why the Pi can't drive right now
+python3 tools/rover_link.py drive 0.3 0.3 -s 2 # m/s per side for 2 s (--norm: -1..1)
 python3 tools/rover_link.py teleop --max 0.3
 python3 tools/rover_link.py gamepad            # PlayStation or other pad paired to the Pi (needs python3-evdev)
 python3 tools/rover_link.py aux LiDAR on       # by the name set on the Power tab, or the channel number
+python3 tools/rover_link.py action beep        # shutdown, restart, beep, reset-odom, set-home, clear-home
 python3 tools/rover_link.py gnss
+python3 tools/rover_link.py json               # every telemetry packet as JSON
 python3 tools/rover_link.py agent
+python3 tools/rover_sim.py                     # a simulated rover on this computer (then ROVER_IP=127.0.0.1)
 ```
 
-Set `ROVER_IP` if the ESP32 isn't at 192.168.50.10, `ROVER_UDP_SECRET` (or `--secret`) when signed UDP commands are switched on, and `ROVER_API_KEY` (or `--key`) when access is protected, so the tool can read the aux names. `--v2` talks to firmware before 2.6.
+Set `ROVER_IP` if the ESP32 isn't at 192.168.50.10 and `ROVER_UDP_SECRET` (or `--secret`) when signed UDP commands are switched on. The protocol: `docs/PROTOCOL.md`.
 
 Full API reference: open http://192.168.50.10/docs on the rover.
