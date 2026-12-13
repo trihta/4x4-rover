@@ -1,0 +1,238 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Rover Control Page</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#f3f4f2;--card:#fff;--fg:#1d2126;--mut:#68707a;--line:#d9ddd8;--acc:#c46f12;--ok:#2f7d3b;--warn:#b7791f;--bad:#c0392b;--knob:#1d2126}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121518;--card:#1b1f24;--fg:#e7e9ea;--mut:#949ba3;--line:#2c3238;--acc:#f0a03c;--ok:#5cbf6b;--warn:#e0a83e;--bad:#ef6b5d;--knob:#e7e9ea;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121518;--card:#1b1f24;--fg:#e7e9ea;--mut:#949ba3;--line:#2c3238;--acc:#f0a03c;--ok:#5cbf6b;--warn:#e0a83e;--bad:#ef6b5d;--knob:#e7e9ea;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 40px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 0 8px}
+h1{font-size:20px;margin:0;letter-spacing:.02em}
+.pill{padding:3px 10px;border-radius:99px;font-weight:600;font-size:13px;background:var(--line)}
+.pill.ok{background:var(--ok);color:#fff}.pill.bad{background:var(--bad);color:#fff}.pill.warn{background:var(--warn);color:#fff}
+#bat{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mut)}
+nav{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:14px}
+nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);padding:9px 10px;font:inherit;cursor:pointer;white-space:nowrap}
+nav button.on{color:var(--fg);border-color:var(--acc);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.card h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:0 0 8px}
+.big{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:4px 6px;text-align:right;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}th{color:var(--mut);font-weight:500;font-size:13px}
+.kv{display:flex;justify-content:space-between;gap:8px;padding:2px 0}.kv span:last-child{font-variant-numeric:tabular-nums;font-weight:550}
+.faults span{display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad);font-size:13px}
+button.b{font:inherit;font-weight:600;padding:10px 18px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+button.b.p{background:var(--acc);border-color:var(--acc);color:#111}button.b.d{background:var(--bad);border-color:var(--bad);color:#fff}
+button.b:focus-visible,nav button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#joy{width:min(78vw,300px);aspect-ratio:1;border-radius:50%;border:2px solid var(--line);background:radial-gradient(circle,var(--card) 0 60%,var(--bg) 100%);position:relative;touch-action:none;margin:14px auto}
+#knob{width:64px;height:64px;border-radius:50%;background:var(--knob);opacity:.85;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+.note{color:var(--mut);font-size:14px}
+.sw{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.sw:last-child{border:0}
+.tog{width:52px;height:30px;border-radius:99px;border:0;background:var(--line);position:relative;cursor:pointer}
+.tog::after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s}
+.tog.on{background:var(--ok)}.tog.on::after{left:25px}
+label.f{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+label.f input[type=number],label.f input[type=password]{width:110px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;text-align:right}
+progress{width:100%}
+@media(prefers-reduced-motion:reduce){.tog::after{transition:none}}
+.mockbar{margin:12px 0 0;padding:8px 12px;border:1px dashed var(--acc);border-radius:8px;color:var(--mut);font-size:13px}
+</style>
+
+<header><h1>Rover</h1><span id="state" class="pill">…</span><span id="modeTag" class="pill"></span><span id="bat"></span></header>
+<p class="mockbar">Mock with simulated data. Nothing is connected: try the tabs, arm in Standalone and drag the joystick.</p>
+<nav>
+<button data-t="status" class="on">Status</button><button data-t="drive">Drive</button><button data-t="power">Power</button>
+<button data-t="settings">Settings</button><button data-t="log">Log</button><button data-t="fw">Firmware</button>
+</nav>
+
+<section id="status"><div class="grid">
+<div class="card"><h2>Battery</h2><div class="big" id="sV">–</div>
+<div class="kv"><span>Current</span><span id="sI">–</span></div><div class="kv"><span>Power</span><span id="sP">–</span></div>
+<div class="kv"><span>State of charge</span><span id="sSoc">–</span></div><div class="kv"><span>Used since power-up</span><span id="sUsed">–</span></div></div>
+<div class="card"><h2>Drive</h2><table><thead><tr><th>Wheel</th><th>Duty</th><th>Pulses/s</th></tr></thead><tbody id="wheels"></tbody></table>
+<div class="kv"><span>Source</span><span id="sSrc">–</span></div></div>
+<div class="card"><h2>Sensors</h2><div class="kv"><span>Controllers L / R</span><span id="sTc">–</span></div>
+<div class="kv"><span>Battery / ambient</span><span id="sTb">–</span></div><div class="kv"><span>Roll / pitch</span><span id="sTilt">–</span></div>
+<div class="kv"><span>RC link</span><span id="sRc">–</span></div><div class="kv"><span>Ethernet</span><span id="sEth">–</span></div>
+<div class="kv"><span>Uptime</span><span id="sUp">–</span></div><div class="kv"><span>Firmware</span><span id="sFw">–</span></div></div>
+<div class="card"><h2>Faults</h2><div class="faults" id="sF"></div></div>
+</div></section>
+
+<section id="drive" hidden>
+<div class="card">
+<p class="note" id="dNote"></p>
+<div class="row" id="modeRow" hidden><span>Mode</span><button class="b" data-m="0">Standalone</button><button class="b" data-m="1">RC</button><button class="b" data-m="2">Pi</button></div>
+<div class="row" style="margin-top:10px"><button class="b p" id="arm">Arm</button><button class="b d" id="disarm">Disarm</button><span id="dState" class="note"></span></div>
+<div id="joy"><div id="knob"></div></div>
+<p class="note" style="text-align:center">Hold and drag to drive. Let go to stop. Leaving this tab stops and disarms.</p>
+</div></section>
+
+<section id="power" hidden><div class="grid">
+<div class="card"><h2>Power channels</h2><div id="auxList"></div></div>
+<div class="card"><h2>Shutdown</h2><p class="note">Stops the rover, tells the Pi to power off, saves the counters and switches everything off.</p>
+<button class="b d" id="sdBtn">Shut down</button></div>
+</div></section>
+
+<section id="settings" hidden><div class="card"><form id="setForm"></form>
+<div class="row" style="margin-top:12px"><button class="b p" id="saveSet">Save settings</button><span id="setMsg" class="note"></span></div></div></section>
+
+<section id="log" hidden><div class="grid">
+<div class="card"><h2>Counters</h2><div id="counters"></div></div>
+<div class="card"><h2>Last faults</h2><table><thead><tr><th>Work time</th><th>Fault</th></tr></thead><tbody id="logRows"></tbody></table></div>
+</div></section>
+
+<section id="fw" hidden><div class="card"><h2>Firmware update</h2>
+<p class="note">Choose the firmware.bin from the PlatformIO build (.pio/build/rover/firmware.bin). The rover stops while it installs, then restarts.</p>
+<input type="file" id="fwFile" accept=".bin"><div class="row" style="margin-top:10px"><button class="b p" id="fwBtn">Install</button></div>
+<progress id="fwProg" value="0" max="100" hidden></progress><p id="fwMsg" class="note"></p></div></section>
+
+<script>
+// ---- Mock backend: replaces the ESP32's API with simulated data ----
+(function(){
+const SETTINGS = [{"k": "invertLeft", "l": "Invert left side", "g": "Controllers", "t": "b", "v": false}, {"k": "invertRight", "l": "Invert right side", "g": "Controllers", "t": "b", "v": true}, {"k": "dirFwdHigh", "l": "Direction pin high = forward", "g": "Controllers", "t": "b", "v": true}, {"k": "brakeOnHigh", "l": "Brake pin high = brake on", "g": "Controllers", "t": "b", "v": true}, {"k": "pwmInvert", "l": "PWM inverted", "g": "Controllers", "t": "b", "v": false}, {"k": "trim0", "l": "Trim front-left", "g": "Controllers", "t": "f", "v": 1.0, "min": 0.0, "max": 1.0}, {"k": "trim1", "l": "Trim rear-left", "g": "Controllers", "t": "f", "v": 1.0, "min": 0.0, "max": 1.0}, {"k": "trim2", "l": "Trim front-right", "g": "Controllers", "t": "f", "v": 1.0, "min": 0.0, "max": 1.0}, {"k": "trim3", "l": "Trim rear-right", "g": "Controllers", "t": "f", "v": 1.0, "min": 0.0, "max": 1.0}, {"k": "maxDuty", "l": "Max duty (0-1)", "g": "Driving", "t": "f", "v": 0.8, "min": 0.05, "max": 1.0}, {"k": "turnCap", "l": "Turn-in-place cap (0-1)", "g": "Driving", "t": "f", "v": 0.5, "min": 0.05, "max": 1.0}, {"k": "accel", "l": "Acceleration (per s)", "g": "Driving", "t": "f", "v": 1.5, "min": 0.1, "max": 10.0}, {"k": "decel", "l": "Deceleration (per s)", "g": "Driving", "t": "f", "v": 3.0, "min": 0.1, "max": 20.0}, {"k": "steerGain", "l": "RC steering gain", "g": "Driving", "t": "f", "v": 0.8, "min": 0.1, "max": 1.0}, {"k": "speedCtl", "l": "Per-wheel speed control", "g": "Speed control", "t": "b", "v": false}, {"k": "kp", "l": "Kp", "g": "Speed control", "t": "f", "v": 0.4, "min": 0.0, "max": 5.0}, {"k": "ki", "l": "Ki (per s)", "g": "Speed control", "t": "f", "v": 1.5, "min": 0.0, "max": 20.0}, {"k": "ppr", "l": "Pulses per wheel revolution", "g": "Speed control", "t": "f", "v": 90.0, "min": 1.0, "max": 10000.0}, {"k": "maxPps", "l": "Top speed (pulses/s)", "g": "Speed control", "t": "f", "v": 600.0, "min": 10.0, "max": 100000.0}, {"k": "wheelDiam", "l": "Wheel diameter (mm)", "g": "Speed control", "t": "f", "v": 220.0, "min": 50.0, "max": 1000.0}, {"k": "cells", "l": "Battery cells (S)", "g": "Battery", "t": "i", "v": 6, "min": 1.0, "max": 14.0}, {"k": "capacity", "l": "Capacity (mAh)", "g": "Battery", "t": "f", "v": 12000.0, "min": 100.0, "max": 100000.0}, {"k": "cellWarn", "l": "Warn per cell (V)", "g": "Battery", "t": "f", "v": 3.6, "min": 2.8, "max": 4.2}, {"k": "cellCutoff", "l": "Cutoff per cell (V)", "g": "Battery", "t": "f", "v": 3.5, "min": 2.8, "max": 4.0}, {"k": "cellResume", "l": "Resume per cell (V)", "g": "Battery", "t": "f", "v": 3.7, "min": 3.0, "max": 4.2}, {"k": "shuntMohm", "l": "Shunt (mOhm)", "g": "Battery", "t": "f", "v": 1.5, "min": 0.1, "max": 100.0}, {"k": "divider", "l": "Backup divider ratio", "g": "Battery", "t": "f", "v": 11.0, "min": 1.0, "max": 50.0}, {"k": "requireRc", "l": "Require RC in Pi mode", "g": "Safety", "t": "b", "v": true}, {"k": "tiltLimit", "l": "Tilt limit (deg)", "g": "Safety", "t": "f", "v": 35.0, "min": 5.0, "max": 80.0}, {"k": "stallCheck", "l": "Stall detection (needs speed wires)", "g": "Safety", "t": "b", "v": true}, {"k": "stallS", "l": "Stall time (s)", "g": "Safety", "t": "f", "v": 1.5, "min": 0.2, "max": 10.0}, {"k": "tempWarn", "l": "Controller warn (C)", "g": "Safety", "t": "f", "v": 70.0, "min": 20.0, "max": 120.0}, {"k": "tempLimit", "l": "Controller half power (C)", "g": "Safety", "t": "f", "v": 80.0, "min": 20.0, "max": 120.0}, {"k": "tempCutoff", "l": "Controller stop (C)", "g": "Safety", "t": "f", "v": 90.0, "min": 20.0, "max": 130.0}, {"k": "batTempMax", "l": "Battery stop (C)", "g": "Safety", "t": "f", "v": 55.0, "min": 20.0, "max": 80.0}, {"k": "motorsOffS", "l": "Contactor off when parked (s)", "g": "Power", "t": "i", "v": 300, "min": 10.0, "max": 3600.0}, {"k": "piWaitS", "l": "Pi shutdown wait (s)", "g": "Power", "t": "i", "v": 15, "min": 0.0, "max": 120.0}, {"k": "auxBoot", "l": "Aux on at boot (bit mask)", "g": "Power", "t": "i", "v": 2, "min": 0.0, "max": 63.0}, {"k": "sh1106", "l": "Display is SH1106 (1.3 in)", "g": "Panel", "t": "b", "v": false}, {"k": "webMode", "l": "Mode without panel (0 SA, 1 RC, 2 Pi)", "g": "Panel", "t": "i", "v": 1, "min": 0.0, "max": 2.0}, {"k": "webPass", "l": "Web password (- to remove)", "g": "Web", "t": "p", "v": "", "set": false}];
+const sim = {mode:0, panel:false, armed:false, st:'DISARMED', sd:false, v:24.62, i:0.4, soc:86, mah:0, wh:0,
+  t:[31.5,32.1,19.4,17.0], roll:0.8, pitch:-1.6, side:[0,0], duty:[0,0,0,0], pps:[0,0,0,0], aux:2, auxw:2,
+  rc:true, eth:true, up:1834, work:451230, failsafe:false};
+let joy = {x:0, y:0, ms:0};
+const log = {work:451230, drive:96120, odo:38420.5, wh:5120.4, boots:214, estops:9, log:[
+  {at:451020,f:'RC lost'},{at:449800,f:'Stall RL'},{at:441260,f:'Tilt'},{at:438900,f:'E-stop'},{at:402110,f:'Battery cutoff'}]};
+const mix = (t, s) => { let L = t + s, R = t - s; const m = Math.max(1, Math.abs(L), Math.abs(R)); return [L/m, R/m]; };
+const approach = (c, t, s) => c < t ? Math.min(c + s, t) : Math.max(c - s, t);
+setInterval(() => {
+  const now = Date.now();
+  sim.up += 0.1; sim.work += 0.1;
+  if (sim.armed && now - joy.ms > 400) { sim.armed = false; sim.failsafe = true; }
+  let L = 0, R = 0;
+  if (sim.armed) { [L, R] = mix(joy.y, joy.x * 0.8); if (L * R < 0) { const m = Math.max(Math.abs(L), Math.abs(R)); if (m > 0.5) { L *= 0.5/m; R *= 0.5/m; } } }
+  sim.side = [approach(sim.side[0], L, 0.15), approach(sim.side[1], R, 0.15)];
+  for (let w = 0; w < 4; w++) { const s = w < 2 ? 0 : 1; sim.duty[w] = Math.abs(sim.side[s]) * 0.8;
+    sim.pps[w] = Math.round(Math.sign(sim.side[s]) * sim.duty[w] / 0.8 * 600 * (0.97 + Math.random() * 0.06)); }
+  const load = sim.duty.reduce((a, b) => a + b, 0);
+  sim.i = 0.4 + load * 7 + Math.random() * 0.1;
+  sim.mah += sim.i * 0.1 / 3.6; sim.wh += sim.v * sim.i * 0.1 / 3600;
+  sim.v = 24.62 - sim.i * 0.018 - sim.mah / 12000 * 3;
+  sim.soc = Math.max(0, Math.round(86 - sim.mah / 12000 * 100));
+  sim.t[0] = approach(sim.t[0], 31 + load * 9, 0.02); sim.t[1] = approach(sim.t[1], 31.6 + load * 9, 0.02);
+  sim.roll = 0.8 + Math.sin(now / 1500) * 0.3; sim.pitch = -1.6 + Math.cos(now / 1900) * 0.3;
+  sim.aux = (sim.auxw & ~1) | ((sim.armed || sim.auxw & 1) ? 1 : 0);
+  sim.st = sim.sd ? 'SHUTDOWN' : sim.armed ? (['WEB','RC','PI'][sim.mode]) : sim.failsafe ? 'FAILSAFE' : 'DISARMED';
+}, 100);
+const json = o => new Response(JSON.stringify(o), {status:200, headers:{'Content-Type':'application/json'}});
+window.fetch = async (url, opt = {}) => {
+  const b = new URLSearchParams(opt.body || '');
+  const path = String(url).split('?')[0];
+  if (path === '/api/status') {
+    const faults = ['Pi lost', 'Panel missing'];
+    if (sim.failsafe) faults.push('Web joystick lost');
+    if (sim.mode === 2) faults.push('RC lost');
+    return json({fw:'2.0.0 (mock)', st:sim.st, mode:sim.mode, src:sim.armed ? 'web' : 'none', armed:sim.armed, panel:sim.panel, sd:sim.sd,
+      v:+sim.v.toFixed(2), i:+sim.i.toFixed(2), p:Math.round(sim.v * sim.i), soc:sim.soc, mah:Math.round(sim.mah), wh:+sim.wh.toFixed(1),
+      t:sim.t.map(x => +x.toFixed(1)), roll:+sim.roll.toFixed(1), pitch:+sim.pitch.toFixed(1), side:sim.side, duty:sim.duty, pps:sim.pps,
+      aux:sim.aux, auxw:sim.auxw, rc:sim.rc, eth:true, up:Math.round(sim.up), work:Math.round(sim.work), faults});
+  }
+  if (path === '/api/drive') { joy = {x:+b.get('x'), y:+b.get('y'), ms:Date.now()}; return new Response(null, {status:204}); }
+  if (path === '/api/arm') { if (b.get('on') === '1' && sim.mode === 0 && !sim.sd) { sim.armed = true; sim.failsafe = false; joy.ms = Date.now(); } else sim.armed = false; return json({ok:true}); }
+  if (path === '/api/aux') { const ch = +b.get('ch'); if (b.get('on') === '1') sim.auxw |= 1 << ch; else sim.auxw &= ~(1 << ch); return json({ok:true}); }
+  if (path === '/api/mode') { sim.mode = +b.get('mode'); sim.armed = false; sim.failsafe = false; return json({ok:true}); }
+  if (path === '/api/shutdown') { sim.sd = true; sim.armed = false; return json({ok:true}); }
+  if (path === '/api/settings') {
+    if (opt.method === 'POST') { let n = 0; for (const [k, v] of b) { const s = SETTINGS.find(x => x.k === k); if (!s) continue; n++;
+      if (s.t === 'b') s.v = v === '1'; else if (s.t === 'p') s.set = v !== '-'; else s.v = Math.min(s.max, Math.max(s.min, +v)); }
+      return json({ok:true, changed:n}); }
+    return json(SETTINGS);
+  }
+  if (path === '/api/log') return json({...log, work:Math.round(sim.work)});
+  return new Response('not found', {status:404});
+};
+window.confirm = () => true;
+window.XMLHttpRequest = class { constructor(){ this.upload = {}; this.responseText = ''; } open(){} send(){ let p = 0;
+  const t = setInterval(() => { p += 8; this.upload.onprogress && this.upload.onprogress({lengthComputable:true, loaded:Math.min(p,100), total:100});
+    if (p >= 100) { clearInterval(t); this.responseText = '{"ok":false,"error":"Mock page: nothing was installed"}'; this.onload && this.onload(); } }, 120); } };
+})();
+
+
+const $=s=>document.querySelector(s);
+const AUX=['Motor contactor','Raspberry Pi','LiDAR','Light bar','Aux 1','Aux 2'];
+const MODES=['Standalone','RC','Pi'];
+let S=null,tab='status',joy={x:0,y:0};
+const post=(u,d)=>fetch(u,{method:'POST',body:new URLSearchParams(d||{})});
+const f=(v,d=1,u='')=>v==null?'–':(+v).toFixed(d)+u;
+const hm=s=>Math.floor(s/3600)+':'+String(Math.floor(s/60)%60).padStart(2,'0')+' h';
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
+function show(t){tab=t;document.querySelectorAll('section').forEach(e=>e.hidden=e.id!==t);
+document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+if(t==='settings')loadSettings();if(t==='log')loadLog();if(t!=='drive'){joy.x=joy.y=0;knob(0,0)}}
+
+async function poll(){try{const r=await fetch('/api/status',{cache:'no-store'});S=await r.json();render()}
+catch(e){$('#state').textContent='offline';$('#state').className='pill bad'}setTimeout(poll,250)}
+
+function render(){
+const st=$('#state');st.textContent=S.st;
+st.className='pill '+(['RC','PI','WEB'].includes(S.st)?'ok':['ESTOP','TILT','LOWBAT','FAILSAFE'].includes(S.st)?'bad':S.st==='SHUTDOWN'?'warn':'');
+$('#modeTag').textContent=MODES[S.mode]+' mode';
+$('#bat').textContent=(S.v?f(S.v,2,' V'):'no battery')+(S.soc!=null?' · '+S.soc+' %':'');
+$('#sV').textContent=f(S.v,2,' V');$('#sI').textContent=f(S.i,2,' A');$('#sP').textContent=f(S.p,0,' W');
+$('#sSoc').textContent=S.soc==null?'unknown':S.soc+' %';$('#sUsed').textContent=f(S.mah,0,' mAh')+' · '+f(S.wh,1,' Wh');
+const nm=['Front-left','Rear-left','Front-right','Rear-right'];
+$('#wheels').innerHTML=nm.map((n,i)=>`<tr><td>${n}</td><td>${Math.round(S.duty[i]*100)} %</td><td>${S.pps[i]}</td></tr>`).join('');
+$('#sSrc').textContent=S.src;
+const t=S.t.map(v=>v==null?'–':v.toFixed(0)+' °C');
+$('#sTc').textContent=t[0]+' / '+t[1];$('#sTb').textContent=t[2]+' / '+t[3];
+$('#sTilt').textContent=f(S.roll,1,'°')+' / '+f(S.pitch,1,'°');
+$('#sRc').textContent=S.rc?'connected':'lost';$('#sEth').textContent=S.eth?'up':'down';
+$('#sUp').textContent=hm(S.up)+' (total '+hm(S.work)+')';$('#sFw').textContent=S.fw;
+$('#sF').innerHTML=S.faults.length?S.faults.map(x=>`<span>${x}</span>`).join(''):'<span class="note">None</span>';
+const sa=S.mode===0;
+$('#dNote').textContent=sa?'Standalone mode: drive from this page. If the RC transmitter is on, its arm switch must be on too.':
+(S.panel?'Set the panel mode switch to Standalone to drive from here.':'Switch the mode to Standalone below to drive from here.');
+$('#modeRow').hidden=S.panel;
+document.querySelectorAll('#modeRow button').forEach(b=>b.classList.toggle('p',+b.dataset.m===S.mode));
+$('#arm').disabled=!sa;$('#dState').textContent=S.armed?'Armed':'Disarmed';
+renderAux();}
+
+function renderAux(){const L=$('#auxList');if(!L.children.length){L.innerHTML=AUX.map((n,i)=>
+`<div class="sw"><span>${n}<br><small class="note" id="ax${i}"></small></span><button class="tog" id="tg${i}" aria-label="${n}"></button></div>`).join('');
+AUX.forEach((n,i)=>$('#tg'+i).onclick=async()=>{const on=!((S.auxw>>i)&1);
+if(i===1&&!on&&!confirm('Switch off the Raspberry Pi without shutting it down?'))return;await post('/api/aux',{ch:i,on:on?1:0})})}
+AUX.forEach((n,i)=>{const w=(S.auxw>>i)&1,a=(S.aux>>i)&1;$('#tg'+i).classList.toggle('on',!!w);
+$('#ax'+i).textContent=a?'on':(i===0?'off · closes automatically when armed':'off')})}
+
+document.querySelectorAll('#modeRow button').forEach(b=>b.onclick=()=>post('/api/mode',{mode:b.dataset.m}));
+$('#arm').onclick=()=>post('/api/arm',{on:1});$('#disarm').onclick=()=>{joy.x=joy.y=0;knob(0,0);post('/api/arm',{on:0})};
+setInterval(()=>{if(tab==='drive'&&S&&S.mode===0)post('/api/drive',{x:joy.x.toFixed(2),y:joy.y.toFixed(2)})},100);
+
+const J=$('#joy');function knob(x,y){$('#knob').style.left=(50+x*40)+'%';$('#knob').style.top=(50-y*40)+'%'}
+function jmove(e){const r=J.getBoundingClientRect();let x=(e.clientX-r.left)/r.width*2-1,y=-((e.clientY-r.top)/r.height*2-1);
+const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}joy.x=x;joy.y=y;knob(x,y)}
+J.onpointerdown=e=>{J.setPointerCapture(e.pointerId);jmove(e)};J.onpointermove=e=>{if(J.hasPointerCapture(e.pointerId))jmove(e)};
+J.onpointerup=J.onpointercancel=()=>{joy.x=joy.y=0;knob(0,0);post('/api/drive',{x:0,y:0})};
+
+$('#sdBtn').onclick=async e=>{const b=e.target;if(b.dataset.c){await post('/api/shutdown');b.textContent='Shutting down…';b.disabled=true}
+else{b.dataset.c=1;b.textContent='Tap again to confirm';setTimeout(()=>{if(!b.disabled){delete b.dataset.c;b.textContent='Shut down'}},4000)}};
+
+async function loadSettings(){const L=await(await fetch('/api/settings')).json();let h='',g='';
+for(const s of L){if(s.g!==g){g=s.g;h+=`<h2 style="margin-top:14px">${g}</h2>`}
+const inp=s.t==='b'?`<input type="checkbox" name="${s.k}" ${s.v?'checked':''}>`:s.t==='p'?`<input type="password" name="${s.k}" placeholder="${s.set?'set':'none'}" autocomplete="new-password">`:
+`<input type="number" step="any" name="${s.k}" value="${s.v}" min="${s.min}" max="${s.max}">`;h+=`<label class="f"><span>${s.l}</span>${inp}</label>`}
+$('#setForm').innerHTML=h;$('#setMsg').textContent=''}
+$('#saveSet').onclick=async()=>{const d={};$('#setForm').querySelectorAll('input').forEach(i=>{if(i.type==='checkbox')d[i.name]=i.checked?1:0;
+else if(i.type!=='password'||i.value)d[i.name]=i.value});const r=await(await post('/api/settings',d)).json();
+await loadSettings();$('#setMsg').textContent=r.ok?'Saved ('+r.changed+' values)':'Not saved'};
+
+async function loadLog(){const L=await(await fetch('/api/log')).json();
+$('#counters').innerHTML=[['Total work time',hm(L.work)],['Driving time',hm(L.drive)],['Odometer',(L.odo/1000).toFixed(2)+' km'],
+['Energy used',L.wh.toFixed(0)+' Wh'],['Power cycles',L.boots],['E-stops',L.estops]].map(r=>`<div class="kv"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('');
+$('#logRows').innerHTML=L.log.length?L.log.map(e=>`<tr><td>${hm(e.at)}</td><td style="text-align:left">${e.f}</td></tr>`).join(''):'<tr><td colspan="2" class="note">No faults logged</td></tr>'}
+
+$('#fwBtn').onclick=()=>{const file=$('#fwFile').files[0];if(!file){$('#fwMsg').textContent='Choose a .bin file first.';return}
+const fd=new FormData();fd.append('firmware',file,file.name);const x=new XMLHttpRequest();const p=$('#fwProg');p.hidden=false;
+x.upload.onprogress=e=>{if(e.lengthComputable)p.value=e.loaded/e.total*100};
+x.onload=()=>{let ok=false;try{ok=JSON.parse(x.responseText).ok}catch(e){}$('#fwMsg').textContent=ok?'Installed. Restarting, the page reloads in 10 s.':'Install failed: '+x.responseText;
+if(ok)setTimeout(()=>location.reload(),10000)};x.onerror=()=>$('#fwMsg').textContent='Upload failed. Check the connection.';
+x.open('POST','/api/update');x.send(fd);$('#fwMsg').textContent='Uploading…'};
+poll();
+</script>
+</body></html>

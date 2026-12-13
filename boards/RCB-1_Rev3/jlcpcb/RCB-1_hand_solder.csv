@@ -1,0 +1,26 @@
+Ref,Part,Footprint
+BZ1,active 5V 12mm,Buzzer_12x9.5RM7.6
+J1,ESP32 pins 1-20,PinSocket_1x20_P2.54mm_Vertical
+J10,Pololu A/OFF,JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical
+J11,"5V in (JST PH, unique)",JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical
+J12,Panel,JST_XH_B8B-XH-A_1x08_P2.50mm_Vertical
+J13,To power board J4 (IDC 10),IDC-Header_2x05_P2.54mm_Vertical
+J14,NTC 1-4,JST_XH_B8B-XH-A_1x08_P2.50mm_Vertical
+J15,I2C: OLED,JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical
+J16,I2C: INA228,JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical
+J17,GY-521 IMU,PinSocket_1x08_P2.54mm_Vertical
+J18,Expansion IO (shrouded),IDC-Header_2x10_P2.54mm_Vertical
+J19,Analog in 0-3.3V,JST_XH_B6B-XH-A_1x06_P2.50mm_Vertical
+J2,ESP32 pins 40-21,PinSocket_1x20_P2.54mm_Vertical
+J20,I2C: spare,JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical
+J21,I2C: spare,JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical
+J22,IO0 IO43 GND,PinHeader_1x03_P2.54mm_Vertical
+J3,Controller FL,JST_XH_B5B-XH-A_1x05_P2.50mm_Vertical
+J4,Controller RL,JST_XH_B5B-XH-A_1x05_P2.50mm_Vertical
+J5,Controller FR,JST_XH_B5B-XH-A_1x05_P2.50mm_Vertical
+J6,Controller RR,JST_XH_B5B-XH-A_1x05_P2.50mm_Vertical
+J7,"E-stop, bumpers",JST_XH_B5B-XH-A_1x05_P2.50mm_Vertical
+J8,i-BUS,JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical
+J9,"VBAT sense (JST VH, unique)",JST_VH_B2P-VH_1x02_P3.96mm_Vertical
+SW1,ON (on-board),SW_PUSH_6mm
+SW2,OFF (on-board),SW_PUSH_6mm

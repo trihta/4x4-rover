@@ -1,0 +1,1996 @@
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8048 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (335) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Name rover.local
+                                                                                  UDP listening on port 9000
+                                                                                                            GNSS: listening on J10 at 9600 baud
+                                                                                                                                               [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                                                                                                                                                                                                                                Web UI on port 80, API docs at /docs
+                                                                                                                                                                                                                                                                    Compass: not fitted
+                                                                                                                                                                                                                                                                                       Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                       Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                   [fault] IMU missing
+                                                                                                                      [fault] Current mon. missing
+                                                                                                                                                  [fault] Panel missing
+                                                                                                                                                                       [fault] ADS1115 missing
+                                                                                                                                                                                              CORRUPT HEAP: Bad head at 0x3c209a8c. Expected 0xabba1234 got 0x2b3a1234
+
+assert failed: multi_heap_free multi_heap_poisoning.c:279 (head != NULL)
+
+
+Backtrace: 0x40383a9d:0x3fcb7da0 0x40383a65:0x3fcb7dc0 0x4038b14e:0x3fcb7de0 0x40389d6b:0x3fcb7f20 0x403766b3:0x3fcb7f40 0x4038b181:0x3fcb7f60 0x420666e7:0x3fcb7f80 0x4206679e:0x3fcb7fa0 0x4206681f:0x3fcb7fc0 0x4206ce9a:0x3fcb7fe0 0x42064f64:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8048 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (339) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Compass: not fitted
+                                                                                     Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                                                                                  Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                                                                                              Name rover.local
+                                                                                                                                                                                                                                              UDP listening on port 9000
+                                                                                                                                                                                                                                                                        [boot] firmware 2.9.5 started, reason: crash (panic), J10 GNSS, Wi-Fi mode 1
+                       GNSS: listening on J10 at 9600 baud
+                                                          Web UI on port 80, API docs at /docs
+                                                                                              Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x40380500  PS      : 0x00060134  A0      : 0x80384c2d  A1      : 0x3fcb7f40
+A2      : 0x3fcbc9ec  A3      : 0xb33fffff  A4      : 0x0000cdcd  A5      : 0x00060123
+A6      : 0x3fca95b4  A7      : 0x3fcaad10  A8      : 0x03cbc9ec  A9      : 0x3fcbc9ec
+A10     : 0x01ffffff  A11     : 0xffffffff  A12     : 0xb33fffff  A13     : 0x00060123
+A14     : 0x00000000  A15     : 0x0000cdcd  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x403804fd:0x3fcb7f40 0x40384c2a:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000000  A4      : 0x00060c20  A5      : 0x3fceb8a0
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00000001  A9      : 0x3fca93c0
+A10     : 0x3fcb5fd0  A11     : 0x00000001  A12     : 0x80384d16  A13     : 0x3fcb5cc0
+A14     : 0x00060023  A15     : 0x00000003  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8048 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (340) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Compass: not fitted
+                                                                                     Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                                                                                  Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                                                                                              Name rover.local
+                                                                                                                                                                                                                                              UDP listening on port 9000
+                                                                                                                                                                                                                                                                        [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                            GNSS: listening on J10 at 9600 baud
+                                                               Web UI on port 80, API docs at /docs
+                                                                                                   Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x40380506  PS      : 0x00060f34  A0      : 0x80384c2d  A1      : 0x3fcbe920
+A2      : 0x3fcbc9ec  A3      : 0xb33fffff  A4      : 0x420d18a4  A5      : 0x00001400
+A6      : 0x00000010  A7      : 0x3fcbe954  A8      : 0x03cbc9ec  A9      : 0x3fcbc9ec
+A10     : 0x01ffffff  A11     : 0x00000000  A12     : 0x3fcb46e0  A13     : 0x00000000
+A14     : 0x00000000  A15     : 0x00000000  SAR     : 0x00000020  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x40380503:0x3fcbe920 0x40384c2a:0x3fcbe940 0x40384145:0x3fcbe970 0x42076bb6:0x3fcbe9b0 0x4206501a:0x3fcbe9e0 0x42065048:0x3fcbea00 0x4207dc0d:0x3fcbea20 0x4207d47a:0x3fcbea40 0x4208ee29:0x3fcbea70 0x420d1205:0x3fcbea90 0x420d37ff:0x3fcbeab0 0x420d15ed:0x3fcbeb10 0x42120bfd:0x3fcbeb30 0x4211c81e:0x3fcbeb50 0x40384a51:0x3fcbeb80
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000001  A4      : 0x80384d16  A5      : 0x3fcb5ce0
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00060023  A9      : 0x00000000
+A10     : 0x00000002  A11     : 0x00000004  A12     : 0x80000020  A13     : 0x80000000
+A14     : 0x00000001  A15     : 0x00000000  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8048 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (308) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Compass: not fitted
+                                                                                     Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                                                                                  Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                                                                                              Name rover.local
+                                                                                                                                                                                                                                              UDP listening on port 9000
+                                                                                                                                                                                                                                                                        GNSS: listening on J10 at 9600 baud
+                                                                                                                                                                                                                                                                                                           [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                                                               Web UI on port 80, API docs at /docs
+                                                                                                   Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x403804fc  PS      : 0x00060d34  A0      : 0x80384c2d  A1      : 0x3fcb7f40
+A2      : 0x00000000  A3      : 0x7132e75b  A4      : 0x420d18a4  A5      : 0x00060d23
+A6      : 0x3fca95b4  A7      : 0x3fcaad10  A8      : 0x03cbc9ec  A9      : 0x3fcbc9ec
+A10     : 0x01ffffff  A11     : 0xffffffff  A12     : 0xb33fffff  A13     : 0x00060d23
+A14     : 0x00000000  A15     : 0x0000cdcd  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x403804f9:0x3fcb7f40 0x40384c2a:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000000  A4      : 0x00060c20  A5      : 0x3fceb8a0
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x8038505c  A9      : 0x3fcb5da0
+A10     : 0x3fcec4f8  A11     : 0x00000000  A12     : 0x3fc9fed0  A13     : 0x00000000
+A14     : 0x00060020  A15     : 0x3fca0eb4  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8048 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (309) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Compass: not fitted
+                                                                                     Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                                                                                  Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                                                                                              Name rover.local
+                                                                                                                                                                                                                                              UDP listening on port 9000
+                                                                                                                                                                                                                                                                        [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                            GNSS: listening on J10 at 9600 baud
+                                                               Web UI on port 80, API docs at /docs
+                                                                                                   Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x403804b4  PS      : 0x00060134  A0      : 0x8038441e  A1      : 0x3fcb7f60
+A2      : 0x3fcbc9ec  A3      : 0xffffffff  A4      : 0x1adb3396  A5      : 0x00060123
+A6      : 0xb33fffff  A7      : 0x0000cdcd  A8      : 0x80384c2d  A9      : 0x3fcb7f40
+A10     : 0x3fcbc9ec  A11     : 0xb33fffff  A12     : 0x0000cdcd  A13     : 0x00060123
+A14     : 0x3fca95b4  A15     : 0x3fcaad10  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x403804b1:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000000  A4      : 0x00060c20  A5      : 0x3fceb8a0
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00000001  A9      : 0x3fca93c0
+A10     : 0x3fcb5fd0  A11     : 0x00000001  A12     : 0x80384d16  A13     : 0x3fcb0f80
+A14     : 0x00060023  A15     : 0x00000003  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8048 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (313) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Compass: not fitted
+                                                                                     Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                                                                                  Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                                                                                              [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                                                                                                                                                                                                                                                                                                               Name rover.local
+  UDP listening on port 9000
+                            GNSS: listening on J10 at 9600 baud
+                                                               Web UI on port 80, API docs at /docs
+                                                                                                   Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x40384c2d  PS      : 0x00060d34  A0      : 0x8038441e  A1      : 0x3fcb7f60
+A2      : 0x3fcbc9ec  A3      : 0xffffffff  A4      : 0x1a57ad74  A5      : 0x00060d23
+A6      : 0xb33fffff  A7      : 0x0000cdcd  A8      : 0x80384c2d  A9      : 0x3fcb7f40
+A10     : 0x00000000  A11     : 0x7132e75b  A12     : 0x420d18a4  A13     : 0x00060d23
+A14     : 0x3fca95b4  A15     : 0x3fcaad10  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x40384c2a:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000001  A4      : 0x80384d16  A5      : 0x3fcb0f80
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00060023  A9      : 0x00000000
+A10     : 0x01ffffff  A11     : 0x00000000  A12     : 0x80000020  A13     : 0x80000000
+A14     : 0x00000001  A15     : 0x00000000  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8048 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (314) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Name rover.local
+                                                                                  UDP listening on port 9000
+                                                                                                            GNSS: listening on J10 at 9600 baud
+                                                                                                                                               [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                                                                                                                                                                                                                                Web UI on port 80, API docs at /docs
+                                                                                                                                                                                                                                                                    Compass: not fitted
+                                                                                                                                                                                                                                                                                       Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                       Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                   [fault] IMU missing
+                                                                                                                      [fault] Current mon. missing
+                                                                                                                                                  [fault] Panel missing
+                                                                                                                                                                       [fault] ADS1115 missing
+                                                                                                                                                                                              Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x40384c2d  PS      : 0x00060d34  A0      : 0x8038441e  A1      : 0x3fcb7f60
+A2      : 0x3fcbc9ec  A3      : 0xffffffff  A4      : 0x1a538fc8  A5      : 0x00060d23
+A6      : 0xb33fffff  A7      : 0x0000cdcd  A8      : 0x80384c2d  A9      : 0x3fcb7f40
+A10     : 0x00000000  A11     : 0x7132e75b  A12     : 0x420d18a4  A13     : 0x00060d23
+A14     : 0x3fca95b4  A15     : 0x3fcaad10  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x40384c2a:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000001  A4      : 0x80384d16  A5      : 0x3fcb0f80
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00000001  A9      : 0x3fca93c0
+A10     : 0x3fcb5fd0  A11     : 0x00000001  A12     : 0x80384d16  A13     : 0x3fcb0f80
+A14     : 0x00060023  A15     : 0x00000003  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8048 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (317) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Name rover.local
+                                                                                  UDP listening on port 9000
+                                                                                                            [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                                                                                                                                                                                             GNSS: listening on J10 at 9600 baud
+                                                                                                                                                                                                                                Web UI on port 80, API docs at /docs
+                                                                                                                                                                                                                                                                    Compass: not fitted
+                                                                                                                                                                                                                                                                                       Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                       Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                   [fault] IMU missing
+                                                                                                                      [fault] Current mon. missing
+                                                                                                                                                  [fault] Panel missing
+                                                                                                                                                                       [fault] ADS1115 missing
+                                                                                                                                                                                              Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x403804c0  PS      : 0x00060d34  A0      : 0x80384c2d  A1      : 0x3fcb7f40
+A2      : 0x3fcbc9ec  A3      : 0xb33fffff  A4      : 0x0000cdcd  A5      : 0x00060d23
+A6      : 0x3fca95b4  A7      : 0x3fcaad10  A8      : 0x03cbc9ec  A9      : 0x3fcbc9ec
+A10     : 0xffffffff  A11     : 0xffffffff  A12     : 0xb33fffff  A13     : 0x00060d23
+A14     : 0x00000000  A15     : 0x0000cdcd  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x403804bd:0x3fcb7f40 0x40384c2a:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000001  A4      : 0x80384d16  A5      : 0x3fcb0f80
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00060023  A9      : 0x00000000
+A10     : 0x01ffffff  A11     : 0x00000004  A12     : 0x80000020  A13     : 0x80000000
+A14     : 0x00000001  A15     : 0x00000000  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8048 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (318) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Name rover.local
+                                                                                  UDP listening on port 9000
+                                                                                                            GNSS: listening on J10 at 9600 baud
+                                                                                                                                               [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                                                                                                                                                                                                                                Web UI on port 80, API docs at /docs
+                                                                                                                                                                                                                                                                    Compass: not fitted
+                                                                                                                                                                                                                                                                                       Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                       Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                   [fault] IMU missing
+                                                                                                                      [fault] Current mon. missing
+                                                                                                                                                  [fault] Panel missing
+                                                                                                                                                                       [fault] ADS1115 missing
+                                                                                                                                                                                              Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x40384c24  PS      : 0x00060d34  A0      : 0x8038441e  A1      : 0x3fcb7f60
+A2      : 0x3fcbc9ec  A3      : 0xffffffff  A4      : 0x1a69ac0b  A5      : 0x00060d23
+A6      : 0xb33fffff  A7      : 0x0000cdcd  A8      : 0x80384c2d  A9      : 0x3fcb7f40
+A10     : 0x00000000  A11     : 0x7132e75b  A12     : 0x420d18a4  A13     : 0x00060d23
+A14     : 0x3fca95b4  A15     : 0x3fcaad10  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x40384c21:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000001  A4      : 0x80384d16  A5      : 0x3fcb5ce0
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00060023  A9      : 0x00000000
+A10     : 0x00000002  A11     : 0x00000004  A12     : 0x80000020  A13     : 0x80000000
+A14     : 0x00000001  A15     : 0x00000000  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8048 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (321) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Compass: not fitted
+                                                                                     Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                                                                                  Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                                                                                              Name rover.local
+                                                                                                                                                                                                                                              UDP listening on port 9000
+                                                                                                                                                                                                                                                                        GNSS: listening on J10 at 9600 baud
+                                                                                                                                                                                                                                                                                                           [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                                                               Web UI on port 80, API docs at /docs
+                                                                                                   Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x40384c2d  PS      : 0x00060d34  A0      : 0x8038441e  A1      : 0x3fcb7f60
+A2      : 0x3fcbc9ec  A3      : 0xffffffff  A4      : 0x1a6d2f21  A5      : 0x00060d23
+A6      : 0xb33fffff  A7      : 0x0000cdcd  A8      : 0x80384c2d  A9      : 0x3fcb7f40
+A10     : 0x00000000  A11     : 0x7132e75b  A12     : 0x420d18a4  A13     : 0x00060d23
+A14     : 0x3fca95b4  A15     : 0x3fcaad10  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x40384c2a:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000000  A4      : 0x00060c20  A5      : 0x3fceb8a0
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00000001  A9      : 0x3fca93c0
+A10     : 0x3fcb5fd0  A11     : 0x00000001  A12     : 0x80384d16  A13     : 0x3fcb0f80
+A14     : 0x00060023  A15     : 0x00000003  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8048 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (322) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Name rover.local
+                                                                                  UDP listening on port 9000
+                                                                                                            [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                                                                                                                                                                                             GNSS: listening on J10 at 9600 baud
+                                                                                                                                                                                                                                Web UI on port 80, API docs at /docs
+                                                                                                                                                                                                                                                                    Compass: not fitted
+                                                                                                                                                                                                                                                                                       Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                       Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                   [fault] IMU missing
+                                                                                                                      [fault] Current mon. missing
+                                                                                                                                                  [fault] Panel missing
+                                                                                                                                                                       [fault] ADS1115 missing
+                                                                                                                                                                                              Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x40380506  PS      : 0x00060d34  A0      : 0x80384c2d  A1      : 0x3fcb7f40
+A2      : 0x3fcbc9ec  A3      : 0xb33fffff  A4      : 0x420d18a4  A5      : 0x00060d23
+A6      : 0x3fca95b4  A7      : 0x3fcaad10  A8      : 0x03cbc9ec  A9      : 0x3fcbc9ec
+A10     : 0x01ffffff  A11     : 0xffffffff  A12     : 0xb33fffff  A13     : 0x00060d23
+A14     : 0x00000000  A15     : 0x0000cdcd  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x40380503:0x3fcb7f40 0x40384c2a:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000000  A4      : 0x00060c20  A5      : 0x3fceb920
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00000001  A9      : 0x3fca93c0
+A10     : 0x3fcb5fd0  A11     : 0x00000001  A12     : 0x80384d16  A13     : 0x3fcb0f80
+A14     : 0x00060023  A15     : 0x00000003  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8048 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (326) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Name rover.local
+                                                                                  UDP listening on port 9000
+                                                                                                            GNSS: listening on J10 at 9600 baud
+                                                                                                                                               [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                                                                                                                                                                                                                                Web UI on port 80, API docs at /docs
+                                                                                                                                                                                                                                                                    Compass: not fitted
+                                                                                                                                                                                                                                                                                       Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                       Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                   [fault] IMU missing
+                                                                                                                      [fault] Current mon. missing
+                                                                                                                                                  [fault] Panel missing
+                                                                                                                                                                       [fault] ADS1115 missing
+                                                                                                                                                                                              Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x403804fc  PS      : 0x00060d34  A0      : 0x80384c2d  A1      : 0x3fcb7f40
+A2      : 0x00000000  A3      : 0x7132e75b  A4      : 0x420d18a4  A5      : 0x00060d23
+A6      : 0x3fca95b4  A7      : 0x3fcaad10  A8      : 0x03cbc9ec  A9      : 0x3fcbc9ec
+A10     : 0x01ffffff  A11     : 0xffffffff  A12     : 0xb33fffff  A13     : 0x00060d23
+A14     : 0x00000000  A15     : 0x0000cdcd  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x403804f9:0x3fcb7f40 0x40384c2a:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x3fca24ec  A4      : 0x80384d16  A5      : 0x3fca24a0
+A6      : 0x00060023  A7      : 0x00000001  A8      : 0x00000001  A9      : 0x3fca93c0
+A10     : 0x3fcb5fd0  A11     : 0x00000001  A12     : 0x80384d16  A13     : 0x3fcc4750
+A14     : 0x00060023  A15     : 0x00000003  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8048 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (326) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Compass: not fitted
+                                                                                     Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                                                                                  Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                                                                                              Name rover.local
+                                                                                                                                                                                                                                              UDP listening on port 9000
+                                                                                                                                                                                                                                                                        [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                            GNSS: listening on J10 at 9600 baud
+                                                               Web UI on port 80, API docs at /docs
+                                                                                                   Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x403804b4  PS      : 0x00060134  A0      : 0x8038441e  A1      : 0x3fcb7f60
+A2      : 0x3fcbc9ec  A3      : 0xffffffff  A4      : 0x1b07279d  A5      : 0x00060123
+A6      : 0xb33fffff  A7      : 0x0000cdcd  A8      : 0x80384c2d  A9      : 0x3fcb7f40
+A10     : 0x3fcbc9ec  A11     : 0xb33fffff  A12     : 0x0000cdcd  A13     : 0x00060123
+A14     : 0x3fca95b4  A15     : 0x3fcaad10  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x403804b1:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000001  A4      : 0x80384d16  A5      : 0x3fcb0f80
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00060023  A9      : 0x00000000
+A10     : 0x01ffffff  A11     : 0x00000004  A12     : 0x80000020  A13     : 0x80000000
+A14     : 0x00000001  A15     : 0x00000000  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8048 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (330) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Compass: not fitted
+                                                                                     Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                                                                                  Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                                                                                              Name rover.local
+                                                                                                                                                                                                                                              UDP listening on port 9000
+                                                                                                                                                                                                                                                                        [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                            GNSS: listening on J10 at 9600 baud
+                                                               Web UI on port 80, API docs at /docs
+                                                                                                   Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x403804b9  PS      : 0x00060d34  A0      : 0x80384c2d  A1      : 0x3fcb7f40
+A2      : 0x3fcbc9ec  A3      : 0xb33fffff  A4      : 0x0000cdcd  A5      : 0x00060d23
+A6      : 0x3fca95b4  A7      : 0x3fcaad10  A8      : 0xfffffff1  A9      : 0x3fcbc9ec
+A10     : 0x01ffffff  A11     : 0xffffffff  A12     : 0xb33fffff  A13     : 0x00060d23
+A14     : 0x00000000  A15     : 0x0000cdcd  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x403804b6:0x3fcb7f40 0x40384c2a:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000001  A4      : 0x80384d16  A5      : 0x3fcb0f80
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00000001  A9      : 0x3fca93c0
+A10     : 0x3fcb5fd0  A11     : 0x00000001  A12     : 0x80384d16  A13     : 0x3fcb5cc0
+A14     : 0x00060023  A15     : 0x00000003  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8048 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (331) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Compass: not fitted
+                                                                                     Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                                                                                  Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                                                                                              Name rover.local
+                                                                                                                                                                                                                                              UDP listening on port 9000
+                                                                                                                                                                                                                                                                        GNSS: listening on J10 at 9600 baud
+                                                                                                                                                                                                                                                                                                           [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                                                               Web UI on port 80, API docs at /docs
+                                                                                                   Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x403804bc  PS      : 0x00060134  A0      : 0x80384c2d  A1      : 0x3fcb7f40
+A2      : 0x3fcbc9ec  A3      : 0xb33fffff  A4      : 0x0000cdcd  A5      : 0x00060123
+A6      : 0x3fca95b4  A7      : 0x3fcaad10  A8      : 0xc4000000  A9      : 0x3fcbc9ec
+A10     : 0x01ffffff  A11     : 0xffffffff  A12     : 0xb33fffff  A13     : 0x00060123
+A14     : 0x00000000  A15     : 0x0000cdcd  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x403804b9:0x3fcb7f40 0x40384c2a:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000001  A4      : 0x80384d16  A5      : 0x3fcb0f80
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00060023  A9      : 0x00000000
+A10     : 0x01ffffff  A11     : 0x00000004  A12     : 0x80000020  A13     : 0x80000000
+A14     : 0x00000001  A15     : 0x00000000  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8048 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (334) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Compass: not fitted
+                                                                                     Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                                                                                  Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                                                                                              Name rover.local
+                                                                                                                                                                                                                                              UDP listening on port 9000
+                                                                                                                                                                                                                                                                        [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                            GNSS: listening on J10 at 9600 baud
+                                                               Web UI on port 80, API docs at /docs
+                                                                                                   Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x40380500  PS      : 0x00060d34  A0      : 0x80384c2d  A1      : 0x3fcb7f40
+A2      : 0x3fcbc9ec  A3      : 0xb33fffff  A4      : 0x0000cdcd  A5      : 0x00060d23
+A6      : 0x3fca95b4  A7      : 0x3fcaad10  A8      : 0x03cbc9ec  A9      : 0x3fcbc9ec
+A10     : 0x01ffffff  A11     : 0xffffffff  A12     : 0xb33fffff  A13     : 0x00060d23
+A14     : 0x00000000  A15     : 0x0000cdcd  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x403804fd:0x3fcb7f40 0x40384c2a:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000000  A4      : 0x00060c20  A5      : 0x3fceb8a0
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00000001  A9      : 0x3fca93c0
+A10     : 0x3fcb5fd0  A11     : 0x00000001  A12     : 0x80384d16  A13     : 0x3fcb0f80
+A14     : 0x00060023  A15     : 0x00000003  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8048 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (335) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Compass: not fitted
+                                                                                     Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                                                                                  Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                                                                                              Name rover.local
+                                                                                                                                                                                                                                              UDP listening on port 9000
+                                                                                                                                                                                                                                                                        [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                            GNSS: listening on J10 at 9600 baud
+                                                               Web UI on port 80, API docs at /docs
+                                                                                                   Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x40384c24  PS      : 0x00060d34  A0      : 0x8038441e  A1      : 0x3fcb7f60
+A2      : 0x3fcbc9ec  A3      : 0xffffffff  A4      : 0x1aa09f1e  A5      : 0x00060d23
+A6      : 0xb33fffff  A7      : 0x0000cdcd  A8      : 0x80384c2d  A9      : 0x3fcb7f40
+A10     : 0x00000000  A11     : 0x7132e75b  A12     : 0x420d18a4  A13     : 0x00060d23
+A14     : 0x3fca95b4  A15     : 0x3fcaad10  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x40384c21:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000001  A4      : 0x80384d16  A5      : 0x3fcb0f80
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00060023  A9      : 0x00000000
+A10     : 0x01ffffff  A11     : 0x00000001  A12     : 0x80000020  A13     : 0x80000000
+A14     : 0x00000001  A15     : 0x00000000  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8048 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (338) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Compass: not fitted
+                                                                                     Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                                                                                  Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                                                                                              Name rover.local
+                                                                                                                                                                                                                                              UDP listening on port 9000
+                                                                                                                                                                                                                                                                        [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                            GNSS: listening on J10 at 9600 baud
+                                                               Web UI on port 80, API docs at /docs
+                                                                                                   Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x403804fc  PS      : 0x00060134  A0      : 0x80384c2d  A1      : 0x3fcb7f40
+A2      : 0x00000000  A3      : 0x7138087b  A4      : 0x4207f784  A5      : 0x00060123
+A6      : 0x3fca95b4  A7      : 0x3fcaad10  A8      : 0x03cbc9ec  A9      : 0x3fcbc9ec
+A10     : 0x01ffffff  A11     : 0xffffffff  A12     : 0xb33fffff  A13     : 0x00060123
+A14     : 0x00000000  A15     : 0x0000cdcd  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x403804f9:0x3fcb7f40 0x40384c2a:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000000  A4      : 0x00060c20  A5      : 0x3fceb8a0
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x8038505c  A9      : 0x3fcb5da0
+A10     : 0x3fcec4f8  A11     : 0x00000000  A12     : 0x80384d16  A13     : 0x3fca24c0
+A14     : 0x00060d23  A15     : 0x3fca0eb4  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8048 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (339) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Name rover.local
+                                                                                  UDP listening on port 9000
+                                                                                                            [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                                                                                                                                                                                             GNSS: listening on J10 at 9600 baud
+                                                                                                                                                                                                                                Web UI on port 80, API docs at /docs
+                                                                                                                                                                                                                                                                    Compass: not fitted
+                                                                                                                                                                                                                                                                                       Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                       Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                   [fault] IMU missing
+                                                                                                                      [fault] Current mon. missing
+                                                                                                                                                  [fault] Panel missing
+                                                                                                                                                                       [fault] ADS1115 missing
+                                                                                                                                                                                              Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x40384c2a  PS      : 0x00060d34  A0      : 0x8038441e  A1      : 0x3fcb7f60
+A2      : 0x3fcbc9ec  A3      : 0xffffffff  A4      : 0x1aafae80  A5      : 0x00060d23
+A6      : 0xb33fffff  A7      : 0x0000cdcd  A8      : 0x80384c2d  A9      : 0x3fcb7f40
+A10     : 0x3fcbc9ec  A11     : 0xb33fffff  A12     : 0x0000cdcd  A13     : 0x00060d23
+A14     : 0x3fca95b4  A15     : 0x3fcaad10  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x40384c27:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000001  A4      : 0x80384d16  A5      : 0x3fcb0f80
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00060023  A9      : 0x00000000
+A10     : 0x01ffffff  A11     : 0x00000004  A12     : 0x80000020  A13     : 0x80000000
+A14     : 0x00000001  A15     : 0x00000000  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8048 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (309) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Name rover.local
+                                                                                  UDP listening on port 9000
+                                                                                                            GNSS: listening on J10 at 9600 baud
+                                                                                                                                               [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                                                                                                                                                                                                                                Web UI on port 80, API docs at /docs
+                                                                                                                                                                                                                                                                    Compass: not fitted
+                                                                                                                                                                                                                                                                                       Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                       Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                   [fault] IMU missing
+                                                                                                                      [fault] Current mon. missing
+                                                                                                                                                  [fault] Panel missing
+                                                                                                                                                                       [fault] ADS1115 missing
+                                                                                                                                                                                              Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x40380500  PS      : 0x00060d34  A0      : 0x80384c2d  A1      : 0x3fcb7f40
+A2      : 0x3fcbc9ec  A3      : 0xb33fffff  A4      : 0x0000cdcd  A5      : 0x00060d23
+A6      : 0x3fca95b4  A7      : 0x3fcaad10  A8      : 0x03cbc9ec  A9      : 0x3fcbc9ec
+A10     : 0x01ffffff  A11     : 0xffffffff  A12     : 0xb33fffff  A13     : 0x00060d23
+A14     : 0x00000000  A15     : 0x0000cdcd  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x403804fd:0x3fcb7f40 0x40384c2a:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000001  A4      : 0x80384d16  A5      : 0x3fcb0f80
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00000001  A9      : 0x3fca93c0
+A10     : 0x3fcb5fd0  A11     : 0x00000001  A12     : 0x80384d16  A13     : 0x3fcb0f80
+A14     : 0x00060023  A15     : 0x00000003  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8044 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (310) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Compass: not fitted
+                                                                                     Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                                                                                  Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                                                                                              Name rover.local
+                                                                                                                                                                                                                                              UDP listening on port 9000
+                                                                                                                                                                                                                                                                        [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                            GNSS: listening on J10 at 9600 baud
+                                                               Web UI on port 80, API docs at /docs
+                                                                                                   ESTOP    Standalone src none bat  0.00V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                   ESTOP    Standalone src none bat  0.00V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                                   ESTOP    Standalone src none bat  0.00V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                      E (7927) wifi:ieee80211_hostap.c 2599
+ ADS1115 missing, panel missing
+                               Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                           Name rover.local
+                                                                                                           UDP listening on port 9000
+                                                                                                                                     [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                                                                                                                                                                                                                      Web UI on port 80, API docs at /docs
+                                                                                                                                                                                                                                                          Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x40380506  PS      : 0x00060134  A0      : 0x80384c2d  A1      : 0x3fcb7f40
+A2      : 0x3fcbc9ec  A3      : 0xb33fffff  A4      : 0x420d18a4  A5      : 0x00060123
+A6      : 0x3fca95b4  A7      : 0x3fcaad10  A8      : 0x03cbc9ec  A9      : 0x3fcbc9ec
+A10     : 0x01ffffff  A11     : 0xffffffff  A12     : 0xb33fffff  A13     : 0x00060123
+A14     : 0x00000000  A15     : 0x0000cdcd  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x40380503:0x3fcb7f40 0x40384c2a:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000001  A4      : 0x80384d16  A5      : 0x3fcb0f80
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00000001  A9      : 0x3fca93c0
+A10     : 0x3fcb5fd0  A11     : 0x00000001  A12     : 0x80384d16  A13     : 0x3fcb0f80
+A14     : 0x00060023  A15     : 0x00000003  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8044 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (322) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Compass: not fitted
+                                                                                     Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                                                                                  Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                                                                                              Name rover.local
+                                                                                                                                                                                                                                              UDP listening on port 9000
+                                                                                                                                                                                                                                                                        [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                            GNSS: listening on J10 at 9600 baud
+                                                               Web UI on port 80, API docs at /docs
+                                                                                                   Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x40384c26  PS      : 0x00060d34  A0      : 0x8038441e  A1      : 0x3fcb7f60
+A2      : 0x3fcbc9ec  A3      : 0xffffffff  A4      : 0x1a7c69fb  A5      : 0x00060d23
+A6      : 0xb33fffff  A7      : 0x0000cdcd  A8      : 0x80384c2d  A9      : 0x3fcb7f40
+A10     : 0x00000000  A11     : 0x7132e75b  A12     : 0x0000cdcd  A13     : 0x00060d23
+A14     : 0x3fca95b4  A15     : 0x3fcaad10  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x40384c23:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000001  A4      : 0x80384d16  A5      : 0x3fcb0f80
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00060023  A9      : 0x00000000
+A10     : 0x01ffffff  A11     : 0x00000004  A12     : 0x80000020  A13     : 0x80000000
+A14     : 0x00000001  A15     : 0x00000000  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8044 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (323) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Compass: not fitted
+                                                                                     Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                                                                                  Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                                                                                              Name rover.local
+                                                                                                                                                                                                                                              UDP listening on port 9000
+                                                                                                                                                                                                                                                                        [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                            GNSS: listening on J10 at 9600 baud
+                                                               Web UI on port 80, API docs at /docs
+                                                                                                   Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x40384c24  PS      : 0x00060d34  A0      : 0x8038441e  A1      : 0x3fcb7f60
+A2      : 0x3fcbc9ec  A3      : 0xffffffff  A4      : 0x1ae9b638  A5      : 0x00060d23
+A6      : 0xb33fffff  A7      : 0x0000cdcd  A8      : 0x80384c2d  A9      : 0x3fcb7f40
+A10     : 0x00000000  A11     : 0x7132e75b  A12     : 0x420d18a4  A13     : 0x00060d23
+A14     : 0x3fca95b4  A15     : 0x3fcaad10  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x40384c21:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000000  A4      : 0x00060c20  A5      : 0x3fceb8a0
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x8038505c  A9      : 0x3fcb5da0
+A10     : 0x3fcec4f8  A11     : 0x00000000  A12     : 0x80384d16  A13     : 0x3fca24c0
+A14     : 0x00060d23  A15     : 0x3fca0eb4  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8044 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (326) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Compass: not fitted
+                                                                                     Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                                                                                  Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                                                                                              Name rover.local
+                                                                                                                                                                                                                                              UDP listening on port 9000
+                                                                                                                                                                                                                                                                        [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                            GNSS: listening on J10 at 9600 baud
+                                                               Web UI on port 80, API docs at /docs
+                                                                                                   Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x403804b4  PS      : 0x00060d34  A0      : 0x8038441e  A1      : 0x3fcb7f60
+A2      : 0x3fcbc9ec  A3      : 0xffffffff  A4      : 0x1b20a137  A5      : 0x00060d23
+A6      : 0xb33fffff  A7      : 0x0000cdcd  A8      : 0x80384c2d  A9      : 0x3fcb7f40
+A10     : 0x3fcbc9ec  A11     : 0xb33fffff  A12     : 0x0000cdcd  A13     : 0x00060d23
+A14     : 0x3fca95b4  A15     : 0x3fcaad10  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x403804b1:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000001  A4      : 0x80384d16  A5      : 0x3fcb0f80
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00000001  A9      : 0x3fca93c0
+A10     : 0x3fcb5fd0  A11     : 0x00000001  A12     : 0x80384d16  A13     : 0x3fcb0f80
+A14     : 0x00060023  A15     : 0x00000003  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8044 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (327) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Compass: not fitted
+                                                                                     Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                                                                                  Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                                                                                              Name rover.local
+                                                                                                                                                                                                                                              UDP listening on port 9000
+                                                                                                                                                                                                                                                                        [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                            GNSS: listening on J10 at 9600 baud
+                                                               Web UI on port 80, API docs at /docs
+                                                                                                   Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x403804b7  PS      : 0x00060134  A0      : 0x80384c2d  A1      : 0x3fcb7f40
+A2      : 0x3fcbc9ec  A3      : 0xb33fffff  A4      : 0x0000cdcd  A5      : 0x00060123
+A6      : 0x3fca95b4  A7      : 0x3fcaad10  A8      : 0x03cbc9ec  A9      : 0x3fcbc9ec
+A10     : 0x01ffffff  A11     : 0xffffffff  A12     : 0xb33fffff  A13     : 0x00060123
+A14     : 0x00000000  A15     : 0x0000cdcd  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x403804b4:0x3fcb7f40 0x40384c2a:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000000  A4      : 0x00060c20  A5      : 0x3fceb8a0
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00000001  A9      : 0x3fca93c0
+A10     : 0x3fcb5fd0  A11     : 0x00000001  A12     : 0x80384d16  A13     : 0x3fcb0f80
+A14     : 0x00060023  A15     : 0x00000003  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8044 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (331) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Name rover.local
+                                                                                  UDP listening on port 9000
+                                                                                                            [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                                                                                                                                                                                             GNSS: listening on J10 at 9600 baud
+                                                                                                                                                                                                                                Web UI on port 80, API docs at /docs
+                                                                                                                                                                                                                                                                    Compass: not fitted
+                                                                                                                                                                                                                                                                                       Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                       Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                   [fault] IMU missing
+                                                                                                                      [fault] Current mon. missing
+                                                                                                                                                  [fault] Panel missing
+                                                                                                                                                                       [fault] ADS1115 missing
+                                                                                                                                                                                              Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x4038050c  PS      : 0x00060134  A0      : 0x80384c2d  A1      : 0x3fcb7f40
+A2      : 0x00000001  A3      : 0x7132e75b  A4      : 0x420d18a4  A5      : 0x00060123
+A6      : 0x3fca95b4  A7      : 0x3fcaad10  A8      : 0x03cbc9ec  A9      : 0x3fcbc9ec
+A10     : 0x01ffffff  A11     : 0xffffffff  A12     : 0xb33fffff  A13     : 0x00060123
+A14     : 0x00000000  A15     : 0x0000cdcd  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x40380509:0x3fcb7f40 0x40384c2a:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000000  A4      : 0x00060c20  A5      : 0x3fceb8a0
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x8038505c  A9      : 0x3fcb5da0
+A10     : 0x3fcec4f8  A11     : 0x00000000  A12     : 0x3fc9fed0  A13     : 0x00000000
+A14     : 0x00060020  A15     : 0x3fca0eb4  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8044 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (331) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+E (1202) wifi_init_default: netstack cb reg failed with 12308
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Compass: not fitted
+                                                                                     Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                                                                                  Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                                                                                              Name rover.local
+                                                                                                                                                                                                                                              UDP listening on port 9000
+                                                                                                                                                                                                                                                                        [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                            GNSS: listening on J10 at 9600 baud
+                                                               Web UI on port 80, API docs at /docs
+                                                                                                   Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x40384c26  PS      : 0x00060d34  A0      : 0x8038441e  A1      : 0x3fcb7f60
+A2      : 0x3fcbc9ec  A3      : 0xffffffff  A4      : 0x1ab702df  A5      : 0x00060d23
+A6      : 0xb33fffff  A7      : 0x0000cdcd  A8      : 0x80384c2d  A9      : 0x3fcb7f40
+A10     : 0x00000000  A11     : 0x7132e75b  A12     : 0x0000cdcd  A13     : 0x00060d23
+A14     : 0x3fca95b4  A15     : 0x3fcaad10  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x40384c23:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000001  A4      : 0x80384d16  A5      : 0x3fcb0f80
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00060023  A9      : 0x00000000
+A10     : 0x01ffffff  A11     : 0x00000004  A12     : 0x80000020  A13     : 0x80000000
+A14     : 0x00000001  A15     : 0x00000000  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8044 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (335) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Name rover.local
+                                                                                  UDP listening on port 9000
+                                                                                                            [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                                                                                                                                                                                             GNSS: listening on J10 at 9600 baud
+                                                                                                                                                                                                                                Web UI on port 80, API docs at /docs
+                                                                                                                                                                                                                                                                    Compass: not fitted
+                                                                                                                                                                                                                                                                                       Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                       Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                   [fault] IMU missing
+                                                                                                                      [fault] Current mon. missing
+                                                                                                                                                  [fault] Panel missing
+                                                                                                                                                                       [fault] ADS1115 missing
+                                                                                                                                                                                              Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x403804c5  PS      : 0x00060d34  A0      : 0x80384c2d  A1      : 0x3fcb7f40
+A2      : 0x3fcbc9ec  A3      : 0xb33fffff  A4      : 0x0000cdcd  A5      : 0x00060d23
+A6      : 0x3fca95b4  A7      : 0x3fcaad10  A8      : 0x03cbc9ec  A9      : 0x3fcbc9ec
+A10     : 0x01ffffff  A11     : 0xffffffff  A12     : 0xb33fffff  A13     : 0x00060d23
+A14     : 0x00000000  A15     : 0x0000cdcd  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x403804c2:0x3fcb7f40 0x40384c2a:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000001  A4      : 0x80384d16  A5      : 0x3fcb0f80
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00060023  A9      : 0x00000000
+A10     : 0x01ffffff  A11     : 0x00000001  A12     : 0x80000020  A13     : 0x80000000
+A14     : 0x00000001  A15     : 0x00000000  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8044 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (336) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Guru Meditation Error: Core  0 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  0 register dump:
+PC      : 0x4038a329  PS      : 0x00060a33  A0      : 0x80389c68  A1      : 0x3fcbe970
+A2      : 0x0000001e  A3      : 0x00000094  A4      : 0x4205ce94  A5      : 0x00060a23
+A6      : 0x00000002  A7      : 0x3fcaf7c4  A8      : 0x00000094  A9      : 0x00000010
+A10     : 0x0000001b  A11     : 0x3c180014  A12     : 0x3c180968  A13     : 0x3c180038
+A14     : 0x3c18007c  A15     : 0x00000000  SAR     : 0x0000001e  EXCCAUSE: 0x0000001c
+EXCVADDR: 0x00000022  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x4038a326:0x3fcbe970 0x40389c65:0x3fcbe990 0x40389dc8:0x3fcbe9b0 0x403767eb:0x3fcbe9d0 0x40376805:0x3fcbea00 0x40376947:0x3fcbea20 0x40376b1e:0x3fcbea40 0x40377d66:0x3fcbeaa0 0x40377d79:0x3fcbeac0 0x420f31d2:0x3fcbeae0 0x420efc21:0x3fcbeb00 0x420dca09:0x3fcbeb20 0x420dcac7:0x3fcbeb40 0x420daa4e:0x3fcbeb60 0x4211c7f1:0x3fcbeb80 0x40384a51:0x3fcbebb0
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8044 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (336) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Guru Meditation Error: Core  0 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  0 register dump:
+PC      : 0x4038a329  PS      : 0x00060a33  A0      : 0x80389c68  A1      : 0x3fcbe970
+A2      : 0x0000001e  A3      : 0x00000094  A4      : 0x4205ce94  A5      : 0x00060a23
+A6      : 0x00000002  A7      : 0x3fcaf7c4  A8      : 0x00000094  A9      : 0x00000010
+A10     : 0x0000001b  A11     : 0x3c180014  A12     : 0x3c180968  A13     : 0x3c180038
+A14     : 0x3c18007c  A15     : 0x00000000  SAR     : 0x0000001e  EXCCAUSE: 0x0000001c
+EXCVADDR: 0x00000022  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x4038a326:0x3fcbe970 0x40389c65:0x3fcbe990 0x40389dc8:0x3fcbe9b0 0x403767eb:0x3fcbe9d0 0x40376805:0x3fcbea00 0x40376947:0x3fcbea20 0x40376b1e:0x3fcbea40 0x40377d66:0x3fcbeaa0 0x40377d79:0x3fcbeac0 0x420f31d2:0x3fcbeae0 0x420efc21:0x3fcbeb00 0x420dca09:0x3fcbeb20 0x420dcac7:0x3fcbeb40 0x420daa4e:0x3fcbeb60 0x4211c7f1:0x3fcbeb80 0x40384a51:0x3fcbebb0
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8044 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (336) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Guru Meditation Error: Core  0 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  0 register dump:
+PC      : 0x4038a329  PS      : 0x00060a33  A0      : 0x80389c68  A1      : 0x3fcbe970
+A2      : 0x0000001e  A3      : 0x00000094  A4      : 0x4205ce94  A5      : 0x00060a23
+A6      : 0x00000002  A7      : 0x3fcaf7c4  A8      : 0x00000094  A9      : 0x00000010
+A10     : 0x0000001b  A11     : 0x3c180014  A12     : 0x3c180968  A13     : 0x3c180038
+A14     : 0x3c18007c  A15     : 0x00000000  SAR     : 0x0000001e  EXCCAUSE: 0x0000001c
+EXCVADDR: 0x00000022  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x4038a326:0x3fcbe970 0x40389c65:0x3fcbe990 0x40389dc8:0x3fcbe9b0 0x403767eb:0x3fcbe9d0 0x40376805:0x3fcbea00 0x40376947:0x3fcbea20 0x40376b1e:0x3fcbea40 0x40377d66:0x3fcbeaa0 0x40377d79:0x3fcbeac0 0x420f31d2:0x3fcbeae0 0x420efc21:0x3fcbeb00 0x420dca09:0x3fcbeb20 0x420dcac7:0x3fcbeb40 0x420daa4e:0x3fcbeb60 0x4211c7f1:0x3fcbeb80 0x40384a51:0x3fcbebb0
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8044 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (336) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Compass: not fitted
+                                                                                     Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                                                                                  Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                                                                                              Name rover.local
+                                                                                                                                                                                                                                              UDP listening on port 9000
+                                                                                                                                                                                                                                                                        [boot] firmware 2.9.5 started, reason: crash (panic), J10 GNSS, Wi-Fi mode 1
+                       GNSS: listening on J10 at 9600 baud
+                                                          Web UI on port 80, API docs at /docs
+                                                                                              Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x40384c2d  PS      : 0x00060d34  A0      : 0x8038441e  A1      : 0x3fcb7f60
+A2      : 0x3fcbc9ec  A3      : 0xffffffff  A4      : 0x1afb7648  A5      : 0x00060d23
+A6      : 0xb33fffff  A7      : 0x0000cdcd  A8      : 0x80384c2d  A9      : 0x3fcb7f40
+A10     : 0x00000000  A11     : 0x0785edcb  A12     : 0xabba1234  A13     : 0x00060d23
+A14     : 0x3fca95b4  A15     : 0x3fcaad10  SAR     : 0x00000019  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x40384c2a:0x3fcb7f60 0x4038441b:0x3fcb7f90 0x42076bfb:0x3fcb7fd0 0x42064f81:0x3fcb8000 0x40384a51:0x3fcb8030
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000001  A4      : 0x80384d16  A5      : 0x3fcb0f80
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00060023  A9      : 0x00000000
+A10     : 0x01ffffff  A11     : 0x00000001  A12     : 0x80000020  A13     : 0x80000000
+A14     : 0x00000001  A15     : 0x00000000  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8044 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (339) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Name rover.local
+                                                                                  UDP listening on port 9000
+                                                                                                            GNSS: listening on J10 at 9600 baud
+                                                                                                                                               [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                                                                                                                                                                                                                                Web UI on port 80, API docs at /docs
+                                                                                                                                                                                                                                                                    Compass: not fitted
+                                                                                                                                                                                                                                                                                       Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                       Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                   [fault] IMU missing
+                                                                                                                      [fault] Current mon. missing
+                                                                                                                                                  [fault] Panel missing
+                                                                                                                                                                       [fault] ADS1115 missing
+                                                                                                                                                                                              ESTOP    Standalone src none bat  0.00V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                              ESTOP    Standalone src none bat  0.00V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                 ESTOP    Standalone src none bat  0.02V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                 Guru Meditation Error: Core  0 panic'ed (Interrupt wdt timeout on CPU0).
+
+Core  0 register dump:
+PC      : 0x403804b4  PS      : 0x00060d34  A0      : 0x8038441e  A1      : 0x3fcd3b20
+A2      : 0x3fcdc5b8  A3      : 0xffffffff  A4      : 0x383ce45b  A5      : 0x00060d23
+A6      : 0xb33fffff  A7      : 0x0000cdcd  A8      : 0x80384c2d  A9      : 0x3fcd3b00
+A10     : 0x3fcdc5b8  A11     : 0xb33fffff  A12     : 0x0000cdcd  A13     : 0x00060d23
+A14     : 0x00000001  A15     : 0x3fcb45f0  SAR     : 0x00000008  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x40056fc5  LEND    : 0x40056fe7  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403804b1:0x3fcd3b20 0x4038441b:0x3fcd3b50 0x42076c33:0x3fcd3b90 0x42077534:0x3fcd3bc0 0x420637f6:0x3fcd3c10 0x4201e48e:0x3fcd3c80 0x42026106:0x3fcd3cd0 0x420476ad:0x3fcd3d40 0x40384a51:0x3fcd3dc0
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x82127b04  A1      : 0x3fcb5dc0
+A2      : 0x00000000  A3      : 0x00000001  A4      : 0x80384d16  A5      : 0x3fcb0f80
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00060023  A9      : 0x00000000
+A10     : 0x01ffffff  A11     : 0x00000004  A12     : 0x80000020  A13     : 0x80000000
+A14     : 0x00000001  A15     : 0x00000000  SAR     : 0x0000001f  EXCCAUSE: 0x00000005
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5dc0 0x42127b01:0x3fcb5de0 0x40385bdf:0x3fcb5e00 0x40384a51:0x3fcb5e20
+
+
+
+
+ELF file SHA256: cfaddcb2e
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8044 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.5 starting
+                                                                                                   Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                  E (340) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Compass: not fitted
+                                                                                     Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                                                                                  Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                                                                                              Name rover.local
+                                                                                                                                                                                                                                              UDP listening on port 9000
+                                                                                                                                                                                                                                                                        [boot] firmware 2.9.5 started, reason: interrupt watchdog, J10 GNSS, Wi-Fi mode 1
+                            GNSS: listening on J10 at 9600 baud
+                                                               Web UI on port 80, API docs at /docs
+                                                                                                   ESTOP    Standalone src none bat  0.00V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                   ESTOP    Standalone src none bat  0.00V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                                   ESTOP    Standalone src none bat  0.00V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                      E (8277) wifi:ieee80211_output.c 2005
+.58V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                             ESTOP    Standalone src none bat  2.66V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                             ESTOP    Standalone src none bat  2.75V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                             ESTOP    Standalone src none bat  2.86V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                ESTOP    Standalone src none bat  3.11V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                ESTOP    Standalone src none bat  3.40V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                E
+STOP    Standalone src none bat  3.34V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                               ESTOP    Standalone src none bat  3.28V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                               ESTOP    Standalone src none bat  3.05V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                               ESTOP    Standalone src none bat  2.89V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                  ESTOP    Standalone src none bat  2.69V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                  ESTOP    Standalone src none bat  2.54V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                  ESTOP    Standalone src none bat  2.37V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                     ESTOP    Standalone src none bat  2.25V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                     ESTOP    Standalone src none bat  2.13V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                     ESTOP    Standalone src none bat  2.04V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+        ESTOP    Standalone src none bat  1.84V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                        ESTOP    Standalone src none bat  1.65V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                        ESTOP    Standalone src none bat  1.66V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                                        ESTOP    Standalone src none bat  1.71V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                           ESTOP    Standalone src none bat  1.93V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                           ESTOP    Standalone src none bat  2.05V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                           ESTOP    Standalone src none bat  2.18V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                              ESTOP    Standalone src none bat  2.28V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                              ESTOP    Standalone src none bat  2.45V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                              ESTOP    Standalone src none bat  2.57V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                 ESTOP    Standalone src none bat  2.65V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                 ESTOP    Standalone src none bat  2.68V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                 ESTOP    Standalone src none bat  2.81V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                                                 ESTOP    Standalone src none bat  3.00V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                    ESTOP    Standalone src none bat  3.23V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                    ESTOP    Standalone src none bat  3.21V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                    ESTOP    Standalone src none bat  3.19V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                       ESTOP    Standalone src none bat  3.09V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                       ESTOP    Standalone src none bat  2.90V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                       ESTOP    Standalone src none bat  2.70V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                          ESTOP    Standalone src none bat  2.54V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                          ESTOP    Standalone src none bat  2.46V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                          ESTOP    Standalone src none bat  2.32V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                                                          ESTOP    Standalone src none bat  2.20V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                             ESTOP    Standalone src none bat  2.03V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                             ESTOP    Standalone src none bat  2.01V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                             ESTOP    Standalone src none bat  1.95V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                ESTOP    Standalone src none bat  1.91V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                ESTOP    Standalone src none bat  1.75V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                ESTOP    Standalone src none bat  1.64V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                   ESTOP    Standalone src none bat  1.72V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                   ESTOP    Standalone src none bat  1.78V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                   ESTOP    Standalone src none bat  1.88V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+      ESTOP    Standalone src none bat  1.95V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                      ESTOP    Standalone src none bat  2.05V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                      ESTOP    Standalone src none bat  2.15V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                                      ESTOP    Standalone src none bat  2.25V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                         ESTOP    Standalone src none bat  2.32V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                         ESTOP    Standalone src none bat  2.46V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                         ESTOP    Standalone src none bat  2.56V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                            ESTOP    Standalone src none bat  2.58V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                            ESTOP    Standalone src none bat  2.63V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                            ESTOP    Standalone src none bat  2.85V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+               ESTOP    Standalone src none bat  2.89V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                               ESTOP    Standalone src none bat  2.89V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                               ESTOP    Standalone src none bat  2.78V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                                               ESTOP    Standalone src none bat  2.61V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                  ESTOP    Standalone src none bat  2.52V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                  ESTOP    Standalone src none bat  2.37V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                  ESTOP    Standalone src none bat  2.29V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                     ESTOP    Standalone src none bat  2.15V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                     ESTOP    Standalone src none bat  2.27V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                     ESTOP    Standalone src none bat  2.09V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                        ESTOP    Standalone src none bat  2.01V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                        ESTOP    Standalone src none bat  1.93V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                        ESTOP    Standalone src none bat  1.93V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                                                        ESTOP    Standalone src none bat  1.92V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                           ESTOP    Standalone src none bat  1.87V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                           ESTOP    Standalone src none bat  1.85V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                           ESTOP    Standalone src none bat  1.72V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                              ESTOP    Standalone src none bat  1.68V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                              ESTOP    Standalone src none bat  1.64V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                              ESTOP    Standalone src none bat  1.64V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                 ESTOP    Standalone src none bat  1.63V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                 ESTOP    Standalone src none bat  1.72V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                 ESTOP    Standalone src none bat  1.79V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+    ESTOP    Standalone src none bat  1.76V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                    ESTOP    Standalone src none bat  1.84V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                    ESTOP    Standalone src none bat  1.93V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                                    ESTOP    Standalone src none bat  1.96V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                       ESTOP    Standalone src none bat  1.98V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                       ESTOP    Standalone src none bat  2.02V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                       ESTOP    Standalone src none bat  2.13V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                          ESTOP    Standalone src none bat  2.17V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                          ESTOP    Standalone src none bat  2.21V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                          ESTOP    Standalone src none bat  2.27V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+             ESTOP    Standalone src none bat  2.33V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                             ESTOP    Standalone src none bat  2.32V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                             ESTOP    Standalone src none bat  2.40V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                                             ESTOP    Standalone src none bat  2.57V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                ESTOP    Standalone src none bat  2.60V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                ESTOP    Standalone src none bat  2.68V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                ESTOP    Standalone src none bat  2.67V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                   ESTOP    Standalone src none bat  2.61V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                   ESTOP    Standalone src none bat  2.54V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                   ESTOP    Standalone src none bat  2.41V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                      ESTOP    Standalone src none bat  2.34V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                      ESTOP    Standalone src none bat  2.28V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                      ESTOP    Standalone src none bat  2.20V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                                                      ESTOP    Standalone src none bat  2.14V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                         ESTOP    Standalone src none bat  2.10V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                         ESTOP    Standalone src none bat  2.01V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                         ESTOP    Standalone src none bat  1.95V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                            ESTOP    Standalone src none bat  1.93V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                            ESTOP    Standalone src none bat  1.90V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                            ESTOP    Standalone src none bat  1.84V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                               ESTOP    Standalone src none bat  1.81V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                               ESTOP    Standalone src none bat  1.72V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                               ESTOP    Standalone src none bat  1.76V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+  ESTOP    Standalone src none bat  1.66V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                  ESTOP    Standalone src none bat  1.61V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                  ESTOP    Standalone src none bat  1.56V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                                  ESTOP    Standalone src none bat  1.55V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                     ESTOP    Standalone src none bat  1.59V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                     ESTOP    Standalone src none bat  1.62V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                     ESTOP    Standalone src none bat  1.66V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                        ESTOP    Standalone src none bat  1.67V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                        ESTOP    Standalone src none bat  1.69V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                        ESTOP    Standalone src none bat  1.69V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+           ESTOP    Standalone src none bat  1.74V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                           ESTOP    Standalone src none bat  1.80V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                           ESTOP    Standalone src none bat  1.87V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                                           ESTOP    Standalone src none bat  1.93V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                              ESTOP    Standalone src none bat  1.92V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                              ESTOP    Standalone src none bat  1.90V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                              ESTOP    Standalone src none bat  1.89V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                 ESTOP    Standalone src none bat  1.91V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                 ESTOP    Standalone src none bat  1.94V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                 ESTOP    Standalone src none bat  1.94V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                    ESTOP    Standalone src none bat  1.95V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                    ESTOP    Standalone src none bat  1.96V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                    ESTOP    Standalone src none bat  1.96V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                                                    ESTOP    Standalone src none bat  1.88V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                       ESTOP    Standalone src none bat  1.90V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                       ESTOP    Standalone src none bat  1.91V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                       ESTOP    Standalone src none bat  1.91V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                          ESTOP    Standalone src none bat  1.90V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                          ESTOP    Standalone src none bat  1.89V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                          ESTOP    Standalone src none bat  1.88V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                             ESTOP    Standalone src none bat  1.85V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                             ESTOP    Standalone src none bat  1.80V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                             ESTOP    Standalone src none bat  1.75V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                                                            ESTOP    Standalone src none bat  1.75V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                               ESTOP    Standalone src none bat  1.70V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                               ESTOP    Standalone src none bat  1.61V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                               ESTOP    Standalone src none bat  1.56V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                  ESTOP    Standalone src none bat  1.49V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                  ESTOP    Standalone src none bat  1.44V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                  ESTOP    Standalone src none bat  1.40V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                     ESTOP    Standalone src none bat  1.43V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                     ESTOP    Standalone src none bat  1.67V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                     ESTOP    Standalone src none bat  1.78V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+        ESTOP    Standalone src none bat  1.89V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                        ESTOP    Standalone src none bat  2.11V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                        ESTOP    Standalone src none bat  2.49V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                                        ESTOP    Standalone src none bat  2.95V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                           ESTOP    Standalone src none bat  2.82V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                           ESTOP    Standalone src none bat  2.35V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                           ESTOP    Standalone src none bat  2.10V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                              ESTOP    Standalone src none bat  1.92V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                              ESTOP    Standalone src none bat  1.70V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                              ESTOP    Standalone src none bat  1.44V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                 ESTOP    Standalone src none bat  1.15V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                 ESTOP    Standalone src none bat  1.47V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                 E

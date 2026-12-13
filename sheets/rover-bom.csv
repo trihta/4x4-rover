@@ -1,0 +1,61 @@
+Group,Item,Qty,Status,Where,Notes
+Frame,"Profile 20x40 B-type slot 6, 550 mm",2,Ordered,Motedis,"Side rails. Drill Ø6.5 straight down through the centre at 50, 90, 450, 490 mm from the front end"
+Frame,"Profile 20x40 B-type slot 6, 270 mm",2,Ordered,Motedis,"Cross members over the axles. Drill Ø6.5 sideways at each end, 10 mm above the bottom, 41.7 mm from the end"
+Frame,"Profile 20x40 B-type slot 6, 310 mm",2,Ordered,Motedis,Front and rear end pieces
+Frame,"Profile 20x20 B-type slot 6, 455 mm",1,Ordered,Motedis,Bumper
+Frame,"Profile 20x20 B-type slot 6, 270 mm",3,Ordered,Motedis,Middle cross members
+Frame,"Profile 20x20 B-type slot 6, 50 mm",2,Ordered,Motedis,Bumper stubs
+Frame,Bracket 20x40 B-type slot 6,20,Ordered,Motedis,"Joints over the axles (one each side), inside of the 4 frame corners"
+Frame,Bracket 20x20 B-type slot 6,20,Ordered,Motedis,"Middle cross members, bumper stubs"
+Frame,T-nut heavy duty steel B-type slot 6 M4,100,Ordered,Motedis,For brackets. Slide in before closing each joint: cannot be added later
+Frame,Screw DIN 7984 M4x8,100,Ordered,Motedis,For brackets
+Frame,T-nut B-type slot 6 M5 (rotate-in),45,Ordered,Motedis,"Corner plates, electronics, battery, deck. Can be added any time"
+Frame,Screw DIN 912 M5x8,50,Ordered,Motedis,Corner plates
+Frame,L connector plate 38x38x3,4,Ordered,Motedis,Underside of the front corners (clears the clamps)
+Frame,L connector plate 58x58x3,2,Ordered,Motedis,Underside of the rear corners
+Axle clamps,"Clamp top, printed",4,To buy,3D printer,"PETG or ASA, 100 % infill or 6+ walls. Change M3 holes to Ø4.0 for inserts"
+Axle clamps,"Clamp bottom, printed",4,To buy,3D printer,Test-fit the axle in the Ø15.8 bore: light squeeze
+Axle clamps,PETG or ASA filament,300 g,Have,Local or online,Not PLA: softens near warm motors
+Axle clamps,M3 heat-set inserts M3x5.7,8,Have,AliExpress / 3D-printing shop,Threads cut straight into plastic strip
+Axle clamps,"Bolt M6x85, grade 8.8",8,,Fastener shop,Down through the rails. Snug only (~3 N·m) while clamps are printed
+Axle clamps,"Bolt M6x45, grade 8.8",4,,Fastener shop,Sideways through clamp walls and cross member
+Axle clamps,Nyloc nut M6,12,,Fastener shop,
+Axle clamps,Washer M6,24,,Fastener shop,
+Axle clamps,Screw M3x25,8,,Fastener shop,Bottom half into the inserts. Not longer than 25
+Axle clamps,Loctite 243,1,To buy,Fastener shop,
+Deck & mounting,Deck plate 590 x 310,1,To buy,Sheet-metal shop,3 mm aluminium or 6 mm HDPE. Clearance holes for the 8 clamp bolt heads
+Deck & mounting,Button head ISO 7380 M5x10,30,,Fastener shop,"Deck, thin mounts (part + 6 mm max)"
+Deck & mounting,Button head ISO 7380 M5x12,20,,Fastener shop,"HDPE deck, printed mounts, box flange"
+Deck & mounting,Washer DIN 125 M5,50,,Fastener shop,Under every screw on plastic
+Deck & mounting,Battery strap 25 mm,2,Not needed,Any shop,
+Deck & mounting,Rubber pad under battery,1,Not needed,Any shop,"Stops chafing, absorbs vibration"
+Deck & mounting,Electronics box,1,To buy,Local or printed,Keep air reaching the ZS-X11H heatsinks
+Deck & mounting,End caps 20x20 / 20x40,optional,Have,"Motedis, next order","Covers sharp profile ends, mainly the bumper"
+Deck & mounting,GNSS / compass mast,1,,Spare 2020 or printed,"Compass at least 20 cm above the deck, away from the motors and 48 V wires, or it reads disturbed"
+Deck & mounting,PCB standoffs M3 (nylon) + screws,1 set,,AliExpress / electronics shop,"Mount RCB-1, PDB-1, BDB-1, ESP32 and the 4 ZS-X11H in the box"
+Deck & mounting,Cable glands PG7 / PG9,6,,Electrical shop,Motor and battery cables into the electronics box
+Drive & electronics,Hub motor 350 W 36 V (Robbo Hammer),4,Have,,
+Drive & electronics,ZS-X11H motor controller,4,Have,,
+Drive & electronics,RCB-1 board,1,Have,,
+Drive & electronics,PDB-1 board,1,Have,,Check whether it has the main fuse and switch
+Drive & electronics,BDB-1 board,1,Have,,
+Drive & electronics,Waveshare ESP32-S3-ETH,1,Have,,
+Drive & electronics,Battery 48 V 13S G70,1,Have,,
+Drive & electronics,Charger 13S (54.6 V),1,Have,,Must match the pack
+Drive & electronics,Matek M8Q-5883 GNSS + compass,1,Have,,Tested on the bench
+Drive & electronics,microSD card (exFAT),1,Have,,For the logs
+Drive & electronics,RC transmitter + i-BUS receiver,optional,Not needed,,Only if you drive by RC instead of laptop/gamepad
+Drive & electronics,Gamepad (USB or Bluetooth),optional,,,For laptop driving; WASD keyboard works without it
+Power & safety,Main fuse + holder,1,Have,,Between battery and everything else. Skip if on PDB-1
+Power & safety,Main switch or emergency stop,1,Have,,"Cuts battery power, reachable from outside"
+Power & safety,XT90-S anti-spark connector,1 pair,Have,,48 V sparks hard without it
+Power & safety,Charge port,1,Have,,Charge without unplugging the main connector
+Power & safety,Silicone wire,,Have,,"12 AWG battery/48 V bus, 14 AWG motor phases"
+Power & safety,Motor connectors (3 phases + halls),4 sets,Not needed,,Swap a motor without cutting wires
+Power & safety,Crimp ferrules + heat-shrink,,Have,,
+Power & safety,"Braided sleeve, cable ties, grommets",,Have,Electrical shop,"Motor cables, wires through the deck"
+Power & safety,Spare main fuses,2,,,Same rating as the main fuse
+Tools,Drill bit Ø6.5,1,Have,,Clamp holes in rails and cross members
+Tools,Soldering iron insert tip,1,Have,,For the heat-set inserts
+Tools,Torque wrench,optional,Have,,
+Later,LiDAR,1,Not needed,,If Santa delivers

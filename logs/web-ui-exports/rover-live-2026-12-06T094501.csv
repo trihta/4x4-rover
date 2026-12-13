@@ -1,0 +1,157 @@
+group,value,now,unit,min,max
+"System","Firmware","2.10.5","",,
+"System","Uptime","97613","s",97593,97613
+"System","State","ESTOP","",,
+"System","Mode","RC","",,
+"System","Drive source","none","",,
+"System","Armed","false","",,
+"System","Faults","RC lost, Pi lost, No battery, Ethernet down, E-stop, IMU missing, Current mon. missing","",,
+"System","Free internal RAM","51.5","KB",48.3,51.5
+"System","Lowest internal RAM","22.9","KB",22.9,22.9
+"System","Free PSRAM","0","KB",0,0
+"System","Chip temperature","45.3","°C",45.3,46.3
+"System","Clock set","true","",,
+"System","Update in progress","false","",,
+"Control loop","Nominal period","10","ms",10,10
+"Control loop","Period, last","9.98","ms",9.98,10.03
+"Control loop","Period, worst (10 s)","10.03","ms",10.03,12.05
+"Control loop","Period, worst since power-up","67.23","ms",67.23,67.23
+"Control loop","Work time, last","0.482","ms",0.216,0.544
+"Control loop","Work time, worst (10 s)","0.551","ms",0.547,0.551
+"Control loop","Work time, worst since power-up","3.135","ms",3.135,3.135
+"Control loop","Late cycles since power-up","30","",30,30
+"Battery","Voltage","0","V",0,0.02
+"Battery","Per cell","0","V",0,0.002
+"Battery","Current","","A",,
+"Battery","Power","","W",,
+"Battery","State of charge","","%",,
+"Battery","Used since power-up","0","mAh",0,0
+"Battery","Energy since power-up","0","Wh",0,0
+"Driver input","Steering","","",,
+"Driver input","Throttle","","",,
+"Driver input","Target left","0","",0,0
+"Driver input","Target right","0","",0,0
+"Driver input","Brake requested","false","",,
+"Driver input","Power cut","true","",,
+"Wheels","Output left","0","",0,0
+"Wheels","Brake left","true","",,
+"Wheels","Output right","0","",0,0
+"Wheels","Brake right","true","",,
+"Wheels","Duty front left","0","%",0,0
+"Wheels","Speed front left","0","pulses/s",0,0
+"Wheels","Ticks front left","0","",0,0
+"Wheels","Duty rear left","0","%",0,0
+"Wheels","Speed rear left","0","pulses/s",0,0
+"Wheels","Ticks rear left","0","",0,0
+"Wheels","Duty front right","0","%",0,0
+"Wheels","Speed front right","0","pulses/s",0,0
+"Wheels","Ticks front right","0","",0,0
+"Wheels","Duty rear right","0","%",0,0
+"Wheels","Speed rear right","0","pulses/s",0,0
+"Wheels","Ticks rear right","0","",0,0
+"Wheels","Precharge relay","false","",,
+"Temperatures","Controller left","","°C",,
+"Temperatures","Controller right","","°C",,
+"Temperatures","Battery","","°C",,
+"Temperatures","Ambient","","°C",,
+"IMU","Found","false","",,
+"IMU","Roll","","°",,
+"IMU","Pitch","","°",,
+"IMU","Accel X","","g",,
+"IMU","Accel Y","","g",,
+"IMU","Accel Z","","g",,
+"IMU","Gyro X","","°/s",,
+"IMU","Gyro Y","","°/s",,
+"IMU","Gyro Z (yaw rate)","","°/s",,
+"Compass","Found","false","",,
+"Compass","Heading","","°",,
+"Compass","Calibrated","false","",,
+"Compass","Disturbed","false","",,
+"Compass","Field X (raw)","","µT",,
+"Compass","Field Y (raw)","","µT",,
+"Compass","Field Z (raw)","","µT",,
+"Compass","Horizontal field","","µT",,
+"Compass","Calibrated field","","µT",,
+"GNSS","Reading (J10)","false","",,
+"GNSS","Data arriving","false","",,
+"GNSS","Baud rate","","",,
+"GNSS","Fix type","0","",0,0
+"GNSS","Satellites","0","",0,0
+"GNSS","HDOP","","",,
+"GNSS","Latitude","","°",,
+"GNSS","Longitude","","°",,
+"GNSS","Altitude","","m",,
+"GNSS","Speed","","km/h",,
+"GNSS","Course","","°",,
+"GNSS","Last position age","","s",,
+"GNSS","Distance from home","","m",,
+"GNSS","Outside geofence","false","",,
+"Safety inputs","E-stop","true","",,
+"Safety inputs","Tilt","false","",,
+"Safety inputs","Bumper front","false","",,
+"Safety inputs","Bumper rear","false","",,
+"Safety inputs","Panel button","false","",,
+"Safety inputs","OFF button","false","",,
+"Aux outputs","Motor contactor","false","",,
+"Aux outputs","Raspberry Pi","true","",,
+"Aux outputs","LiDAR","false","",,
+"Aux outputs","Light bar","false","",,
+"Aux outputs","Aux 1","false","",,
+"Aux outputs","Aux 2","false","",,
+"RC receiver","Signal","false","",,
+"RC receiver","Frames","0","",0,0
+"RC receiver","Errors","0","",0,0
+"RC receiver","Channel 1","","µs",,
+"RC receiver","Channel 2","","µs",,
+"RC receiver","Channel 3","","µs",,
+"RC receiver","Channel 4","","µs",,
+"RC receiver","Channel 5","","µs",,
+"RC receiver","Channel 6","","µs",,
+"RC receiver","Channel 7","","µs",,
+"RC receiver","Channel 8","","µs",,
+"RC receiver","Channel 9","","µs",,
+"RC receiver","Channel 10","","µs",,
+"RC receiver","Channel 11","","µs",,
+"RC receiver","Channel 12","","µs",,
+"RC receiver","Channel 13","","µs",,
+"RC receiver","Channel 14","","µs",,
+"Pi link","Last packet age","","s",,
+"Pi link","Sequence","","",,
+"Pi link","Left","","",,
+"Pi link","Right","","",,
+"Web driving","Last command age","","s",,
+"Web driving","Steering","","",,
+"Web driving","Throttle","","",,
+"Web driving","Brake held","false","",,
+"Gamepad","Enabled","false","",,
+"Gamepad","Connected","false","",,
+"Gamepad","Name","","",,
+"Gamepad","Battery","","%",,
+"Gamepad","Left stick X","","",,
+"Gamepad","Left stick Y","","",,
+"Gamepad","Right stick X","","",,
+"Gamepad","Right stick Y","","",,
+"Gamepad","Left trigger","","",,
+"Gamepad","Right trigger","","",,
+"Gamepad","Buttons","0x0000","",,
+"Gamepad","Slow mode","false","",,
+"Network","Ethernet link","false","",,
+"Network","Wi-Fi joined","false","",,
+"Network","Wi-Fi signal","","dBm",,
+"Network","Hotspot clients","1","",1,1
+"Expansion","Analog inputs (J19)","true","",,
+"Expansion","AN0","0.57","V",0.57,0.57
+"Expansion","AN1","0.571","V",0.571,0.571
+"Expansion","AN2","0.571","V",0.571,0.571
+"Expansion","AN3","0.571","V",0.571,0.571
+"Expansion","IO pins (J18)","true","",,
+"Expansion","Pins in","0x7F7F","",,
+"Expansion","Pins out","0x0000","",,
+"Logging","Storage","Internal flash","",,
+"Logging","SD card ok","false","",,
+"Lifetime","Odometer","0.014","km",0.014,0.014
+"Lifetime","Work time","42.45","h",42.45,42.45
+"Lifetime","Driving time","0.21","h",0.21,0.21
+"Lifetime","Energy","0","Wh",0,0
+"Lifetime","Power-ups","15","",15,15
+"Lifetime","E-stops","14","",14,14

@@ -1,0 +1,450 @@
+Core  0 register dump:
+PC      : 0x4037d160  PS      : 0x00060a34  A0      : 0x3fcb8000  A1      : 0x3fcb7f00
+A2      : 0x3c15f2f4  A3      : 0x3c209a64  A4      : 0x00000000  A5      : 0x3fcb7fec
+A6      : 0x3fcb4814  A7      : 0x00000000  A8      : 0x8206d800  A9      : 0x3fcb7fe0
+A10     : 0x3c15ebba  A11     : 0x3c209a64  A12     : 0x3c15f2ac  A13     : 0x000003e8
+A14     : 0x3fcaa590  A15     : 0x00000000  SAR     : 0x00000019  EXCCAUSE: 0x00000007
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x4037d15d:0x3fcb7f00 0x3fcb7ffd:0x3fcb8020 |<-CORRUPTED
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060334  A0      : 0x821285ec  A1      : 0x3fcb5e00
+A2      : 0x00000000  A3      : 0x00000000  A4      : 0x00060320  A5      : 0x3fceb840
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x8038505c  A9      : 0x3fcb5de0
+A10     : 0x3fcc0c5c  A11     : 0x00000000  A12     : 0x3fc9fef0  A13     : 0x00000000
+A14     : 0x00060320  A15     : 0x3fca0ee4  SAR     : 0x00000019  EXCCAUSE: 0x00000007
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5e00 0x421285e9:0x3fcb5e20 0x40385bdf:0x3fcb5e40 0x40384a51:0x3fcb5e60
+
+
+
+
+ELF file SHA256: 0e0bdae83
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (8896 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.9 starting
+                                                                                                   SAFE START: the last 9 starts crashed within 30 s, so Wi-Fi and Ethernet stay off this time.
+                                                                                                                                                                                                 Type tests to see the test switches, restart for a normal start.
+                                                                                                                                                                                                                                                                 Pin check: SDA (GPIO47)     pulled up on the board
+                                                                                                                                                                                                                                                                                                                   Pin check: SCL (GPIO48)     pulled up on the board
+                                        Pin check: E-stop (GPIO21)  pulled up on the board
+                                                                                          Pin check: J10 (GPIO42)     pulled down on the board (normal: 10 k, nothing on J10)
+                                                                                                                                                                             Pin check: carrier 3.3 V present (I2C and E-stop pull-ups seen)
+                                                                                                                                                                                                                                            I2C bus test: ok (rise SDA 16 us, SCL 15 us)
+                                                                                                                                                                                                                                                                                        I2C scan: 0 devices (none); no answer 112, bus error 0, timeout 0
+                            I2C scan at 100 kHz: 0 devices (none)
+                                                                 I2C scan with SDA and SCL swapped: 0 devices (none)
+                                                                                                                    Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                                   Ethernet off (test switch or safe start)
+Wi-Fi off (test switch or safe start)
+Compass: not fitted
+                   Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                            Name rover.local
+                                                                                                                                                                            UDP listening on port 9000
+                                                                                                                                                                                                      [boot] firmware 2.9.9 started, reason: crash (panic), J10 off, Wi-Fi mode 1
+                                                                                                                                                                                                                                                                                 Web UI on port 80, API docs at /docs
+                                                                                                                                                                                                                                                                                                                     ESTOP    Standalone src none bat  0.00V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                        ESTOP    Standalone src none bat  0.00V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+.40V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x02  rc 0/0  E-stop
+                                                             ESTOP    RC         src none bat  4.14V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x02  rc 0/0  E-stop
+                                                                                                                                                             ESTOP    RC         src none bat  3.98V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x02  rc 0/0  E-stop
+                                                                                                                                                                                                                                                             ESTOP    RC         src none bat  3.68V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x02  rc 0/0  E-stop
+                                ESTOP    RC         src none bat  3.22V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x02  rc 0/0  E-stop
+                                                                                                                                ESTOP    RC         src none bat  2.98V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x02  rc 0/0  E-stop
+                                                                                                                                                                                                                                ESTOP    RC         src none bat  2.54V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x02  rc 0/0  E-stop
+   ESTOP    RC         src none bat  2.25V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x02  rc 0/0  E-stop
+                                                                                                   ESTOP    RC         src none bat  2.10V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x02  rc 0/0  E-stop
+                                                                                                                                                                                                   ESTOP    RC         src none bat  2.70V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x02  rc 0/0  E-stop
+                                                                                                                                                                                                                                                                                                   ESTOP    RC         src none bat  2.81V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x02  rc 0/0  E-stop
+                                                                      ESTOP    RC         src none bat  2.85V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x02  rc 0/0  E-stop
+                                                                                                                                                                      ESTOP    RC         src none bat  2.87V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x02  rc 0/0  E-stop
+s
+ Compass: not fitted
+                    Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                 Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                             [fault] IMU missing
+                                                                                                                                                                                [fault] Current mon. missing
+                                                                                                                                                                                                            [fault] ADS1115 missing
+                                                                                                                                                                                                                                   [aux] Raspberry Pi on
+                                                                                                                                                                                                                                                        ESTOP    RC         src none bat  0.00V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x02  rc 0/0  E-stop
+                           Guru Meditation Error: Core  / panic'ed (Cache error).
+MMU entry fault error
+
+Core  0 register dump:
+PC      : 0x4037d160  PS      : 0x00060534  A0      : 0x3fcb8000  A1      : 0x3fcb7f00
+A2      : 0x3c15f2f4  A3      : 0x3c209a64  A4      : 0x00000000  A5      : 0x3fcb7fec
+A6      : 0x3fcb4584  A7      : 0x00000000  A8      : 0x8206d800  A9      : 0x3fcb7fe0
+A10     : 0x3c15ebba  A11     : 0x3c209a64  A12     : 0x00060320  A13     : 0x00060323
+A14     : 0x00000001  A15     : 0x0000cdcd  SAR     : 0x00000011  EXCCAUSE: 0x00000007
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x4037d15d:0x3fcb7f00 0x3fcb7ffd:0x3fcb8020 |<-CORRUPTED
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x821285ec  A1      : 0x3fcb5e00
+A2      : 0x00000000  A3      : 0x00000000  A4      : 0x00060c20  A5      : 0x3fcb6bb0
+A6      : 0x00060023  A7      : 0x00000000  A8      : 0x00000001  A9      : 0x3fca9408
+A10     : 0x3fcb6018  A11     : 0x00000001  A12     : 0x80384d16  A13     : 0x3fcb0fd0
+A14     : 0x00060023  A15     : 0x00000003  SAR     : 0x0000001e  EXCCAUSE: 0x00000007
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5e00 0x421285e9:0x3fcb5e20 0x40385bdf:0x3fcb5e40 0x40384a51:0x3fcb5e60
+
+
+
+
+ELF file SHA256: 0e0bdae83
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x9 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (9096 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.9 starting
+                                                                                                   Pin check: SDA (GPIO47)     pulled up on the board
+                                                                                                                                                     Pin check: SCL (GPIO48)     pulled up on the board
+                                                                                                                                                                                                       Pin check: E-stop (GPIO21)  pulled up on the board
+                                                                                                                                                                                                                                                         Pin check: J10 (GPIO42)     pulled down on the board (normal: 10 k, nothing on J10)
+               Pin check: carrier 3.3 V present (I2C and E-stop pull-ups seen)
+                                                                              I2C bus test: ok (rise SDA 16 us, SCL 15 us)
+                                                                                                                          I2C scan: 0 devices (none); no answer 112, bus error 0, timeout 0
+                                                                                                                                                                                           I2C scan at 100 kHz: 0 devices (none)
+                                                                                                                                                                                                                                I2C scan with SDA and SCL swapped: 0 devices (none)
+                                                                                                                                                                                                                                                                                   Panel: MCP23017 missing (0x00), display missing
+     E (338) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Compass: not fitted
+                                                                                     Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                                                                                  Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                                                                                              Name rover.local
+                                                                                                                                                                                                                                              UDP listening on port 9000
+                                                                                                                                                                                                                                                                        [boot] firmware 2.9.9 started, reason: crash (panic), J10 off, Wi-Fi mode 1
+                      Web UI on port 80, API docs at /docs
+                                                          [aux] Raspberry Pi on
+                                                                               ESTOP    RC         src none bat  0.00V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x02  rc 0/0  E-stop
+                                                                                                                                                                               Guru Meditation Error: Core  / panic'ed (Cache error).
+MMU entry fault error
+
+Core  0 register dump:
+PC      : 0x4037d160  PS      : 0x00060534  A0      : 0x3fcb8000  A1      : 0x3fcb7f00
+A2      : 0x3c15f2f4  A3      : 0x3c209a64  A4      : 0x00000000  A5      : 0x3fcb7fec
+A6      : 0x3fcb4624  A7      : 0x00000000  A8      : 0x8206d800  A9      : 0x3fcb7fe0
+A10     : 0x3c15ebba  A11     : 0x3c209a64  A12     : 0x00060320  A13     : 0x00060323
+A14     : 0x00000001  A15     : 0x0000cdcd  SAR     : 0x00000011  EXCCAUSE: 0x00000007
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x4037d15d:0x3fcb7f00 0x3fcb7ffd:0x3fcb8020 |<-CORRUPTED
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x821285ec  A1      : 0x3fcb5e00
+A2      : 0x00000000  A3      : 0x00000000  A4      : 0x00060c20  A5      : 0x3fceb880
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00000001  A9      : 0x3fca9408
+A10     : 0x3fcb6018  A11     : 0x00000001  A12     : 0x80384d16  A13     : 0x3fcb0fd0
+A14     : 0x00060023  A15     : 0x00000003  SAR     : 0x0000001e  EXCCAUSE: 0x00000007
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5e00 0x421285e9:0x3fcb5e20 0x40385bdf:0x3fcb5e40 0x40384a51:0x3fcb5e60
+
+
+
+
+ELF file SHA256: 0e0bdae83
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x9 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (9096 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.9 starting
+                                                                                                   Pin check: SDA (GPIO47)     pulled up on the board
+                                                                                                                                                     Pin check: SCL (GPIO48)     pulled up on the board
+                                                                                                                                                                                                       Pin check: E-stop (GPIO21)  pulled up on the board
+                                                                                                                                                                                                                                                         Pin check: J10 (GPIO42)     pulled down on the board (normal: 10 k, nothing on J10)
+               Pin check: carrier 3.3 V present (I2C and E-stop pull-ups seen)
+                                                                              I2C bus test: ok (rise SDA 16 us, SCL 15 us)
+                                                                                                                          I2C scan: 0 devices (none); no answer 112, bus error 0, timeout 0
+                                                                                                                                                                                           I2C scan at 100 kHz: 0 devices (none)
+                                                                                                                                                                                                                                I2C scan with SDA and SCL swapped: 0 devices (none)
+                                                                                                                                                                                                                                                                                   Panel: MCP23017 missing (0x00), display missing
+     E (343) gpio: gpio_install_isr_service(534): GPIO isr service already installed
+Wi-Fi hotspot "Rover-0C7C", password "<redacted>", at 192.168.4.1
+                                                                  Compass: not fitted
+                                                                                     Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                                                                                  Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                                                                                              Name rover.local
+                                                                                                                                                                                                                                              UDP listening on port 9000
+                                                                                                                                                                                                                                                                        [boot] firmware 2.9.9 started, reason: crash (panic), J10 off, Wi-Fi mode 1
+                      Web UI on port 80, API docs at /docs
+                                                          [aux] Raspberry Pi on
+                                                                               ESTOP    RC         src none bat  0.00V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x02  rc 0/0  E-stop
+                                                                                                                                                                               Guru Meditation Error: Core  / panic'ed (Cache error).
+MMU entry fault error
+
+Core  0 register dump:
+PC      : 0x4037d160  PS      : 0x00060934  A0      : 0x3fcb8000  A1      : 0x3fcb7f00
+A2      : 0x3c15f2f4  A3      : 0x3c209a64  A4      : 0x00000000  A5      : 0x3fcb7fec
+A6      : 0x3fcb4624  A7      : 0x00000000  A8      : 0x8206d800  A9      : 0x3fcb7fe0
+A10     : 0x3c15ebba  A11     : 0x3c209a64  A12     : 0x00060720  A13     : 0x00060723
+A14     : 0x00000001  A15     : 0x0000cdcd  SAR     : 0x00000011  EXCCAUSE: 0x00000007
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x4037d15d:0x3fcb7f00 0x3fcb7ffd:0x3fcb8020 |<-CORRUPTED
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060c34  A0      : 0x821285ec  A1      : 0x3fcb5e00
+A2      : 0x00000000  A3      : 0x00000000  A4      : 0x00060c20  A5      : 0x3fceb6f0
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00000001  A9      : 0x3fca9408
+A10     : 0x3fcb6018  A11     : 0x00000001  A12     : 0x80384d16  A13     : 0x3fcb0fd0
+A14     : 0x00060023  A15     : 0x00000003  SAR     : 0x0000001e  EXCCAUSE: 0x00000007
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5e00 0x421285e9:0x3fcb5e20 0x40385bdf:0x3fcb5e40 0x40384a51:0x3fcb5e60
+
+
+
+
+ELF file SHA256: 0e0bdae83
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x9 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (9096 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.9 starting
+                                                                                                   SAFE START: the last 3 starts crashed within 30 s, so Wi-Fi and Ethernet stay off this time.
+                                                                                                                                                                                                 Type tests to see the test switches, restart for a normal start.
+                                                                                                                                                                                                                                                                 Pin check: SDA (GPIO47)     pulled up on the board
+                                                                                                                                                                                                                                                                                                                   Pin check: SCL (GPIO48)     pulled up on the board
+                                        Pin check: E-stop (GPIO21)  pulled up on the board
+                                                                                          Pin check: J10 (GPIO42)     pulled down on the board (normal: 10 k, nothing on J10)
+                                                                                                                                                                             Pin check: carrier 3.3 V present (I2C and E-stop pull-ups seen)
+                                                                                                                                                                                                                                            I2C bus test: ok (rise SDA 16 us, SCL 16 us)
+                                                                                                                                                                                                                                                                                        I2C scan: 0 devices (none); no answer 112, bus error 0, timeout 0
+                            I2C scan at 100 kHz: 0 devices (none)
+                                                                 I2C scan with SDA and SCL swapped: 0 devices (none)
+                                                                                                                    Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                                   Ethernet off (test switch or safe start)
+Wi-Fi off (test switch or safe start)
+Compass: not fitted
+                   Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                            Name rover.local
+                                                                                                                                                                            UDP listening on port 9000
+                                                                                                                                                                                                      [boot] firmware 2.9.9 started, reason: crash (panic), J10 off, Wi-Fi mode 1
+                                                                                                                                                                                                                                                                                 Web UI on port 80, API docs at /docs
+                                                                                                                                                                                                                                                                                                                     [aux] Raspberry Pi on
+             Guru Meditation Error: Core  0 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  0 register dump:
+PC      : 0x4206d7e8  PS      : 0x00060e30  A0      : 0x8206d81f  A1      : 0x3fcb7fe0
+A2      : 0x00000928  A3      : 0x4206d7f8  A4      : 0x3c15f29c  A5      : 0x000003e8
+A6      : 0x0000000a  A7      : 0x3fcaa7f4  A8      : 0xbaaea880  A9      : 0x55144e86
+A10     : 0x3c180f00  A11     : 0x3c20da64  A12     : 0x00060820  A13     : 0x00060823
+A14     : 0x3fca95fc  A15     : 0x3fcaad58  SAR     : 0x00000019  EXCCAUSE: 0x0000001c
+EXCVADDR: 0xbaaea884  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x4206d7e5:0x3fcb7fe0 0x4206d81c:0x3fcb8000 0x4206d992:0x3fcb8020 0x42065a54:0x3fcb8040 0x40384a51:0x3fcb8070
+
+
+
+
+ELF file SHA256: 0e0bdae83
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x9 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (9096 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.9 starting
+                                                                                                   SAFE START: the last 4 starts crashed within 30 s, so Wi-Fi and Ethernet stay off this time.
+                                                                                                                                                                                                 Type tests to see the test switches, restart for a normal start.
+                                                                                                                                                                                                                                                                 Pin check: SDA (GPIO47)     pulled up on the board
+                                                                                                                                                                                                                                                                                                                   Pin check: SCL (GPIO48)     pulled up on the board
+                                        Pin check: E-stop (GPIO21)  pulled up on the board
+                                                                                          Pin check: J10 (GPIO42)     pulled down on the board (normal: 10 k, nothing on J10)
+                                                                                                                                                                             Pin check: carrier 3.3 V present (I2C and E-stop pull-ups seen)
+                                                                                                                                                                                                                                            I2C bus test: ok (rise SDA 16 us, SCL 15 us)
+                                                                                                                                                                                                                                                                                        I2C scan: 0 devices (none); no answer 112, bus error 0, timeout 0
+                            I2C scan at 100 kHz: 0 devices (none)
+                                                                 I2C scan with SDA and SCL swapped: 0 devices (none)
+                                                                                                                    Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                                   Ethernet off (test switch or safe start)
+Wi-Fi off (test switch or safe start)
+Compass: not fitted
+                   Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                            Name rover.local
+                                                                                                                                                                            UDP listening on port 9000
+                                                                                                                                                                                                      [boot] firmware 2.9.9 started, reason: crash (panic), J10 off, Wi-Fi mode 1
+                                                                                                                                                                                                                                                                                 Web UI on port 80, API docs at /docs
+                                                                                                                                                                                                                                                                                                                     [aux] Raspberry Pi on
+             Guru Meditation Error: Core  / panic'ed (Cache error).
+MMU entry fault error
+
+Core  0 register dump:
+PC      : 0x4037d160  PS      : 0x00060a34  A0      : 0x3fcb8000  A1      : 0x3fcb7f00
+A2      : 0x3c15f2f4  A3      : 0x3c209a64  A4      : 0x00000000  A5      : 0x3fcb7fec
+A6      : 0x3fcb4624  A7      : 0x00000000  A8      : 0x8206d800  A9      : 0x3fcb7fe0
+A10     : 0x3c15ebba  A11     : 0x3c209a64  A12     : 0x3c15f2ac  A13     : 0x000003e8
+A14     : 0x3fcaa590  A15     : 0x00000000  SAR     : 0x00000019  EXCCAUSE: 0x00000007
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x4037d15d:0x3fcb7f00 0x3fcb7ffd:0x3fcb8020 |<-CORRUPTED
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060334  A0      : 0x821285ec  A1      : 0x3fcb5e00
+A2      : 0x00000000  A3      : 0x00000000  A4      : 0x00060320  A5      : 0x3fcb6bb0
+A6      : 0x00060023  A7      : 0x00000000  A8      : 0x00000001  A9      : 0x3fca9408
+A10     : 0x3fcb6018  A11     : 0x00000001  A12     : 0x80384d16  A13     : 0x3fcbc0b0
+A14     : 0x00060023  A15     : 0x00000003  SAR     : 0x00000019  EXCCAUSE: 0x00000007
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5e00 0x421285e9:0x3fcb5e20 0x40385bdf:0x3fcb5e40 0x40384a51:0x3fcb5e60
+
+
+
+
+ELF file SHA256: 0e0bdae83
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x9 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+Logs: internal flash ok (9096 KB free), PSRAM 8192 KB, crash ring ok
+
+                                                                    Rover controller 2.9.9 starting
+                                                                                                   SAFE START: the last 5 starts crashed within 30 s, so Wi-Fi and Ethernet stay off this time.
+                                                                                                                                                                                                 Type tests to see the test switches, restart for a normal start.
+                                                                                                                                                                                                                                                                 Pin check: SDA (GPIO47)     pulled up on the board
+                                                                                                                                                                                                                                                                                                                   Pin check: SCL (GPIO48)     pulled up on the board
+                                        Pin check: E-stop (GPIO21)  pulled up on the board
+                                                                                          Pin check: J10 (GPIO42)     pulled down on the board (normal: 10 k, nothing on J10)
+                                                                                                                                                                             Pin check: carrier 3.3 V present (I2C and E-stop pull-ups seen)
+                                                                                                                                                                                                                                            I2C bus test: ok (rise SDA 16 us, SCL 15 us)
+                                                                                                                                                                                                                                                                                        I2C scan: 0 devices (none); no answer 112, bus error 0, timeout 0
+                            I2C scan at 100 kHz: 0 devices (none)
+                                                                 I2C scan with SDA and SCL swapped: 0 devices (none)
+                                                                                                                    Panel: MCP23017 missing (0x00), display missing
+                                                                                                                                                                   Ethernet off (test switch or safe start)
+Wi-Fi off (test switch or safe start)
+Compass: not fitted
+                   Sensors: IMU missing, current monitor missing, ADS1115 missing, panel missing
+                                                                                                Expansion: ADS1115 0x49 not fitted, MCP23017 0x21 not fitted
+                                                                                                                                                            Name rover.local
+                                                                                                                                                                            UDP listening on port 9000
+                                                                                                                                                                                                      [boot] firmware 2.9.9 started, reason: crash (panic), J10 off, Wi-Fi mode 1
+                                                                                                                                                                                                                                                                                 Web UI on port 80, API docs at /docs
+                                                                                                                                                                                                                                                                                                                     [aux] Raspberry Pi on
+             Guru Meditation Error: Core  / panic'ed (Cache error).
+MMU entry fault error
+
+Core  0 register dump:
+PC      : 0x4037d160  PS      : 0x00060e34  A0      : 0x3fcb8000  A1      : 0x3fcb7f00
+A2      : 0x3c15f2f4  A3      : 0x3c209a64  A4      : 0x00000000  A5      : 0x3fcb7fec
+A6      : 0x3fcb4624  A7      : 0x00000000  A8      : 0x8206d800  A9      : 0x3fcb7fe0
+A10     : 0x3c15ebba  A11     : 0x3c209a64  A12     : 0x3c15f2ac  A13     : 0x000003e8
+A14     : 0x3fcaa590  A15     : 0x00000000  SAR     : 0x00000019  EXCCAUSE: 0x00000007
+EXCVADDR: 0x00000000  LBEG    : 0x40056f5c  LEND    : 0x40056f72  LCOUNT  : 0xffffffff
+
+
+Backtrace: 0x4037d15d:0x3fcb7f00 0x3fcb7ffd:0x3fcb8020 |<-CORRUPTED
+
+
+Core  1 register dump:
+PC      : 0x403805f2  PS      : 0x00060334  A0      : 0x821285ec  A1      : 0x3fcb5e00
+A2      : 0x00000000  A3      : 0x00000001  A4      : 0x80384d16  A5      : 0x3fcbc0b0
+A6      : 0x00060023  A7      : 0x00000003  A8      : 0x00060023  A9      : 0x00000000
+A10     : 0x00000001  A11     : 0x00000001  A12     : 0x80000020  A13     : 0x80000000
+A14     : 0x00000001  A15     : 0x00000000  SAR     : 0x00000019  EXCCAUSE: 0x00000007
+EXCVADDR: 0x00000000  LBEG    : 0x00000000  LEND    : 0x00000000  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x403805ef:0x3fcb5e00 0x421285e9:0x3fcb5e20 0x40385bdf:0x3fcb5e40 0x40384a51:0x3fcb5e60
+
+
+
+
+ELF file SHA256: 0e0bdae83
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x9 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40383c51
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+L

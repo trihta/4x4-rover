@@ -1,0 +1,24 @@
+Ref,Part,Footprint
+F1,MAIN 7.5A,Fuseholder_Blade_Mini_Keystone_3568
+F2,CONT 5A,Fuseholder_Blade_Mini_Keystone_3568
+F3,PI 5A,Fuseholder_Blade_Mini_Keystone_3568
+F4,LIDAR 2A,Fuseholder_Blade_Mini_Keystone_3568
+F5,LIGHT 5A,Fuseholder_Blade_Mini_Keystone_3568
+F6,AUX1 5A,Fuseholder_Blade_Mini_Keystone_3568
+F7,AUX2 5A,Fuseholder_Blade_Mini_Keystone_3568
+F8,NET 2A,Fuseholder_Blade_Mini_Keystone_3568
+F9,LOGIC 2A,Fuseholder_Blade_Mini_Keystone_3568
+J1,XT60PW-M 12V IN,AMASS_XT60PW-M_1x02_P7.20mm_Horizontal
+J10,OUT CONT,"TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
+J11,OUT PRE,"TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
+J12,OUT PI,"TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
+J13,OUT LIDAR,"TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
+J14,OUT LIGHT,"TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
+J15,OUT AUX1,"TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
+J16,OUT AUX2,"TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
+J17,OUT NET,"TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
+J2,Pololu VIN GND VOUT,"TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal"
+J3,E-stop loop,"TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
+J4,Control from carrier J13 (IDC 10),IDC-Header_2x05_P2.54mm_Vertical
+J5,5V to carrier J11 (JST PH),JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical
+U1,K7805-2000R3,Converter_DCDC_RECOM_R-78E-0.5_THT

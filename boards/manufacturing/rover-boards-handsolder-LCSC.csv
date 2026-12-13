@@ -1,0 +1,16 @@
+LCSC Part Number,Quantity,Description,Where,Needed,Spares
+C98734,3,"Amass XT60-F, female solder cup",Cable from the 12 V converter to PDB J1,2,1
+C18212380,1,K7805-2000R3 5 V 2 A SIP-3 regulator module (YLPTEC),Spare for power board U1 (JLCPCB fits the two on the boards),0,1
+C144402,4,"JST XHP-3 housing, XH 3-pin","Carrier J8 (FlySky), J10 (Pololu)",2,2
+C144403,6,"JST XHP-4 housing, XH 4-pin","Carrier J15 OLED, J16 INA228, J20/J21 spare I2C",4,2
+C144404,8,"JST XHP-5 housing, XH 5-pin","Carrier J3-J6 motor controllers, J7 E-stop/bumpers",5,3
+C144405,2,"JST XHP-6 housing, XH 6-pin",Carrier J19 analog inputs (later),1,1
+C144407,4,"JST XHP-8 housing, XH 8-pin","Carrier J12 panel, J14 NTC probes",2,2
+C140573,200,"JST SXH-001T-P0.6 crimp terminal for XH, 22-28 AWG","All XH housings (about 70 needed, rest for practice / mistakes)",70,130
+C157955,4,"JST PHR-2 housing, PH 2-pin",5 V link: power board J5 and carrier J11,2,2
+C111515,20,"JST SPH-002T-P0.5S crimp terminal for PH, 24-30 AWG",PH housings,4,16
+C157900,3,"JST VHR-2N housing, VH 2-pin",Battery sense lead: BDB-1 J6 and carrier J9 (one housing each end),2,1
+C160349,10,"JST SVH-21T-P1.1 crimp terminal for VH, 18-22 AWG",VH housings (both ends of the battery sense lead),4,6
+C5258892,6,IDC socket 2x5 2.54 mm with strain-relief cover (FC-10P),Ribbon carrier J13 <-> power board J4 (2 per cable),2,4
+C207027,6,Littelfuse 0997015.WXN MINI blade fuse 15 A 58 V DC,BDB-1 F1-F4 (one per motor controller),4,2
+C3661386,2,Littelfuse 0997002 MINI blade fuse 2 A 58 V DC,BDB-1 F6 (precharge and battery sense),1,1

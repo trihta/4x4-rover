@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rover electronics box</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a wiring drawing for the person who will drill and bolt it
+   IDEA a blueprint plate for the enclosure, to scale, with the bill of cables beside it
+   PICTURE top view of the open box, 1 mm per unit, every part and route drawn
+   COLOUR deep sea ground, white lines, sky for 12 V, signal pink for battery voltage
+   TYPE Hanken Grotesk light for the title, regular for text
+   LAYOUT title and four figures across, drawing full width, then tables; on a phone the drawing scrolls sideways */
+:root{color-scheme:dark;--bg:#0a2540;--ink:#f3f7fb;--mute:#a9bfd4;--sky:#8fd3ff;--pink:#ff5c8a;--line:rgba(255,255,255,.18);--panel:#0e2f50}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:300;font-size:clamp(32px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+h2{font-weight:600;font-size:22px;line-height:1.2;margin:0 0 14px}
+p{max-width:68ch;margin:0 0 12px}
+.lead{font-size:18px;color:var(--ink)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:22px}
+.figs div{background:var(--bg);padding:12px 14px}
+.figs b{display:block;font-weight:300;font-size:clamp(24px,3vw,32px);line-height:1.1;white-space:nowrap}
+.figs span{color:var(--mute);font-size:14px}
+.plate{overflow-x:auto;border:1px solid var(--line);background:#0b2a48;margin-top:6px}
+.plate svg{display:block;width:100%;min-width:820px;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mute)}
+.legend i{display:inline-block;width:30px;height:0;vertical-align:middle;margin-right:8px;border-top:3px solid}
+figcaption{color:var(--mute);font-size:14px;margin-top:10px;max-width:none}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px 40px}
+ul.plain{margin:0;padding-left:1.1em}ul.plain li{margin:0 0 8px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mute);border-bottom:1px solid var(--ink);padding:8px 10px 8px 0}
+td{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;vertical-align:top}
+td.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+td:first-child{white-space:nowrap;color:var(--mute)}
+tr.g-battery td:first-child,tr.g-48 td:first-child{color:var(--pink)}
+tr.g-12 td:first-child{color:var(--sky)}
+.alt{background:var(--panel)}
+strong{font-weight:600}
+/* drawing */
+svg text{font-family:"Hanken Grotesk",system-ui,sans-serif;fill:var(--ink)}
+.wall{stroke:var(--mute);stroke-width:1}.hatch{stroke:rgba(255,255,255,.22);stroke-width:.8}
+.inner{fill:#0b2a48;stroke:var(--ink);stroke-width:.8}
+.zone{stroke:none}.hv{fill:rgba(255,92,138,.07)}
+.zl{font-size:6.5px;fill:var(--pink)!important}
+.part{fill:#14385c;stroke:var(--ink);stroke-width:.8}.sm2{fill:#173f66}
+.board{fill:#0f4a52;stroke:var(--sky);stroke-width:.9}
+.esp{fill:#123a5e;stroke:rgba(255,255,255,.5);stroke-width:.5;stroke-dasharray:2 1.5}
+.fuse{fill:var(--pink);opacity:.85}
+.term{fill:#e9eef3;stroke:none}
+.pin{fill:var(--ink)}.stud{fill:#d8dee6;stroke:#0b2a48;stroke-width:1}
+.gland{fill:#0b2a48;stroke:var(--ink);stroke-width:1.2}
+.lid{fill:none;stroke:#ffd8e3;stroke-width:1;stroke-dasharray:1.6 1.2}
+.pl{font-size:8px;font-weight:600}.sm{font-size:6.2px}.tiny{font-size:4.6px;fill:var(--mute)!important}.gl{font-size:6.2px;fill:var(--mute)!important}
+.lb{font-size:6px}
+polyline{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.c-bat{stroke:var(--pink);stroke-width:3.4}
+.c-gnd{stroke:#e6ecf2;stroke-width:3.4}
+.c-br{stroke:var(--pink);stroke-width:2}
+.c-fs{stroke:var(--pink);stroke-width:1.1;stroke-dasharray:3 2}
+.c-12{stroke:var(--sky);stroke-width:1.6}.c-12o{stroke:var(--sky);stroke-width:1}
+.c-5{stroke:var(--sky);stroke-width:1.1;stroke-dasharray:3 2}
+.c-rib{stroke:rgba(255,255,255,.55);stroke-width:5;stroke-linecap:butt}
+.c-sig{stroke:#fff;stroke-width:.8}.c-sense{stroke:#fff;stroke-width:.6}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+<header class="band"><div class="wrap">
+<h1>Rover electronics box: what goes where</h1>
+<p class="lead">One IP65 box, about 400 × 300 × 160 mm outside, split into three areas: the battery path along the top left, the battery board below it, and the 12 V and logic boards on the right. The converter, the four motor controllers and the MIDI fuse stay outside.</p>
+<div class="figs">
+<div><b>380 × 280</b><span>usable inside, mm, depth ≥ 130</span></div>
+<div><b>3 boards</b><span>BDB-1, PDB-1, RCB-1 on 10 mm standoffs</span></div>
+<div><b>15 glands</b><span>left 2 · bottom 6 · right 4 · top 2 · vent 1</span></div>
+<div><b>1 ground point</b><span>BDB J2, battery minus only there</span></div>
+</div>
+</div></header>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<figure style="margin:0">
+<div class="plate"><svg viewBox="0 0 460 370" role="img" aria-label="Top view of the electronics box, lid removed: battery path along the top left, battery board bottom left, power board top right, carrier bottom right, with every cable route">
+<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse"><path class="hatch" d="M0 6L6 0"/></pattern></defs>
+<rect x="30" y="30" width="400" height="300" rx="6" fill="url(#hatch)" class="wall"/>
+<rect x="40" y="40" width="380" height="280" class="inner"/>
+<circle class="gland" cx="40.0" cy="70.0" r="5.5"/>
+<text class="gl" x="26.0" y="72.5" text-anchor="end">BAT +</text>
+<circle class="gland" cx="40.0" cy="266.5" r="5.5"/>
+<text class="gl" x="26.0" y="269.0" text-anchor="end">BAT −</text>
+<circle class="gland" cx="125.0" cy="320.0" r="5.5"/>
+<text class="gl" x="125.0" y="339.0" text-anchor="middle">M1</text>
+<circle class="gland" cx="155.0" cy="320.0" r="5.5"/>
+<text class="gl" x="155.0" y="339.0" text-anchor="middle">M2</text>
+<circle class="gland" cx="185.0" cy="320.0" r="5.5"/>
+<text class="gl" x="185.0" y="339.0" text-anchor="middle">M3</text>
+<circle class="gland" cx="215.0" cy="320.0" r="5.5"/>
+<text class="gl" x="215.0" y="339.0" text-anchor="middle">M4</text>
+<circle class="gland" cx="245.0" cy="320.0" r="5.5"/>
+<text class="gl" x="245.0" y="339.0" text-anchor="middle">CONV</text>
+<circle class="gland" cx="420.0" cy="206.0" r="5.5"/>
+<text class="gl" x="434.0" y="208.5" text-anchor="start">C1</text>
+<circle class="gland" cx="420.0" cy="228.0" r="5.5"/>
+<text class="gl" x="434.0" y="230.5" text-anchor="start">C2</text>
+<circle class="gland" cx="420.0" cy="250.0" r="5.5"/>
+<text class="gl" x="434.0" y="252.5" text-anchor="start">C3</text>
+<circle class="gland" cx="420.0" cy="272.0" r="5.5"/>
+<text class="gl" x="434.0" y="274.5" text-anchor="start">C4</text>
+<circle class="gland" cx="340.0" cy="320.0" r="5.5"/>
+<text class="gl" x="340.0" y="339.0" text-anchor="middle">NTC ×5</text>
+<circle class="gland" cx="340.0" cy="40.0" r="5.5"/>
+<text class="gl" x="340.0" y="27.0" text-anchor="middle">12 V outs</text>
+<circle class="gland" cx="386.0" cy="40.0" r="5.5"/>
+<text class="gl" x="386.0" y="27.0" text-anchor="middle">XT60 in</text>
+<rect class="zone hv" x="40.0" y="40.0" width="225.0" height="150.0" rx="0"/>
+<text class="zl" x="44.0" y="186.0" text-anchor="start">42–55 V zone</text>
+<polyline class="c-bat" points="40.0,70.0 60.0,70.0 60.0,57.0 80.0,57.0"/>
+<polyline class="c-bat" points="80.0,102.0 94.0,102.0 94.0,78.0 108.0,78.0"/>
+<polyline class="c-bat" points="186.0,78.0 197.0,78.0 197.0,136.0"/>
+<polyline class="c-bat" points="229.0,136.0 229.0,192.0 174.0,192.0 174.0,212.5"/>
+<polyline class="c-gnd" points="40.0,266.5 174.0,266.5"/>
+<polyline class="c-br" points="146.5,272.5 146.5,292.5 125.0,292.5 125.0,320.0"/>
+<polyline class="c-br" points="160.5,272.5 160.5,293.7 155.0,293.7 155.0,320.0"/>
+<polyline class="c-br" points="190.5,272.5 190.5,296.2 185.0,296.2 185.0,320.0"/>
+<polyline class="c-br" points="204.5,272.5 204.5,297.4 215.0,297.4 215.0,320.0"/>
+<polyline class="c-br" points="220.5,272.5 220.5,298.7 245.0,298.7 245.0,320.0"/>
+<polyline class="c-fs" points="197.0,136.0 171.0,136.0 171.0,185.0 249.0,185.0 249.0,220.0 253.0,220.0"/>
+<rect class="fuse" x="166.0" y="152.0" width="10" height="16" rx="1.5"/>
+<text class="sm" x="163.0" y="162.0" text-anchor="end">inline fuse</text>
+<polyline class="c-12" points="377.0,80.5 377.0,66.0 258.0,66.0 258.0,162.0 238.0,162.0"/>
+<polyline class="c-12" points="365.5,80.5 365.5,62.0 266.0,62.0 266.0,236.0 253.0,236.0"/>
+<polyline class="c-12o" points="354.0,80.5 354.0,50.0 340.0,50.0 340.0,40.0"/>
+<polyline class="c-12o" points="342.5,80.5 342.5,50.0 340.0,50.0 340.0,40.0"/>
+<polyline class="c-12o" points="331.0,80.5 331.0,50.0 340.0,50.0 340.0,40.0"/>
+<polyline class="c-12o" points="319.5,80.5 319.5,50.0 340.0,50.0 340.0,40.0"/>
+<polyline class="c-12o" points="308.0,80.5 308.0,50.0 340.0,50.0 340.0,40.0"/>
+<polyline class="c-12o" points="296.5,80.5 296.5,50.0 340.0,50.0 340.0,40.0"/>
+<polyline class="c-12" points="385.9,91.3 386.0,40.0"/>
+<polyline class="c-rib" points="341.0,152.0 341.0,180.0 378.0,180.0 378.0,199.5"/>
+<polyline class="c-5" points="284.5,88.0 284.5,170.0 287.0,170.0 287.0,260.0 298.5,260.0"/>
+<polyline class="c-sig" points="142.0,104.0 272.0,104.0 272.0,182.0 356.5,182.0 356.5,196.5"/>
+<polyline class="c-fs" points="253.0,247.0 278.0,247.0 278.0,302.0 310.0,302.0 310.0,287.4"/>
+<polyline class="c-sig" points="400.5,213.0 410.0,213.0 410.0,206.0 420.0,206.0"/>
+<polyline class="c-sig" points="400.5,230.0 410.0,230.0 410.0,228.0 420.0,228.0"/>
+<polyline class="c-sig" points="400.5,247.0 410.0,247.0 410.0,250.0 420.0,250.0"/>
+<polyline class="c-sig" points="400.5,264.0 410.0,264.0 410.0,272.0 420.0,272.0"/>
+<polyline class="c-sig" points="344.0,287.5 344.0,306.0 340.0,306.0 340.0,320.0"/>
+<polyline class="c-sig" points="316.5,287.5 316.5,310.0 375.0,310.0"/>
+<rect class="part sm2" x="375.0" y="300.0" width="32.0" height="18.0" rx="2"/>
+<text class="sm" x="391.0" y="312.0" text-anchor="middle">RX</text>
+<rect class="part" x="42.0" y="52.0" width="46.0" height="56.0" rx="2"/>
+<text class="pl" x="67.0" y="80.0" text-anchor="middle">S1 isolator</text>
+<text class="sm" x="67.0" y="90.0" text-anchor="middle">knob outside</text>
+<circle class="pin" cx="80.0" cy="57.0" r="2.2"/>
+<circle class="pin" cx="80.0" cy="102.0" r="2.2"/>
+<rect class="part" x="102.0" y="66.0" width="90.0" height="24.0" rx="2"/>
+<text class="pl" x="147.0" y="81.0" text-anchor="middle">RS1 shunt 50 A</text>
+<circle class="stud" cx="108.0" cy="78.0" r="3"/>
+<circle class="stud" cx="186.0" cy="78.0" r="3"/>
+<rect class="part sm2" x="112.0" y="98.0" width="30.0" height="22.0" rx="2"/>
+<text class="sm" x="127.0" y="112.0" text-anchor="middle">INA228</text>
+<polyline class="c-sense" points="120.0,98.0 120.0,90.0"/>
+<polyline class="c-sense" points="134.0,98.0 134.0,90.0"/>
+<rect class="part" x="180.0" y="108.0" width="66.0" height="66.0" rx="2"/>
+<text class="pl" x="213.0" y="158.0" text-anchor="middle">K1 contactor</text>
+<text class="sm" x="213.0" y="168.0" text-anchor="middle">SW80, M8 studs</text>
+<circle class="stud" cx="197.0" cy="136.0" r="5"/>
+<circle class="stud" cx="229.0" cy="136.0" r="5"/>
+<text class="sm" x="197.0" y="127.0" text-anchor="middle">+ batt</text>
+<text class="sm" x="229.0" y="127.0" text-anchor="middle">− load</text>
+<circle class="pin" cx="238.0" cy="162.0" r="2.5"/>
+<rect class="board" x="130.0" y="200.0" width="130.0" height="78.0" rx="2"/>
+<text class="pl" x="192.0" y="244.0" text-anchor="middle">BDB-1 battery board</text>
+<text class="sm" x="192.0" y="253.0" text-anchor="middle">130 × 78</text>
+<rect class="fuse" x="140.6" y="201.0" width="6.8" height="16.0" rx="1"/>
+<rect class="fuse" x="154.6" y="201.0" width="6.8" height="16.0" rx="1"/>
+<rect class="fuse" x="184.6" y="201.0" width="6.8" height="16.0" rx="1"/>
+<rect class="fuse" x="198.6" y="201.0" width="6.8" height="16.0" rx="1"/>
+<rect class="fuse" x="214.6" y="201.0" width="6.8" height="16.0" rx="1"/>
+<rect class="fuse" x="226.6" y="201.0" width="6.8" height="16.0" rx="1"/>
+<circle class="stud" cx="174.0" cy="212.5" r="5"/>
+<circle class="stud" cx="174.0" cy="266.5" r="5"/>
+<text class="sm" x="174.0" y="225.5" text-anchor="middle">J1</text>
+<text class="sm" x="166.0" y="268.5" text-anchor="end">J2</text>
+<rect class="term" x="138.9" y="268.5" width="10.2" height="8.0" rx="1"/>
+<rect class="term" x="152.9" y="268.5" width="10.2" height="8.0" rx="1"/>
+<rect class="term" x="182.9" y="268.5" width="10.2" height="8.0" rx="1"/>
+<rect class="term" x="196.9" y="268.5" width="10.2" height="8.0" rx="1"/>
+<rect class="term" x="212.9" y="268.5" width="10.2" height="8.0" rx="1"/>
+<rect class="term" x="249.0" y="215.0" width="8.0" height="10.0" rx="1"/>
+<text class="sm" x="246.0" y="223.0" text-anchor="end">J3</text>
+<rect class="term" x="249.0" y="231.0" width="8.0" height="10.0" rx="1"/>
+<text class="sm" x="246.0" y="239.0" text-anchor="end">J5</text>
+<rect class="term" x="249.0" y="242.0" width="8.0" height="10.0" rx="1"/>
+<text class="sm" x="246.0" y="250.0" text-anchor="end">J6</text>
+<text class="sm" x="192.0" y="231.0" text-anchor="middle">fuses F1–F6 lift out from above</text>
+<rect class="board" x="275.0" y="75.0" width="130.0" height="85.0" rx="2"/>
+<text class="pl" x="340.0" y="121.0" text-anchor="middle">PDB-1 power board (turned 180°)</text>
+<text class="sm" x="340.0" y="131.0" text-anchor="middle">130 × 85</text>
+<rect class="term" x="371.5" y="76.5" width="11.0" height="8.0" rx="1"/>
+<text class="tiny" x="377.0" y="90.5" text-anchor="middle">10</text>
+<rect class="term" x="360.0" y="76.5" width="11.0" height="8.0" rx="1"/>
+<text class="tiny" x="365.5" y="90.5" text-anchor="middle">11</text>
+<rect class="term" x="348.5" y="76.5" width="11.0" height="8.0" rx="1"/>
+<text class="tiny" x="354.0" y="90.5" text-anchor="middle">12</text>
+<rect class="term" x="337.0" y="76.5" width="11.0" height="8.0" rx="1"/>
+<text class="tiny" x="342.5" y="90.5" text-anchor="middle">13</text>
+<rect class="term" x="325.5" y="76.5" width="11.0" height="8.0" rx="1"/>
+<text class="tiny" x="331.0" y="90.5" text-anchor="middle">14</text>
+<rect class="term" x="314.0" y="76.5" width="11.0" height="8.0" rx="1"/>
+<text class="tiny" x="319.5" y="90.5" text-anchor="middle">15</text>
+<rect class="term" x="302.5" y="76.5" width="11.0" height="8.0" rx="1"/>
+<text class="tiny" x="308.0" y="90.5" text-anchor="middle">16</text>
+<rect class="term" x="291.0" y="76.5" width="11.0" height="8.0" rx="1"/>
+<text class="tiny" x="296.5" y="90.5" text-anchor="middle">17</text>
+<text class="tiny" x="333.0" y="105.0" text-anchor="middle">J10 CONT · J11 PRE · J12–J17 12 V outs</text>
+<rect class="term" x="377.9" y="87.3" width="16.0" height="8.0" rx="1"/>
+<text class="sm" x="385.9" y="103.3" text-anchor="middle">J1 XT60</text>
+<rect class="term" x="335.0" y="146.0" width="12.0" height="12.0" rx="1"/>
+<text class="sm" x="350.0" y="155.0" text-anchor="start">J4</text>
+<circle class="pin" cx="284.5" cy="88.0" r="2.2"/>
+<text class="sm" x="284.5" y="98.0" text-anchor="middle">J5</text>
+<circle class="pin" cx="382.0" cy="153.5" r="2.2"/>
+<circle class="pin" cx="365.0" cy="153.5" r="2.2"/>
+<text class="sm" x="382.0" y="145.5" text-anchor="middle">J2</text>
+<text class="sm" x="365.0" y="145.5" text-anchor="middle">J3</text>
+<rect class="board" x="295.0" y="192.0" width="110.0" height="100.0" rx="2"/>
+<text class="pl" x="357.0" y="244.0" text-anchor="middle">RCB-1 carrier</text>
+<text class="sm" x="357.0" y="254.0" text-anchor="middle">110 × 100</text>
+<rect class="esp" x="299.0" y="194.0" width="28.0" height="58.0" rx="2"/>
+<text class="sm" x="313.0" y="226.0" text-anchor="middle">ESP32</text>
+<rect class="part sm2" x="329.0" y="206.0" width="20.0" height="16.0" rx="2"/>
+<text class="sm" x="339.0" y="230.0" text-anchor="middle">IMU</text>
+<circle class="pin" cx="378.0" cy="199.5" r="2.2"/>
+<circle class="pin" cx="356.5" cy="196.5" r="2.2"/>
+<circle class="pin" cx="340.5" cy="196.5" r="2.2"/>
+<circle class="pin" cx="298.5" cy="260.0" r="2.2"/>
+<circle class="pin" cx="310.0" cy="287.4" r="2.2"/>
+<circle class="pin" cx="328.0" cy="287.5" r="2.2"/>
+<circle class="pin" cx="344.0" cy="287.5" r="2.2"/>
+<circle class="pin" cx="369.0" cy="287.5" r="2.2"/>
+<circle class="pin" cx="400.5" cy="213.0" r="2.2"/>
+<circle class="pin" cx="400.5" cy="230.0" r="2.2"/>
+<circle class="pin" cx="400.5" cy="247.0" r="2.2"/>
+<circle class="pin" cx="400.5" cy="264.0" r="2.2"/>
+<circle class="pin" cx="335.0" cy="216.0" r="2.2"/>
+<circle class="pin" cx="316.5" cy="287.5" r="2.2"/>
+<text class="sm" x="396.5" y="216.0" text-anchor="end">J3</text>
+<text class="sm" x="396.5" y="233.0" text-anchor="end">J4</text>
+<text class="sm" x="396.5" y="250.0" text-anchor="end">J5</text>
+<text class="sm" x="396.5" y="267.0" text-anchor="end">J6</text>
+<text class="sm" x="310.0" y="278.9" text-anchor="middle">J9</text>
+<text class="sm" x="328.0" y="279.0" text-anchor="middle">J7</text>
+<text class="sm" x="344.0" y="279.0" text-anchor="middle">J14</text>
+<text class="sm" x="369.0" y="279.0" text-anchor="middle">J12</text>
+<text class="sm" x="356.5" y="189.5" text-anchor="middle">J16</text>
+<text class="sm" x="340.5" y="189.5" text-anchor="middle">J15</text>
+<text class="sm" x="383.0" y="202.5" text-anchor="start">J13</text>
+<text class="sm" x="303.5" y="263.0" text-anchor="start">J11</text>
+<circle class="lid" cx="382.0" cy="153.5" r="5"/>
+<circle class="lid" cx="365.0" cy="153.5" r="5"/>
+<circle class="lid" cx="328.0" cy="287.5" r="5"/>
+<circle class="lid" cx="369.0" cy="287.5" r="5"/>
+<circle class="lid" cx="340.5" cy="196.5" r="5"/>
+</svg></div>
+<ul class="legend">
+<li><i style="border-color:var(--pink);border-top-width:4px"></i>battery path, 10 AWG</li>
+<li><i style="border-color:#e6ecf2;border-top-width:4px"></i>battery minus</li>
+<li><i style="border-color:var(--pink)"></i>fused 48 V outputs</li>
+<li><i style="border-color:var(--pink);border-top-style:dashed;border-top-width:2px"></i>small 48 V wires</li>
+<li><i style="border-color:var(--sky)"></i>12 V</li>
+<li><i style="border-color:#fff;border-top-width:1px"></i>signal</li>
+<li><i style="border-color:rgba(255,255,255,.55);border-top-width:6px"></i>ribbon</li>
+<li><i style="border:1px dashed #ffd8e3;width:12px;height:12px;border-radius:50%"></i>wire goes up to the lid</li>
+</ul>
+<figcaption>Top view with the lid off, to scale. The top of the drawing is the box wall you choose as the rover's front. Board connector positions come from the real board files; the contactor, isolator and shunt sizes are estimates until the parts arrive. On a phone, swipe the drawing sideways.</figcaption>
+</figure>
+</div></section>
+
+<section class="band alt"><div class="wrap cols">
+<div>
+<h2>The battery path runs one way, top left to centre</h2>
+<ul class="plain">
+<li><strong>S1 isolator</strong> on the left wall, knob outside, so you can cut the battery without opening the box. Turn it only with the contactor open: it is marked 32 V.</li>
+<li><strong>RS1 shunt</strong> next to it, lying flat. The INA228 module sits just below it on two standoffs, with short twisted sense wires.</li>
+<li><strong>K1 contactor</strong> below the shunt, studs facing up so a socket fits on the M8 nuts. Screw it to the mounting plate: its coil makes heat.</li>
+<li><strong>BDB-1</strong> under the contactor, fuses at the top so you can pull them from above. The four controller outputs face the bottom wall, 40 mm from the glands.</li>
+</ul>
+</div>
+<div>
+<h2>12 V and logic stay on the right, away from the big wires</h2>
+<ul class="plain">
+<li><strong>PDB-1 turned 180°</strong>: its eight 12 V outputs face the top wall, the ribbon header J4 points down at the carrier, and the XT60 sits by the top-right gland.</li>
+<li><strong>RCB-1</strong> below it. Controller headers J3–J6 face the right wall with four small glands right next to them. The IMU plugs straight onto the carrier, so the box must be bolted hard to the chassis, without rubber feet.</li>
+<li><strong>RC receiver</strong> in the bottom-right corner on Velcro, antenna along the wall, away from the contactor.</li>
+<li>A vertical corridor at x ≈ 220–250 mm carries the small 12 V and signal wires between the halves. Cut a cable duct to fit if you like it tidy.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Every cable, with wire size and length inside the box</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Group</th><th>From → to</th><th>Wire</th><th>Length mm</th><th>Note</th></tr></thead><tbody><tr class="g-battery"><td>Battery path</td><td>BAT+ gland → S1 isolator</td><td>10 AWG red</td><td class="n">~60</td><td>Battery side already fused by the 50 A MIDI at the pack</td></tr><tr class="g-battery"><td>Battery path</td><td>S1 → RS1 shunt</td><td>10 AWG red</td><td class="n">~80</td><td>SC6-8 lugs on M8</td></tr><tr class="g-battery"><td>Battery path</td><td>RS1 → K1 contactor + stud</td><td>10 AWG red</td><td class="n">~150</td><td></td></tr><tr class="g-battery"><td>Battery path</td><td>K1 − stud → BDB J1</td><td>10 AWG red</td><td class="n">~150</td><td>SC6-6 lug + M5 DIN 9021 washer</td></tr><tr class="g-battery"><td>Battery path</td><td>BAT− gland → BDB J2</td><td>10 AWG black</td><td class="n">~160</td><td>The one ground point (star). Nothing else goes to battery −</td></tr><tr class="g-48"><td>48 V fused</td><td>BDB J11–J14 → glands M1–M4</td><td>2-core round, 2 × 2.5 mm²</td><td class="n">~70 inside</td><td>One cable per controller so each gland seals</td></tr><tr class="g-48"><td>48 V fused</td><td>BDB J15 → gland CONV</td><td>2-core round, 2 × 1.5 mm²</td><td class="n">~70 inside</td><td>Feeds the converter outside</td></tr><tr class="g-48"><td>48 V fused</td><td>K1 + stud → inline fuse → BDB J3</td><td>18 AWG</td><td class="n">~220</td><td>Precharge feed, live before K1 closes. Fuse within 50 mm of the stud</td></tr><tr class="g-48"><td>48 V fused</td><td>BDB J6 → RCB J9</td><td>22 AWG pair</td><td class="n">~150</td><td>Battery voltage sense</td></tr><tr class="g-12"><td>12 V</td><td>Gland XT60 → PDB J1</td><td>14 AWG pair</td><td class="n">~60 inside</td><td>From the converter outside</td></tr><tr class="g-12"><td>12 V</td><td>PDB J10 CONT → K1 coil</td><td>22 AWG pair</td><td class="n">~280</td><td>Coil + to CONT +, the coil has its own diode</td></tr><tr class="g-12"><td>12 V</td><td>PDB J11 PRE → BDB J5</td><td>22 AWG pair</td><td class="n">~330</td><td>Precharge command</td></tr><tr class="g-12"><td>12 V</td><td>PDB J12–J17 → gland 12 V outs</td><td>18 AWG pairs</td><td class="n">~80 inside</td><td>Pi, LIDAR, lights, AUX1, AUX2, network</td></tr><tr class="g-logic"><td>Logic</td><td>PDB J4 ↔ RCB J13</td><td>IDC ribbon</td><td class="n">~100</td><td>Keep it this short, fold once if needed</td></tr><tr class="g-logic"><td>Logic</td><td>PDB J5 → RCB J11</td><td>20 AWG pair</td><td class="n">~200</td><td>5 V</td></tr><tr class="g-logic"><td>Logic</td><td>INA228 → RCB J16</td><td>4-core, twisted</td><td class="n">~330</td><td>Crosses power only at right angles</td></tr><tr class="g-logic"><td>Logic</td><td>Shunt sense → INA228</td><td>twisted pair 26 AWG</td><td class="n">~40</td><td>Small screws on the shunt, not the big studs</td></tr><tr class="g-logic"><td>Logic</td><td>RCB J3–J6 → glands C1–C4</td><td>6-core signal</td><td class="n">~40 inside</td><td>To the four ZS-X11H</td></tr><tr class="g-logic"><td>Logic</td><td>RCB J14 → gland NTC ×5</td><td>5 × 2-core</td><td class="n">~60 inside</td><td>Multi-hole gland insert</td></tr><tr class="g-logic"><td>Logic</td><td>RCB J8 → RC receiver</td><td>3-core</td><td class="n">~60</td><td>Receiver stays inside, plastic lid lets the signal out</td></tr><tr class="g-lid"><td>Lid</td><td>PDB J2, J3 · RCB J7, J12, J15 → lid</td><td>one bundle</td><td class="n">~300 loop</td><td>1-0-2 switch, E-stop, panel, OLED; plugs so the lid comes off</td></tr></tbody></table></div>
+<p style="color:var(--mute);font-size:14px;margin-top:10px">Lengths are measured on the drawing plus slack. Cut 30 % long and trim to fit.</p>
+</div></section>
+
+<section class="band alt"><div class="wrap cols">
+<div>
+<h2>Walls and glands</h2>
+<ul class="plain">
+<li><strong>Left wall:</strong> BAT+ and BAT− (M20, or M25 if your 10 AWG has thick insulation), plus the isolator knob cut-out.</li>
+<li><strong>Bottom wall:</strong> M1–M4 and CONV (M20, 30 mm apart), NTC ×5 (M25 with a multi-hole insert).</li>
+<li><strong>Right wall:</strong> C1–C4 signal cables to the controllers (M12 or M16).</li>
+<li><strong>Top wall:</strong> 12 V outputs (M25 multi-hole) and XT60 from the converter (M16).</li>
+<li><strong>Breather vent</strong> (M12 pressure-equalising plug), on the lowest wall. A sealed box that warms and cools pulls in damp air through the glands otherwise.</li>
+<li>Glands go on the sides and bottom, never the lid. Point them down or sideways where the box sits, so water runs off.</li>
+</ul>
+</div>
+<div>
+<h2>Outside the box</h2>
+<ul class="plain">
+<li><strong>Battery and MIDI 50 A fuse:</strong> the fuse within 150 mm of the pack's plus terminal, so the whole cable to the box is protected.</li>
+<li><strong>12 V converter:</strong> on the outside wall or the deck, on metal, in the shade. It warms up, and inside a sealed box it would cook the boards.</li>
+<li><strong>4 × ZS-X11H:</strong> near their motors, on aluminium, under a cover. Short phase wires matter more than short power wires.</li>
+<li><strong>Lid:</strong> E-stop mushroom, 1-0-2 switch, OLED behind a clear window, mode switch and lamps. One bundle with a 300 mm loop on the hinge side, with plugs at the boards so the lid comes off.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+<div>
+<h2>Rules that keep it bullet-proof</h2>
+<ul class="plain">
+<li>Big current and signals never share a bundle. Where they must cross, cross at a right angle. The INA228 and ribbon routes on the drawing already do this.</li>
+<li>Battery minus goes to BDB J2 only. All grounds return through the boards, never through the box or the frame.</li>
+<li>Every stud gets a lug, a flat washer and a spring washer or nyloc nut. Mark each nut with paint after torquing, so you can see if one turns.</li>
+<li>Glue-lined heat-shrink on every lug barrel. Strain-relief each heavy cable with a tie to the plate within 50 mm of its stud.</li>
+<li>Bare studs on K1, the shunt and the isolator get rubber boots or a cover. A dropped spanner across 48 V makes a weld.</li>
+<li>Plastic box, not aluminium: the ESP32 and the receiver need their radio signal to get out.</li>
+</ul>
+</div>
+<div>
+<h2>Measure these before you drill</h2>
+<ul class="plain">
+<li><strong>Contactor:</strong> footprint, mounting holes and height to the top of the studs. That sets the box depth.</li>
+<li><strong>Isolator:</strong> body depth behind the wall and the knob's panel cut-out.</li>
+<li><strong>Box:</strong> real inside size, the mounting plate size and where its bosses are.</li>
+<li><strong>Cable outer diameters,</strong> so each gland's clamp range fits.</li>
+<li><strong>The GY-521:</strong> which way its X arrow points once the carrier is in. It must point to the rover's front; if it can't, firmware gets an axis setting later.</li>
+</ul>
+<p style="margin-top:16px">Send me those numbers and the box model, and I'll redraw this to the real sizes and give you a drilling template at 1:1.</p>
+</div>
+</div></section>
+</body></html>

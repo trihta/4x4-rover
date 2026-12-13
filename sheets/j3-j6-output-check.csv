@@ -1,0 +1,46 @@
+#,Step / what to measure,Expected (V),Measured (V),± (V),Result
+,"J3–J6 output check, firmware 2.10.2. No motors, no battery. 5 V on J11 + USB. J7 pin 1–2. Black probe on pin 3 of J3–J6. Drawing: docs/check-drawings/carrier-output-check-1.png",,,,
+0,5 V supply: J11 pin 1,5,4.954,0.3,ok
+Step 1,"Output test: All safe, both directions Forward, Start test",,,,
+1a,B left: J3-5,5,4.937,0.5,ok
+1b,B right: J5-5,5,4.937,0.5,ok
+1c,D left: J3-4,5,4.938,0.5,ok
+1d,D right: J5-4 (right is inverted),0,0,0.3,ok
+1e,P on J3 / J4 / J5 / J6,0,0 / 0 / 0 / 0,0.1,ok
+Step 2,"Brake left Off, brake right Off",,,,
+2a,B left: J3-5 / J4-5,0,0 / 0,0.3,ok
+2b,B right: J5-5 / J6-5,0,0 / 0,0.3,ok
+Step 3,"PWM front left 50 %, others 0 (30 % duty)",,,,
+3a,P on J3,1.5,1.47,0.3,ok
+3b,P on J4 / J5 / J6,0,0 / 0 / 0,0.1,ok
+Step 4,"Front left 0, rear left 50 %",,,,
+4a,P on J4,1.5,1.48,0.3,ok
+4b,P on J3 / J5 / J6,0,0 / 0 / 0,0.1,ok
+Step 5,"Rear left 0, front right 50 %",,,,
+5a,P on J5,1.5,1.48,0.3,ok
+5b,P on J3 / J4 / J6,0,0 / 0 / 0,0.1,ok
+Step 6,"Front right 0, rear right 50 %",,,,
+6a,P on J6,1.5,1.479,0.3,ok
+6b,P on J3 / J4 / J5,0,0 / 0 / 0,0.1,ok
+Step 7,All four PWM 100 % (60 % duty),,,,
+7,P on J3 / J4 / J5 / J6,3,2.95 / 2.96 / 2.96 / 2.959,0.4,ok
+Step 8,All four PWM 25 % (15 % duty),,,,
+8,P on J3 / J4 / J5 / J6,0.75,0.73 / 0.736 / 0.736 / 0.736,0.2,ok
+Step 9,"Safety: all four 100 %, then brake left On",,,,
+9a,P on J3 / J4,0,0 / 0,0.1,ok
+9b,P on J5 / J6 (not affected),3,2.959 / 2.96,0.4,ok
+9c,Brake left Off again: P on J3 after 2 s,3,2.959,0.4,ok
+Step 10,"Safety: still 100 %, direction left Reverse",,,,
+10a,"P on J3 drops to 0, then comes back",yes,yes,,ok
+10b,"D left: J3-4, after it settles",0,0,0.3,ok
+10c,D right: J5-4 (did not change),0,0,0.3,ok
+Step 11,Direction right Reverse,,,,
+11,D right: J5-4,5,4.936,0.5,ok
+Step 12,Click Stop. Header back to Disarmed.,,,,
+12,P on J3 / J4 / J5 / J6,0,0 / 0 / 0 / 0,0.1,ok
+Step 13,"Safety: Start test, all four 50 %, brakes Off. Then close the browser tab.",,,,
+13,"P on J3, about 1 s after closing",0,0,0.1,ok
+Step 14,"Safety: start as in step 13, then pull the J7 jumper (E-stop)",,,,
+14a,P on J3,0,0,0.1,ok
+14b,B left: J3-5,5,4.934,0.5,ok
+14c,Header shows E-stop,yes,yes,,ok

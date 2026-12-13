@@ -1,0 +1,156 @@
+{
+ "summary": "<b>Result:</b> three independent reviews. No wiring or pinout errors in the final boards. Every finding (connector mix-ups, a wrong resistor number, a reversed label, stock problems) is fixed, both boards re-routed and re-checked: 0 DRC errors, 0 unconnected pads.",
+ "chip": "all findings fixed",
+ "findings": [
+  {
+   "sev": "CRITICAL",
+   "where": "Carrier J9",
+   "what": "The 42 V battery-sense plug (3-pin JST-XH) also fit J8 (i-BUS, pin 1 = 5 V) and J10 (Pololu). Plugged into J8 it would put 42 V on the 5 V rail.",
+   "fix": "J9 is now a 2-pin <b>JST VH</b> (3.96 mm), the only VH on either board. No other plug fits it."
+  },
+  {
+   "sev": "CRITICAL",
+   "where": "Carrier J13 \u2194 PDB J4",
+   "what": "The power-board cable was an 8-pin XH like the panel J12 and NTC J14. Plugged into J14, the NTC pull-ups would switch on the contactor channel with no precharge.",
+   "fix": "Both ends are now <b>shrouded, keyed IDC 2\u00d75</b> headers with a 10-way ribbon cable (always pin 1 to pin 1). No other connector takes that plug."
+  },
+  {
+   "sev": "MAJOR",
+   "where": "PDB Q0/Q1",
+   "what": "At the printed 10 A the two DPAK FETs would run about 100 \u00b0C over ambient, and the copper between them was a 1.8 mm neck.",
+   "fix": "Joining copper widened to 6.7 mm on both layers with vias; Q0 tab copper about 2.5\u00d7 larger; rating changed to <b>8 A total</b> (10 A fuse protects the wire)."
+  },
+  {
+   "sev": "MAJOR",
+   "where": "PDB J1",
+   "what": "Reverse protection on the board can not help once the grounds are tied through the carrier and controllers: a reversed 12 V input would short through the ground wiring.",
+   "fix": "J1 is now a polarised <b>XT60</b> (PCB male, cable female from the converter). Q0 stays for bench tests."
+  },
+  {
+   "sev": "MAJOR",
+   "where": "Carrier J11",
+   "what": "No reverse protection on the 5 V input.",
+   "fix": "Added <b>Q4 AO3401A</b> P-FET: a reversed plug leaves it off."
+  },
+  {
+   "sev": "MAJOR",
+   "where": "Carrier J12 lamps",
+   "what": "Panel lamp outputs had no current limit; a bare LED would take hundreds of mA.",
+   "fix": "<b>100 \u03a9</b> in series (R64, R65); lamps specified as 5\u20136 V. The on-board LEDs now run from 5 V on the transistor side, so they are bright whatever the LED colour."
+  },
+  {
+   "sev": "MAJOR",
+   "where": "PDB contactor channel",
+   "what": "A plain freewheel diode makes the contactor open slowly and arc.",
+   "fix": "<b>SMAJ10A</b> zener (D27) in series with D20: faster release, FET stays below 30 V. Documented that the E-stop must be 2NC."
+  },
+  {
+   "sev": "MAJOR",
+   "where": "Firmware / MCP23017",
+   "what": "An ESP32 software or watchdog reset does not reset the expanders, so outputs could stay on for up to a second.",
+   "fix": "Firmware 2.5 clears both expanders' output latches as the very first step of boot."
+  },
+  {
+   "sev": "MAJOR",
+   "where": "JLCPCB rotations",
+   "what": "KiCad and JLCPCB rotations differ for some packages; a DPAK rotated 180\u00b0 would short.",
+   "fix": "Unchanged process: you send the placement preview, I check every polarised part before you pay."
+  },
+  {
+   "sev": "MINOR",
+   "where": "Carrier",
+   "what": "U5 decoupling cap 15 mm away; J19 inputs only 1 k\u03a9; J18 unshrouded; tracks close to mounting holes.",
+   "fix": "C17 moved to 9 mm; J19 4.7 k\u03a9 (survives 24 V); J18 shrouded IDC 2\u00d710; 3.6 mm copper keep-out around every M3 hole on both boards."
+  },
+  {
+   "sev": "MINOR",
+   "where": "PDB",
+   "what": "Output copper top only; S8050 25 V close to the TVS clamp; coil fuse 3 A tight.",
+   "fix": "Output strips doubled on the bottom with vias; MMBT3904 (40 V); F2 5 A with wider tracks."
+  },
+  {
+   "sev": "MINOR",
+   "where": "Firmware",
+   "what": "Panel chip search accepted 0x22\u20130x27; A7/B7 of the expander are output-only; a comment said 10k/20k.",
+   "fix": "Panel chip fixed at 0x20; A7/B7 forced to outputs; comment fixed."
+  },
+  {
+   "sev": "CRITICAL",
+   "where": "Carrier R21 (second review)",
+   "what": "The part number for the 200 k\u03a9 battery divider resistor was a 200 \u03a9 part: the battery voltage would have destroyed the ESP32.",
+   "fix": "Corrected to C17539 (200 k\u03a9). Every resistor and capacitor number on both boards rechecked against its value and size."
+  },
+  {
+   "sev": "MAJOR",
+   "where": "Carrier R10/R12/R14/R16",
+   "what": "15k divider part number was a smaller (0603) part on 0805 pads.",
+   "fix": "0805 part C17475."
+  },
+  {
+   "sev": "MAJOR",
+   "where": "5 V link J5 \u2192 J11",
+   "what": "The 2-pin XH plug could be pushed into a 3.3 V XH connector on the carrier.",
+   "fix": "Both ends now JST PH, the only PH on either board."
+  },
+  {
+   "sev": "MAJOR",
+   "where": "IDC cable J13 \u2194 J4",
+   "what": "A ribbon with one plug crimped mirrored would swap contactor and precharge.",
+   "fix": "New pin map with CONT and PRE opposite GND pins, plus 1 k\u03a9 series resistors on the carrier."
+  },
+  {
+   "sev": "MAJOR",
+   "where": "PDB D10 (CONT LED)",
+   "what": "The new zener release let the LED see about \u221215 V.",
+   "fix": "1N4148W D28 across it."
+  },
+  {
+   "sev": "MINOR",
+   "where": "Both boards",
+   "what": "Copper pour reached the mounting holes; carrier antenna keep-out was missing from the pour; XT60 1 mm inside the edge; lamp resistors too small for a short; firmware latch clear without bus recovery.",
+   "fix": "All fixed. JLCPCB rotation offsets for SOIC, MSOP, SOT-23 and TO-252 added to the placement files after your preview showed U2/U3/U5/U6 turned."
+  },
+  {
+   "sev": "MAJOR",
+   "where": "PDB J2 silkscreen (third review)",
+   "what": "The Pololu label read VIN GND VOUT left to right, but pad 1 (VIN) is on the right.",
+   "fix": "One label under each pin, generated from the pad positions."
+  },
+  {
+   "sev": "MAJOR",
+   "where": "Parts stock",
+   "what": "Keystone 3568 fuse holders out of stock at LCSC; SMAJ10A (D27) short at JLCPCB.",
+   "fix": "Fuse holders from TME/Mouser; D27 changed to LGE SMAJ10A (C841114)."
+  },
+  {
+   "sev": "MAJOR",
+   "where": "Battery-sense wiring",
+   "what": "A swapped J9 cable would short the battery through the carrier ground.",
+   "fix": "0.5 A inline fuse at the battery tap; J9 pin 2 to the star point or open. In both READMEs."
+  },
+  {
+   "sev": "MINOR",
+   "where": "Both boards",
+   "what": "K7805 orientation, J3\u2013J6 pin letters, 42 V clearance, antenna keep-out position, main fuse size, inverted-PWM setting, TO-252 rotation.",
+   "fix": "Pin labels added, 0.8 mm pour clearance on the 42 V net, keep-out extended, F1 7.5 A, setting removed, TO-252 rotation corrected after your preview showed Q0/Q1 turned 180\u00b0."
+  }
+ ],
+ "verified": [
+  [
+   "Pinouts and polarity",
+   "AOD4185, AO4407A, transistors, every diode and LED, K7805, both MCP23017s and ADS1115s, I\u00b2C addresses, and the LCSC part numbers checked."
+  ],
+  [
+   "Behaviour",
+   "Gate drive within ratings at 12, 14.4 V and at the TVS clamp; every output stays off with the carrier unpowered, in reset or unplugged; E-stop removes coil power; blown fuse fails safe."
+  ],
+  [
+   "Interfaces",
+   "Carrier J13 \u2194 PDB J4 and J11 \u2194 J5 match pin for pin; Pololu wiring; firmware pin map against the Waveshare header; no strapping pin can be pulled high."
+  ],
+  [
+   "Layout",
+   "Netlists match the routed copper exactly on both boards; 0 DRC errors, 0 unconnected pads, clearances fine for 42 V and 12 V."
+  ]
+ ]
+}

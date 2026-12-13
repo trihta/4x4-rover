@@ -1,0 +1,347 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Rover Chassis</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a single drafting sheet — title block, two scaled views, then the tables a builder works from */
+:root{
+  --paper:#eef1f3; --sheet:#ffffff; --ink:#1b2430; --muted:#5b6674; --line:#cdd4da;
+  --dim:#2a6a8c; --move:#c2661a; --fill:#e4e9ed; --note:#fff6e9; --note-ink:#7a420c;
+  --f-display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#0f141a; --sheet:#151c24; --ink:#dde4eb; --muted:#94a1ae; --line:#2d3946;
+  --dim:#72b6d8; --move:#ec9a50; --fill:#212b36; --note:#2a2014; --note-ink:#f0c48e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0f141a; --sheet:#151c24; --ink:#dde4eb; --muted:#94a1ae; --line:#2d3946;
+  --dim:#72b6d8; --move:#ec9a50; --fill:#212b36; --note:#2a2014; --note-ink:#f0c48e; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
+.sheet{max-width:1000px;margin:0 auto;background:var(--sheet);border:1.5px solid var(--ink);display:flex;flex-direction:column}
+.tb{display:grid;grid-template-columns:2fr repeat(4,1fr);border-bottom:1.5px solid var(--ink)}
+.tb>div{padding:10px 14px;border-right:1px solid var(--line);min-width:0}
+.tb>div:last-child{border-right:0}
+.tb small{display:block;font-family:var(--f-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tb strong{font-family:var(--f-mono);font-weight:500;font-size:14px}
+h1{font-family:var(--f-display);font-weight:600;font-size:34px;line-height:1;margin:2px 0 0;letter-spacing:.01em;text-wrap:balance}
+@media (max-width:700px){.tb{grid-template-columns:1fr 1fr}.tb>div:first-child{grid-column:1/-1;border-right:0;border-bottom:1px solid var(--line)}.tb>div{border-bottom:1px solid var(--line)}}
+.note{margin:18px 18px 0;padding:12px 14px;background:var(--note);color:var(--note-ink);border:1px solid currentColor;font-size:14px}
+.note b{font-weight:600}
+section{padding:18px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line)}
+section:first-of-type{border-top:0}
+h2{font-family:var(--f-display);font-weight:600;font-size:22px;margin:0;letter-spacing:.02em;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+h2 span{font-family:var(--f-mono);font-size:11px;font-weight:500;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+p{margin:0;max-width:68ch;color:var(--muted)}
+.view{overflow-x:auto;border:1px solid var(--line);background:var(--sheet)}
+.view svg{display:block;width:100%;min-width:680px;height:auto}
+svg text{font-family:var(--f-mono);font-size:12px;fill:var(--ink)}
+svg .t-dim{fill:var(--dim)}
+svg .t-small{font-family:var(--f-body);font-size:11px;fill:var(--muted)}
+.part{stroke:var(--ink);stroke-width:1.5;fill:var(--fill)}
+.outline{stroke:var(--ink);stroke-width:1.5;fill:none}
+.hidden{stroke:var(--muted);stroke-width:1;fill:none;stroke-dasharray:5 4}
+.center{stroke:var(--muted);stroke-width:.8;fill:none;stroke-dasharray:14 3 3 3}
+.arm{stroke:var(--move);stroke-width:9;stroke-linecap:round;fill:none}
+.armfill{stroke:var(--move);stroke-width:1.5;fill:var(--fill)}
+.shock{stroke:var(--move);stroke-width:1.5;fill:var(--sheet)}
+.spring{stroke:var(--move);stroke-width:1.5;fill:none}
+.act{stroke:var(--move);stroke-width:4;stroke-linecap:round;fill:none}
+.blade{stroke:var(--ink);stroke-width:5;stroke-linecap:round;fill:none}
+.bar{stroke:var(--ink);stroke-width:5;stroke-linecap:round;fill:none}
+.beam{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 4;fill:none}
+.led{stroke:var(--ink);stroke-width:1.5;fill:var(--note)}
+.dim{stroke:var(--dim);stroke-width:1;fill:none}
+.ext{stroke:var(--dim);stroke-width:.7;fill:none;opacity:.8}
+.ah{fill:var(--dim)}
+.hatch{stroke:var(--muted);stroke-width:1}
+.dot{fill:var(--ink)}
+.pv{fill:var(--sheet);stroke:var(--ink);stroke-width:1.5}
+.bal{fill:var(--sheet);stroke:var(--ink);stroke-width:1}
+.bal-t{font-size:11px;font-weight:500;text-anchor:middle;dominant-baseline:central}
+.lead{stroke:var(--ink);stroke-width:.8;fill:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px}
+.grid2>div{min-width:0;display:flex;flex-direction:column;gap:8px}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-family:var(--f-mono);font-weight:500;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1.5px solid var(--ink)}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,td.v{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+td.v{font-weight:500}
+td.n{color:var(--muted);width:2.5em}
+td .sub{display:block;color:var(--muted);font-size:12.5px}
+tr.new td.n{color:var(--move);font-weight:500}
+.calc{font-family:var(--f-mono);font-size:13.5px;background:var(--fill);padding:12px 14px;display:grid;gap:4px;font-variant-numeric:tabular-nums}
+.calc span{color:var(--muted)}
+ul.check{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+ul.check li{display:flex;gap:10px;align-items:baseline}
+ul.check li::before{content:"";flex:none;width:12px;height:12px;border:1.5px solid var(--ink);transform:translateY(2px)}
+</style>
+
+<div class="sheet">
+  <div class="tb">
+    <div><small>Drawing</small><h1>Rover chassis, 4× hub motor</h1></div>
+    <div><small>Rev</small><strong>3 · concept</strong></div>
+    <div><small>Units</small><strong>mm</strong></div>
+    <div><small>Suspension</small><strong>Trailing arm ×4</strong></div>
+    <div><small>Date</small><strong>2026-11-08</strong></div>
+  </div>
+
+  <div class="note"><b>Starting dimensions, not final.</b> They assume an 8.5" motor (Ø220 × 80 mm tire, about 3.5 kg) and an axle stub at least 45 mm long. Measure the real Robbo Hammer motors before cutting anything, and adjust the track and arm offsets to fit.</div>
+
+  <section>
+    <h2>Side view <span>Front on the left · at ride height</span></h2>
+    <div class="view">
+      <svg viewBox="0 0 880 390" role="img" aria-labelledby="sv-t">
+        <title id="sv-t">Side view: plow blade at the front, two wheels on trailing arms pointing back, shocks, towers, battery, arm mount and antenna, with dimensions</title>
+        <defs>
+          <marker id="a1" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="ah" d="M0 1.5L10 5L0 8.5z"/></marker>
+          <pattern id="gh" width="8" height="8" patternUnits="userSpaceOnUse"><path class="hatch" d="M0 8L8 0"/></pattern>
+        </defs>
+        <rect x="20" y="330" width="840" height="8" fill="url(#gh)"/>
+        <line class="outline" x1="20" y1="330" x2="860" y2="330"/>
+        <circle class="part" cx="275" cy="220" r="110"/><circle class="hidden" cx="275" cy="220" r="70"/><circle class="dot" cx="275" cy="220" r="5"/>
+        <circle class="part" cx="725" cy="220" r="110"/><circle class="hidden" cx="725" cy="220" r="70"/><circle class="dot" cx="725" cy="220" r="5"/>
+        <rect class="hidden" x="450" y="92" width="200" height="69"/>
+        <text class="t-small" x="550" y="130" text-anchor="middle">battery + controllers</text>
+        <rect class="hidden" x="285" y="140" width="130" height="21"/>
+        <rect class="part" x="100" y="161" width="650" height="4"/>
+        <rect class="part" x="100" y="165" width="650" height="40"/>
+        <line class="center" x1="100" y1="185" x2="750" y2="185"/>
+        <rect class="part" x="207" y="35" width="20" height="126"/>
+        <rect class="part" x="657" y="35" width="20" height="126"/>
+        <rect class="led" x="182" y="40" width="24" height="28"/>
+        <line class="beam" x1="178" y1="46" x2="130" y2="30"/><line class="beam" x1="178" y1="54" x2="125" y2="54"/><line class="beam" x1="178" y1="62" x2="130" y2="78"/>
+        <line class="outline" x1="740" y1="161" x2="740" y2="46"/><circle class="pv" cx="740" cy="40" r="6"/>
+        <line class="arm" x1="119" y1="185" x2="275" y2="220"/>
+        <line class="arm" x1="569" y1="185" x2="725" y2="220"/>
+        <circle class="pv" cx="119" cy="185" r="5"/><circle class="pv" cx="569" cy="185" r="5"/>
+        <g>
+          <rect class="shock" x="209" y="54" width="16" height="70"/>
+          <line class="spring" x1="217" y1="124" x2="217" y2="202"/>
+          <polyline class="spring" points="217,56 205,62 229,71 205,80 229,89 205,98 229,107 205,116 229,125 205,134 229,143 205,152 229,161 205,170 229,179 205,188 217,194"/>
+          <circle class="pv" cx="217" cy="47" r="5"/><circle class="pv" cx="217" cy="207" r="5"/>
+        </g>
+        <g>
+          <rect class="shock" x="659" y="54" width="16" height="70"/>
+          <line class="spring" x1="667" y1="124" x2="667" y2="202"/>
+          <polyline class="spring" points="667,56 655,62 679,71 655,80 679,89 655,98 679,107 655,116 679,125 655,134 679,143 655,152 679,161 655,170 679,179 655,188 667,194"/>
+          <circle class="pv" cx="667" cy="47" r="5"/><circle class="pv" cx="667" cy="207" r="5"/>
+        </g>
+        <path class="blade" d="M30 325 Q75 230 40 120"/>
+        <line class="bar" x1="105" y1="180" x2="55" y2="262"/>
+        <circle class="pv" cx="105" cy="180" r="5"/>
+        <line class="act" x1="112" y1="152" x2="75" y2="229"/>
+        <circle class="pv" cx="112" cy="152" r="4"/><circle class="pv" cx="75" cy="229" r="4"/>
+        <text x="725" y="100" text-anchor="middle">Ø220</text>
+        <text class="t-small" x="20" y="22">← front</text>
+        <line class="ext" x1="275" y1="336" x2="275" y2="362"/><line class="ext" x1="725" y1="336" x2="725" y2="362"/>
+        <line class="dim" x1="275" y1="357" x2="725" y2="357" marker-start="url(#a1)" marker-end="url(#a1)"/>
+        <text class="t-dim" x="500" y="352" text-anchor="middle">450 wheelbase</text>
+        <line class="ext" x1="30" y1="336" x2="30" y2="384"/><line class="ext" x1="835" y1="336" x2="835" y2="384"/>
+        <line class="dim" x1="30" y1="379" x2="835" y2="379" marker-start="url(#a1)" marker-end="url(#a1)"/>
+        <text class="t-dim" x="430" y="374" text-anchor="middle">805 overall with plow</text>
+        <line class="dim" x1="500" y1="205" x2="500" y2="330" marker-start="url(#a1)" marker-end="url(#a1)"/>
+        <text class="t-dim" x="494" y="272" text-anchor="end">125</text>
+        <line class="ext" x1="563" y1="185" x2="549" y2="185"/>
+        <line class="dim" x1="555" y1="185" x2="555" y2="330" marker-start="url(#a1)" marker-end="url(#a1)"/>
+        <text class="t-dim" x="549" y="262" text-anchor="end">145</text>
+        <line class="ext" x1="677" y1="35" x2="870" y2="35"/>
+        <line class="dim" x1="862" y1="35" x2="862" y2="330" marker-start="url(#a1)" marker-end="url(#a1)"/>
+        <text class="t-dim" x="856" y="150" text-anchor="end">295</text>
+        <line class="lead" x1="27" y1="240" x2="50" y2="240"/><circle class="bal" cx="18" cy="240" r="9"/><text class="bal-t" x="18" y="240">10</text>
+        <line class="lead" x1="144" y1="127" x2="103" y2="171"/><circle class="bal" cx="150" cy="120" r="9"/><text class="bal-t" x="150" y="120">11</text>
+        <line class="lead" x1="350" y1="134" x2="350" y2="140"/><circle class="bal" cx="350" cy="125" r="9"/><text class="bal-t" x="350" y="125">12</text>
+        <line class="lead" x1="761" y1="60" x2="741" y2="60"/><circle class="bal" cx="770" cy="60" r="9"/><text class="bal-t" x="770" y="60">13</text>
+        <line class="lead" x1="171" y1="30" x2="186" y2="40"/><circle class="bal" cx="165" cy="22" r="9"/><text class="bal-t" x="165" y="22">15</text>
+      </svg>
+    </div>
+    <div class="legend">
+      <span><i style="border-color:var(--ink)"></i>Frame, wheels, plow</span>
+      <span><i style="border-color:var(--move)"></i>Moving parts: arms, shocks, lift actuator</span>
+      <span><i style="border-color:var(--dim)"></i>Dimensions, mm</span>
+      <span><i style="border-color:var(--muted);border-top-style:dashed"></i>Hidden / outline only</span>
+    </div>
+    <p>All four arms trail: each pivot sits 156 mm ahead of its axle, so the wheels follow the arms when driving forward. The front pivots sit in the frame nose, which also carries the plow.</p>
+  </section>
+
+  <section>
+    <h2>Top view <span>Deck plate removed · front on the left</span></h2>
+    <div class="view">
+      <svg viewBox="0 0 880 680" role="img" aria-labelledby="tv-t">
+        <title id="tv-t">Top view: frame of two 2040 side rails and four 2020 cross members, four wheels on trailing arms, shocks, plow blade with push bars and lift actuator, ballast tray, arm mount and battery, with numbered part balloons</title>
+        <defs>
+          <marker id="a2" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="ah" d="M0 1.5L10 5L0 8.5z"/></marker>
+        </defs>
+        <rect class="part" x="165" y="50" width="220" height="80" rx="10"/><rect class="part" x="615" y="50" width="220" height="80" rx="10"/>
+        <rect class="part" x="165" y="550" width="220" height="80" rx="10"/><rect class="part" x="615" y="550" width="220" height="80" rx="10"/>
+        <line class="center" x1="275" y1="44" x2="275" y2="136"/><line class="center" x1="725" y1="44" x2="725" y2="136"/>
+        <line class="center" x1="275" y1="544" x2="275" y2="636"/><line class="center" x1="725" y1="544" x2="725" y2="636"/>
+        <rect class="hidden" x="130" y="230" width="140" height="220"/>
+        <rect class="hidden" x="275" y="265" width="150" height="150"/>
+        <rect class="hidden" x="450" y="280" width="200" height="120"/>
+        <rect class="part" x="100" y="190" width="650" height="20"/>
+        <rect class="part" x="100" y="470" width="650" height="20"/>
+        <rect class="part" x="100" y="210" width="20" height="260"/><rect class="part" x="340" y="210" width="20" height="260"/>
+        <rect class="part" x="559" y="210" width="20" height="260"/><rect class="part" x="730" y="210" width="20" height="260"/>
+        <rect class="part" x="207" y="190" width="20" height="20"/><rect class="part" x="657" y="190" width="20" height="20"/>
+        <rect class="part" x="207" y="470" width="20" height="20"/><rect class="part" x="657" y="470" width="20" height="20"/>
+        <rect class="armfill" x="119" y="173" width="156" height="15"/><rect class="armfill" x="569" y="173" width="156" height="15"/>
+        <rect class="armfill" x="119" y="492" width="156" height="15"/><rect class="armfill" x="569" y="492" width="156" height="15"/>
+        <rect class="part" x="100" y="150" width="40" height="40"/><rect class="part" x="549" y="150" width="40" height="40"/>
+        <rect class="part" x="100" y="490" width="40" height="40"/><rect class="part" x="549" y="490" width="40" height="40"/>
+        <rect class="part" x="269" y="130" width="12" height="43"/><rect class="part" x="719" y="130" width="12" height="43"/>
+        <rect class="part" x="269" y="507" width="12" height="43"/><rect class="part" x="719" y="507" width="12" height="43"/>
+        <line class="lead" x1="217" y1="190" x2="217" y2="168"/><line class="lead" x1="667" y1="190" x2="667" y2="168"/>
+        <line class="lead" x1="217" y1="490" x2="217" y2="512"/><line class="lead" x1="667" y1="490" x2="667" y2="512"/>
+        <circle class="shock" cx="217" cy="153" r="15"/><circle class="shock" cx="667" cy="153" r="15"/>
+        <circle class="shock" cx="217" cy="527" r="15"/><circle class="shock" cx="667" cy="527" r="15"/>
+        <rect class="part" x="30" y="40" width="20" height="600"/>
+        <line class="bar" x1="55" y1="240" x2="100" y2="240"/><line class="bar" x1="55" y1="440" x2="100" y2="440"/>
+        <line class="act" x1="60" y1="340" x2="110" y2="340"/>
+        <rect class="part" x="207" y="190" width="20" height="300"/>
+        <rect class="led" x="189" y="190" width="16" height="300"/>
+        <circle class="pv" cx="740" cy="450" r="6"/>
+        <line class="ext" x1="100" y1="184" x2="100" y2="14"/><line class="ext" x1="750" y1="184" x2="750" y2="14"/>
+        <line class="dim" x1="100" y1="22" x2="750" y2="22" marker-start="url(#a2)" marker-end="url(#a2)"/>
+        <text class="t-dim" x="425" y="17" text-anchor="middle">650 frame</text>
+        <line class="ext" x1="835" y1="90" x2="874" y2="90"/><line class="ext" x1="835" y1="590" x2="874" y2="590"/>
+        <line class="dim" x1="868" y1="90" x2="868" y2="590" marker-start="url(#a2)" marker-end="url(#a2)"/>
+        <text class="t-dim" x="862" y="340" text-anchor="end">500 track</text>
+        <line class="ext" x1="750" y1="190" x2="796" y2="190"/><line class="ext" x1="750" y1="490" x2="796" y2="490"/>
+        <line class="dim" x1="790" y1="190" x2="790" y2="490" marker-start="url(#a2)" marker-end="url(#a2)"/>
+        <text class="t-dim" x="784" y="372" text-anchor="end">300</text>
+        <text class="t-dim" x="60" y="660">600 blade</text>
+        <text class="t-small" x="30" y="674">← front</text>
+        <line class="lead" x1="425" y1="506" x2="425" y2="490"/><circle class="bal" cx="425" cy="515" r="9"/><text class="bal-t" x="425" y="515">1</text>
+        <line class="lead" x1="709" y1="250" x2="730" y2="250"/><circle class="bal" cx="700" cy="250" r="9"/><text class="bal-t" x="700" y="250">2</text>
+        <line class="lead" x1="247" y1="161" x2="247" y2="173"/><circle class="bal" cx="247" cy="152" r="9"/><text class="bal-t" x="247" y="152">3</text>
+        <line class="lead" x1="145" y1="126" x2="130" y2="150"/><circle class="bal" cx="150" cy="118" r="9"/><text class="bal-t" x="150" y="118">4</text>
+        <line class="lead" x1="194" y1="153" x2="202" y2="153"/><circle class="bal" cx="185" cy="153" r="9"/><text class="bal-t" x="185" y="153">5</text>
+        <line class="lead" x1="667" y1="231" x2="667" y2="210"/><circle class="bal" cx="667" cy="240" r="9"/><text class="bal-t" x="667" y="240">6</text>
+        <circle class="bal" cx="780" cy="90" r="9"/><text class="bal-t" x="780" y="90">7</text>
+        <line class="lead" x1="291" y1="152" x2="281" y2="152"/><circle class="bal" cx="300" cy="152" r="9"/><text class="bal-t" x="300" y="152">8</text>
+        <circle class="bal" cx="520" cy="340" r="9"/><text class="bal-t" x="520" y="340">9</text>
+        <line class="lead" x1="61" y1="600" x2="50" y2="600"/><circle class="bal" cx="70" cy="600" r="9"/><text class="bal-t" x="70" y="600">10</text>
+        <line class="lead" x1="75" y1="371" x2="80" y2="343"/><circle class="bal" cx="75" cy="380" r="9"/><text class="bal-t" x="75" y="380">11</text>
+        <circle class="bal" cx="400" cy="300" r="9"/><text class="bal-t" x="400" y="300">12</text>
+        <line class="lead" x1="712" y1="431" x2="736" y2="446"/><circle class="bal" cx="705" cy="425" r="9"/><text class="bal-t" x="705" y="425">13</text>
+        <circle class="bal" cx="160" cy="340" r="9"/><text class="bal-t" x="160" y="340">14</text>
+        <line class="lead" x1="184" y1="275" x2="189" y2="275"/><circle class="bal" cx="175" cy="275" r="9"/><text class="bal-t" x="175" y="275">15</text>
+        <line class="lead" x1="236" y1="400" x2="227" y2="400"/><circle class="bal" cx="245" cy="400" r="9"/><text class="bal-t" x="245" y="400">16</text>
+      </svg>
+    </div>
+    <p>Four cross members: one in the nose backing the front pivots and the plow, one under the arm mount, one backing the rear pivots, one at the tail. The ballast tray hangs between the rails right behind the nose, where it helps the front wheels grip when plowing.</p>
+  </section>
+
+  <section>
+    <div class="grid2">
+      <div>
+        <h2>Key dimensions</h2>
+        <div class="tbl"><table>
+          <thead><tr><th>Item</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>Track, wheel centers</td><td class="v">500</td></tr>
+            <tr><td>Wheelbase<span class="sub">Shorter than track, so skid turns are easy</span></td><td class="v">450</td></tr>
+            <tr><td>Footprint, without plow</td><td class="v">735 × 580</td></tr>
+            <tr><td>Footprint, with plow</td><td class="v">805 × 600</td></tr>
+            <tr><td>Frame, outside</td><td class="v">650 × 300</td></tr>
+            <tr><td>Arm length, pivot to axle</td><td class="v">160</td></tr>
+            <tr><td>Pivot ahead of axle<span class="sub">All four arms trail</span></td><td class="v">156</td></tr>
+            <tr><td>Pivot height</td><td class="v">145</td></tr>
+            <tr><td>Ground clearance, under rails</td><td class="v">125</td></tr>
+            <tr><td>Shock mount on arm, from pivot<span class="sub">Motion ratio 100 / 160 = 0.63</span></td><td class="v">100</td></tr>
+            <tr><td>Wheel travel<span class="sub">55 up, 25 down from ride height</span></td><td class="v">80</td></tr>
+            <tr><td>Shock, eye to eye</td><td class="v">160</td></tr>
+            <tr><td>Shock stroke, minimum</td><td class="v">50</td></tr>
+            <tr><td>Plow blade, width × height</td><td class="v">600 × 200</td></tr>
+            <tr><td>Plow lift at blade</td><td class="v">≈60</td></tr>
+            <tr><td>LED bar, length × height of center</td><td class="v">300 × 275</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <div>
+        <h2>Parts list <span>Balloons on both views</span></h2>
+        <div class="tbl"><table>
+          <thead><tr><th>No.</th><th>Part</th><th>Qty</th></tr></thead>
+          <tbody>
+            <tr><td class="n">1</td><td>Side rail, 2040 profile standing tall</td><td class="v">2</td></tr>
+            <tr><td class="n">2</td><td>Cross member, 2020 profile<span class="sub">Nose, arm mount, rear pivots, tail</span></td><td class="v">4</td></tr>
+            <tr><td class="n">3</td><td>Trailing arm, aluminium flat bar 30 × 10, 200 long<span class="sub">6082-T6, or 4 mm steel</span></td><td class="v">4</td></tr>
+            <tr><td class="n">4</td><td>Pivot block, aluminium 40 × 40 × 20<span class="sub">Two 608 bearings, M8 bolt through the rail</span></td><td class="v">4</td></tr>
+            <tr><td class="n">5</td><td>Shock, 160 eye to eye, ≥50 stroke, adjustable preload</td><td class="v">4</td></tr>
+            <tr><td class="n">6</td><td>Shock tower, 2020 profile with M8 stud</td><td class="v">4</td></tr>
+            <tr><td class="n">7</td><td>Hub motor, Robbo Hammer 350 W 36 V</td><td class="v">4</td></tr>
+            <tr><td class="n">8</td><td>Axle clamp<span class="sub">Design after measuring the axle flats</span></td><td class="v">4</td></tr>
+            <tr><td class="n">9</td><td>Deck plate, 3 mm aluminium 650 × 300, with battery and controllers</td><td class="v">1</td></tr>
+            <tr><td class="n">10</td><td>Plow blade, 600 × 200, 2 mm steel, curved<span class="sub">On two push bars pivoting in the frame nose</span></td><td class="v">1</td></tr>
+            <tr><td class="n">11</td><td>Lift actuator, 12 V linear, 50–100 mm stroke<span class="sub">Or a high-torque servo; run from a DC-DC converter</span></td><td class="v">1</td></tr>
+            <tr><td class="n">12</td><td>Robot arm mount plate, 6 mm aluminium 150 × 150<span class="sub">Bolted to the cross member and both rails, not only the deck</span></td><td class="v">1</td></tr>
+            <tr><td class="n">13</td><td>Antenna mast, rear corner</td><td class="v">1</td></tr>
+            <tr><td class="n">14</td><td>Ballast tray, 3 mm steel 140 × 220, between front rails<span class="sub">About 10 kg of steel plate; more on the deck if needed</span></td><td class="v">1</td></tr>
+            <tr class="new"><td class="n">15</td><td>LED light bar, 12" (about 300 mm), facing forward<span class="sub">Pick one rated 10–80 V to run straight from 36 V, or use a 12 V bar on a DC-DC converter</span></td><td class="v">1</td></tr>
+            <tr class="new"><td class="n">16</td><td>Light bar crossbar, 2020 profile joining the front shock tower tops<span class="sub">Also braces the towers against each other</span></td><td class="v">1</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="grid2">
+      <div>
+        <h2>Cut list <span>Extrusion</span></h2>
+        <div class="tbl"><table>
+          <thead><tr><th>Profile</th><th>Length</th><th>Qty</th><th>Use</th></tr></thead>
+          <tbody>
+            <tr><td class="v">2040</td><td class="v">650</td><td class="v">2</td><td>Side rails</td></tr>
+            <tr><td class="v">2020</td><td class="v">260</td><td class="v">5</td><td>Cross members and light bar crossbar</td></tr>
+            <tr><td class="v">2020</td><td class="v">130</td><td class="v">4</td><td>Shock towers</td></tr>
+          </tbody>
+        </table></div>
+        <p>Total: 1.3 m of 2040 and 1.82 m of 2020. Join corners with gusset plates and use threadlocker on the T-nuts.</p>
+      </div>
+      <div>
+        <h2>Spring rate</h2>
+        <div class="calc">
+          <div><span>Summer, sprung mass about</span> 10 kg → 2.5 kg per corner = 24.5 N</div>
+          <div><span>Wheel rate</span> 24.5 N ÷ 25 mm sag ≈ 1.0 N/mm</div>
+          <div><span>Spring rate</span> 1.0 ÷ 0.63² ≈ 2.5 N/mm</div>
+          <div><span>Winter, +20 kg ballast and plow</span> ≈ 7.5 N/mm</div>
+        </div>
+        <p>The motors hang below the springs, so they don't count toward the sprung mass. Adjustable preload lets one set of shocks cover both, or keep a second, stiffer set of springs for winter. Ballast and plow load the front more, so the front shocks need more preload.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Before you cut</h2>
+    <ul class="check">
+      <li>Measure tire diameter and width, and weigh one motor.</li>
+      <li>Measure how far the axle sticks out and the size of its flats. The arm needs about 45 mm between motor and frame.</li>
+      <li>Check clearance between shock and tire sidewall, at least 5 mm at full bump.</li>
+      <li>Pick shocks first, then set the tower height to their real eye-to-eye length.</li>
+      <li>Choose the robot arm and check its weight and reach before drilling the mount plate.</li>
+      <li>Put the battery on the deck and weigh the finished frame to correct the spring rate.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Revisions</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Rev</th><th>Date</th><th>Change</th></tr></thead>
+      <tbody>
+        <tr><td class="v">1</td><td class="v">2026-11-08</td><td>First concept: frame 500 × 300, front arms leading, rear arms trailing.</td></tr>
+        <tr><td class="v">2</td><td class="v">2026-11-08</td><td>All four arms trailing. Front drawn on the left. Frame lengthened to 650 with a nose cross member. Added plow blade and lift actuator, ballast tray, robot arm mount and antenna mast. Shocks now with adjustable preload.</td></tr>
+        <tr><td class="v">3</td><td class="v">2026-11-08</td><td>Added a forward-facing LED light bar on a 2020 crossbar between the front shock towers.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</div>
+
+</body></html>

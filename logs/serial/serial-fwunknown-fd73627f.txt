@@ -1,0 +1,51 @@
+tilen@tilen-ThinkPad-T14-Gen-1:~$ tio /dev/ttyACM0 
+[13:41:01.111] tio v2.7
+[13:41:01.112] Press ctrl-t q to quit
+[13:41:01.113] Connected
+R+0.00  aux 0x00  rc 0/0  E-stop
+                                ESTOP    Standalone src none bat  1.76V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                ESTOP    Standalone src none bat  1.62V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                                                ESTOP    Standalone src none bat  1.57V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                  ESTOP    Standalone src none bat  1.77V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                  [462290][E][esp32-hal-i2c-ng.c:372] i2cWriteReadNonStop(): i2c_master_transmit_receive failed: [259] ESP_ERR_INVALID_STATE
+[462301][E][Wire.cpp:532] requestFrom(): i2cWriteReadNonStop returned Error 259
+[462308][E][esp32-hal-i2c-ng.c:372] i2cWriteReadNonStop(): i2c_master_transmit_receive failed: [259] ESP_ERR_INVALID_STATE
+[462319][E][Wire.cpp:532] requestFrom(): i2cWriteReadNonStop returned Error 259
+[462327][E][esp32-hal-i2c-ng.c:372] i2cWriteReadNonStop(): i2c_master_transmit_receive failed: [259] ESP_ERR_INVALID_STATE
+[462337][E][Wire.cpp:532] requestFrom(): i2cWriteReadNonStop returned Error 259
+[462345][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[462355][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[462364][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[462374][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[462383][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[462393][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[462402][E][esp32-hal-i2c-ng.c:372] i2cWriteReadNonStop(): i2c_master_transmit_receive failed: [259] ESP_ERR_INVALID_STATE
+[462413][E][Wire.cpp:532] requestFrom(): i2cWriteReadNonStop returned Error 259
+ESTOP    Standalone src none bat  1.69V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                ESTOP    Standalone src none bat  1.60V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                ESTOP    Standalone src none bat  1.74V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                  ESTOP    Standalone src none bat  1.78V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                  ESTOP    Standalone src none bat  1.81V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+    [467290][E][esp32-hal-i2c-ng.c:372] i2cWriteReadNonStop(): i2c_master_transmit_receive failed: [259] ESP_ERR_INVALID_STATE
+[467301][E][Wire.cpp:532] requestFrom(): i2cWriteReadNonStop returned Error 259
+[467308][E][esp32-hal-i2c-ng.c:372] i2cWriteReadNonStop(): i2c_master_transmit_receive failed: [259] ESP_ERR_INVALID_STATE
+[467319][E][Wire.cpp:532] requestFrom(): i2cWriteReadNonStop returned Error 259
+[467327][E][esp32-hal-i2c-ng.c:372] i2cWriteReadNonStop(): i2c_master_transmit_receive failed: [259] ESP_ERR_INVALID_STATE
+[467337][E][Wire.cpp:532] requestFrom(): i2cWriteReadNonStop returned Error 259
+ESTOP    Standalone src none bat  1.65V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                ESTOP    Standalone src none bat  1.79V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                                                                ESTOP    Standalone src none bat  1.70V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                  ESTOP    Standalone src none bat  1.82V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                                                                  ESTOP    Standalone src none bat  1.67V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+    [472290][E][esp32-hal-i2c-ng.c:372] i2cWriteReadNonStop(): i2c_master_transmit_receive failed: [259] ESP_ERR_INVALID_STATE
+[472301][E][Wire.cpp:532] requestFrom(): i2cWriteReadNonStop returned Error 259
+[472308][E][esp32-hal-i2c-ng.c:372] i2cWriteReadNonStop(): i2c_master_transmit_receive failed: [259] ESP_ERR_INVALID_STATE
+[472319][E][Wire.cpp:532] requestFrom(): i2cWriteReadNonStop returned Error 259
+[472327][E][esp32-hal-i2c-ng.c:372] i2cWriteReadNonStop(): i2c_master_transmit_receive failed: [259] ESP_ERR_INVALID_STATE
+[472338][E][Wire.cpp:532] requestFrom(): i2cWriteReadNonStop returned Error 259
+ESTOP    Standalone src none bat  1.77V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+                                                                                                ESTOP    Standalone src none bat  1.70V   0.0A soc  -1%  L+0.00 R+0.00  aux 0x00  rc 0/0  E-stop
+
+[13:41:16.042] Disconnected
+tilen@tilen-ThinkPad-T14-Gen-1:~$ ^C
+tilen@tilen-ThinkPad-T14-Gen-1:~$ 
