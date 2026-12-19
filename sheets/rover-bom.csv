@@ -13,23 +13,21 @@ Frame,T-nut B-type slot 6 M5 (rotate-in),45,Ordered,Motedis,"Corner plates, elec
 Frame,Screw DIN 912 M5x8,50,Ordered,Motedis,Corner plates
 Frame,L connector plate 38x38x3,4,Ordered,Motedis,Underside of the front corners (clears the clamps)
 Frame,L connector plate 58x58x3,2,Ordered,Motedis,Underside of the rear corners
-Axle clamps,"Clamp top, printed",4,To buy,3D printer,"PETG or ASA, 100 % infill or 6+ walls. Change M3 holes to Ø4.0 for inserts"
-Axle clamps,"Clamp bottom, printed",4,To buy,3D printer,Test-fit the axle in the Ø15.8 bore: light squeeze
-Axle clamps,PETG or ASA filament,300 g,Have,Local or online,Not PLA: softens near warm motors
-Axle clamps,M3 heat-set inserts M3x5.7,8,Have,AliExpress / 3D-printing shop,Threads cut straight into plastic strip
-Axle clamps,"Bolt M6x85, grade 8.8",8,,Fastener shop,Down through the rails. Snug only (~3 N·m) while clamps are printed
-Axle clamps,"Bolt M6x45, grade 8.8",4,,Fastener shop,Sideways through clamp walls and cross member
-Axle clamps,Nyloc nut M6,12,,Fastener shop,
-Axle clamps,Washer M6,24,,Fastener shop,
-Axle clamps,Screw M3x25,8,,Fastener shop,Bottom half into the inserts. Not longer than 25
-Axle clamps,Loctite 243,1,To buy,Fastener shop,
-Deck & mounting,Deck plate 590 x 310,1,To buy,Sheet-metal shop,3 mm aluminium or 6 mm HDPE. Clearance holes for the 8 clamp bolt heads
+Axle clamps,"Clamp top + bottom, printed (v4, mech/axle-clamp-v4)",4 sets,Printing,3D printer,"PETG, 8 walls, 30 % gyroid, 6/6 monotonic, 235 °C. About 10 h and 98 g per clamp"
+Axle clamps,PETG filament,about 400 g,Have,,
+Axle clamps,"M4 heat-set insert, about 8 mm long",24,Have,,"Top half, pressed in from the frame side. Pocket Ø5.7 × 8.9"
+Axle clamps,Screw DIN 912 M4x30 A2,28,Ordered,Kamm,"Clamp bolts, 6 per clamp, 0.6–0.8 Nm"
+Axle clamps,Washer DIN 9021 M4 A2 (Ø12),28,Ordered,Kamm,Under the M4x30 heads
+Axle clamps,Screw DIN 912 M4x16 A2,20,Ordered,Kamm,"Frame bolts (2 per clamp) and neck bolt (1 per clamp), into M4 T-nuts"
+Axle clamps,Washer DIN 125 M4 A2,20,Ordered,Kamm,Under the M4x16 heads
+Axle clamps,Screw DIN 912 M4x14 A2,12,Ordered,Kamm,Spares
+Deck & mounting,Deck plate 590 x 310,1,Not needed,Sheet-metal shop,Replaced by 4 printed pillars on the axle cross members
 Deck & mounting,Button head ISO 7380 M5x10,30,,Fastener shop,"Deck, thin mounts (part + 6 mm max)"
-Deck & mounting,Button head ISO 7380 M5x12,20,,Fastener shop,"HDPE deck, printed mounts, box flange"
-Deck & mounting,Washer DIN 125 M5,50,,Fastener shop,Under every screw on plastic
+Deck & mounting,Button head ISO 7380 M5x12,20,Ordered,Kamm,"Box to pillars / battery rail to cross members, into M5 rotate-in T-nuts"
+Deck & mounting,Washer DIN 125 M5,20,Ordered,Kamm,Under every screw on plastic
 Deck & mounting,Battery strap 25 mm,2,Not needed,Any shop,
 Deck & mounting,Rubber pad under battery,1,Not needed,Any shop,"Stops chafing, absorbs vibration"
-Deck & mounting,Electronics box,1,To buy,Local or printed,Keep air reaching the ZS-X11H heatsinks
+Deck & mounting,Electronics box EC410C9 380x300x120 IP56,1,Have,Merkur,Keep air reaching the ZS-X11H heatsinks
 Deck & mounting,End caps 20x20 / 20x40,optional,Have,"Motedis, next order","Covers sharp profile ends, mainly the bumper"
 Deck & mounting,GNSS / compass mast,1,,Spare 2020 or printed,"Compass at least 20 cm above the deck, away from the motors and 48 V wires, or it reads disturbed"
 Deck & mounting,PCB standoffs M3 (nylon) + screws,1 set,,AliExpress / electronics shop,"Mount RCB-1, PDB-1, BDB-1, ESP32 and the 4 ZS-X11H in the box"
@@ -59,3 +57,4 @@ Tools,Drill bit Ø6.5,1,Have,,Clamp holes in rails and cross members
 Tools,Soldering iron insert tip,1,Have,,For the heat-set inserts
 Tools,Torque wrench,optional,Have,,
 Later,LiDAR,1,Not needed,,If Santa delivers
+Deck & mounting,EPDM sealing washer 6.2x16 A2,10,Ordered,Kamm,"Box screws, inside the box, with a dab of neutral silicone"

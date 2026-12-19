@@ -15,6 +15,7 @@ Owner: Tilen (Slovenia). Built with Claude.
 
 - **`HANDOFF.md`**: the full state of the project at the 2026-12-06 checkpoint (system,
   boards, bring-up results, firmware, open items). Read this first.
+- **`docs/STATUS-2026-12-19.md`**: latest: axle clamps final and printing, bolts bought, layout of battery, box, LiDAR and mast decided.
 - **`docs/STATUS-2026-12-13.md`**: what happened after the checkpoint (frame build, axle
   clamps, enclosure layout, battery size).
 - **`FROM_CLAUDE.md`**: the design principles to keep.
@@ -34,18 +35,18 @@ Owner: Tilen (Slovenia). Built with Claude.
 | `boards/` | RCB-1 Rev 3, PDB-1 Rev 1, BDB-1 Rev 1: generator source, images, JLCPCB gerbers; `boards/manufacturing/` has BOM/CPL and the LCSC hand-solder list |
 | `tools/` | Board generators (KiCad files `*_routed.kicad_pcb`), schematic and page builders, check-sheet generators |
 | `bom/` | Phased BOM spreadsheet |
-| `mech/` | Axle clamps (v2, v3 CadQuery + STEP/STL, the owner's Fusion exports), clamp analysis scripts |
+| `mech/` | Axle clamps: **`axle-clamp-v4` is the final design** (models, slicer project, G-code, hardware, print settings); older v2, v3 and the Fusion export history; clamp analysis scripts |
 | `drawings/` | Self-contained HTML pages: boards, electrical schematic, chassis concepts, electronics box, web control page mock, clamp v3 3D viewer |
 | `logs/` | Serial logs, web-UI live-data exports, a support dump, a core dump (used for debugging firmware 2.9.x–2.10.x) |
 | `photos/` | Build photos, measurements and screenshots, named by date |
 
-## Status (2026-12-13)
+## Status (2026-12-19)
 
 - **Firmware:** 2.12.0 running on the bench. Carrier and PDB-1 bench checks pass; BDB-1
   check not done yet.
-- **Frame:** assembled. Next steps are the axle clamps (redesign in progress) and the
-  electronics box layout.
-- See `docs/STATUS-2026-12-13.md` for the open items.
+- **Frame:** assembled. Axle clamps final, first one printing; bolts bought.
+- **Next:** clamp test fit, then printed pillars for the box above the battery.
+- See `docs/STATUS-2026-12-19.md` for the open items.
 
 ## Safety note
 
