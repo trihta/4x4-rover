@@ -15,7 +15,7 @@ Owner: Tilen (Slovenia). Built with Claude.
 
 - **`HANDOFF.md`**: the full state of the project at the 2026-12-06 checkpoint (system,
   boards, bring-up results, firmware, open items). Read this first.
-- **`docs/STATUS-2026-12-19.md`**: latest: axle clamps final and printing, bolts bought, layout of battery, box, LiDAR and mast decided.
+- **`docs/STATUS-2026-12-19 (ideas for later: docs/IDEAS-LATER.md).md`**: latest: axle clamps final and printing, bolts bought, layout of battery, box, LiDAR and mast decided.
 - **`docs/STATUS-2026-12-13.md`**: what happened after the checkpoint (frame build, axle
   clamps, enclosure layout, battery size).
 - **`FROM_CLAUDE.md`**: the design principles to keep.
