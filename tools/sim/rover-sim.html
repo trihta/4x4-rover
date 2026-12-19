@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rover forces and drive simulator</title>
+<meta name="claude:search" content="An engineering calculator and drive simulator for a small four-wheel skid-steer rover with hoverboard hub motors. You change the slope, surface, mass and motor numbers and see speed and current over time, turning-on-the-spot effort, and safety factors for the 3D-printed axle clamps and bolts. Navy title band, white panels, charts and a side-view force diagram.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f7,#070f26);--panel:light-dark(#fff,#0e1a3a);--ink:light-dark(#0b1f4b,#e6ebf7);--soft:light-dark(#55627f,#9aa7c4);--line:light-dark(#d5dbe8,#24325a);--band:#0b1f4b;--mag:#e0115f;--blue:light-dark(#2f5bd3,#7da2ff);--tight:light-dark(#f7c9da,#5a1631)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;line-height:1.08;margin:0}
+h2{font-size:clamp(24px,3.4vw,32px)}h3{font-size:18px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+section{padding:36px 0 8px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.note{font-size:13px;color:var(--soft)}
+label{display:block;font-size:14px;color:var(--soft)}
+input,select{font:16px "Red Hat Text",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--mag);outline-offset:1px}
+button{font:600 15px "Red Hat Text",sans-serif;min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--band);color:#fff;border-color:var(--band)}
+:root[data-theme=dark] button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#071030}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#071030}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--soft);font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff;padding:34px 0 30px}
+header h1{font-size:clamp(30px,4.6vw,48px);max-width:22ch}
+header p{max-width:66ch;color:#c9d3ec;margin:14px 0 0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-top:26px}
+.fig{background:#fff;color:#0b1f4b;border-radius:10px;padding:14px 16px}
+.fig b{display:block;font:700 34px/1 "Red Hat Display",sans-serif}
+.fig span{font-size:14px;color:#55627f}
+.fig.bad b{color:var(--mag)}
+</style>
+<header>
+ <div class="wrap">
+  <h1>The motors have power to spare. Drops and curb hits are what load the clamps.</h1>
+  <p>Simulator for the 4×4 rover: four hub motors on ZS-X11H controllers, 13S battery, PETG axle clamps (v4). Everything below recalculates when you change a number. Grey numbers are my estimates until you measure them.</p>
+  <div class="figs" id="figs"></div>
+ </div>
+</header>
+
+<style>
+.drive{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;margin-top:16px}
+@media(max-width:900px){.drive{grid-template-columns:minmax(0,1fr)}}
+#chart{width:100%;height:340px;display:block}
+.ctrls{display:grid;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-top:14px}
+.res div{border-top:3px solid var(--line);padding-top:6px}
+.res b{font:700 22px "Red Hat Display",sans-serif;display:block}
+.res .warn{border-color:var(--mag)}.res .warn b{color:var(--mag)}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--soft);margin:4px 0 6px}
+.key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+</style>
+<section class="wrap" id="drive">
+ <h2>Driving off from standstill</h2>
+ <p class="note">Full stick forward at t = 0, firmware ramp and speed loop included. Pick the ground and the slope.</p>
+ <div class="drive">
+  <div class="panel">
+   <div class="key"><span><i style="background:var(--ink)"></i>rover speed</span><span><i style="background:var(--blue)"></i>wheel speed (spin shows here)</span><span><i style="background:var(--mag)"></i>current per motor</span><span><i style="background:var(--soft)"></i>battery current</span></div>
+   <svg id="chart" role="img" aria-label="Speed and current over time"></svg>
+   <div class="res" id="driveRes"></div>
+  </div>
+  <div class="panel ctrls">
+   <div><label>Ground</label><div class="chips" id="surf"></div></div>
+   <div><label for="grade">Slope: <b id="gradeV"></b></label><input type="range" id="grade" min="0" max="80" step="1" value="0" style="padding:0"></div>
+   <div class="row2">
+    <div><label for="mu">Grip forward (μ)</label><input id="mu" type="number" step="0.05" value="0.8" inputmode="decimal"></div>
+    <div><label for="crr">Rolling resistance</label><input id="crr" type="number" step="0.005" value="0.02" inputmode="decimal"></div>
+   </div>
+   <div class="row2">
+    <div><label for="muLat">Grip sideways</label><input id="muLat" type="number" step="0.05" value="0.7" inputmode="decimal"></div>
+    <div><label for="ramp">Stick ramp (/s)</label><input id="ramp" type="number" step="0.1" value="1.5" inputmode="decimal"></div>
+   </div>
+   <p class="note" id="climbNote"></p>
+  </div>
+ </div>
+</section>
+
+<style>
+.turn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+@media(max-width:900px){.turn{grid-template-columns:minmax(0,1fr)}}
+.bar{height:26px;background:var(--bg);border-radius:5px;position:relative;margin:6px 0 14px;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--blue);border-radius:5px}
+.bar.over i{background:var(--mag)}
+.bar em{position:absolute;right:8px;top:3px;font-style:normal;font-size:13px}
+</style>
+<section class="wrap" id="turn">
+ <h2>Turning on the spot</h2>
+ <p class="note">Skid steer: all four tyres scrub sideways, so each motor must push hard. If the push needed is more than the grip, the wheels spin and the rover turns badly.</p>
+ <div class="turn">
+  <div class="panel" id="turnBars"></div>
+  <div class="panel"><div class="res" id="turnRes" style="margin-top:0"></div><p class="note" id="turnNote"></p></div>
+ </div>
+</section>
+
+<style>
+.clamp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;margin-top:16px}
+@media(max-width:1000px){.clamp{grid-template-columns:minmax(0,1fr)}}
+#dia{width:100%;height:auto;display:block}
+#dia text{font:18px "Red Hat Text",sans-serif;fill:var(--ink)}
+#dia .big{font:700 19px "Red Hat Display",sans-serif}
+.sf{display:flex;align-items:center;gap:8px;min-width:120px}
+.sf b{font:700 16px "Red Hat Display",sans-serif;width:3.2em}
+.sf span{flex:1;height:10px;border-radius:5px;background:var(--bg);position:relative;overflow:hidden}
+.sf span i{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--blue)}
+tr.tight .sf span i{background:var(--tight)}tr.tight .sf b{color:var(--mag)}
+tr.fail .sf span i{background:var(--mag)}tr.fail .sf b{color:var(--mag)}
+tr.fail td:first-child{font-weight:600}
+</style>
+<section class="wrap" id="clamp">
+ <h2>Forces on one axle clamp</h2>
+ <p class="note">Pick a situation. Safety factor = what the part can take ÷ what it gets. Above 2 is comfortable, 1.2–2 is tight, under 1.2 can break or loosen.</p>
+ <div class="chips" id="cases" style="margin-top:14px"></div>
+ <div class="clamp">
+  <div class="panel">
+   <svg id="dia" viewBox="0 0 640 362" role="img" aria-label="Side view of the clamp with forces">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--mag)"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--ink)"/></marker></defs>
+    <text x="140" y="26">neck bolt</text><text x="330" y="26">frame bolts</text><text x="472" y="26">wheel</text>
+    <rect x="20" y="40" width="410" height="50" rx="3" fill="var(--line)"/>
+    <text x="30" y="72">frame</text>
+    <rect x="150" y="90" width="240" height="48" fill="var(--blue)" opacity=".35"/>
+    <rect x="150" y="148" width="240" height="34" fill="var(--blue)" opacity=".2"/>
+    <rect x="390" y="90" width="12" height="92" fill="var(--blue)" opacity=".5"/>
+    <text x="205" y="122">top half</text><text x="205" y="172">bottom half</text>
+    <line x1="172" y1="34" x2="172" y2="136" stroke="var(--ink)" stroke-width="5"/>
+    <line x1="372" y1="34" x2="372" y2="136" stroke="var(--ink)" stroke-width="5"/>
+    <rect x="155" y="136" width="390" height="14" rx="3" fill="var(--soft)"/>
+    <rect x="470" y="40" width="70" height="280" rx="16" fill="var(--soft)" opacity=".45"/>
+    <line x1="10" y1="320" x2="635" y2="320" stroke="var(--soft)" stroke-width="2"/>
+    <circle cx="505" cy="143" r="11" fill="none" stroke="var(--mag)" stroke-width="3"/><path d="M498,136l14,14M512,136l-14,14" stroke="var(--mag)" stroke-width="3"/>
+    <text id="tFx" x="548" y="140" class="big" fill="var(--mag)"></text><text id="tFx2" x="548" y="162" fill="var(--mag)"></text>
+    <line x1="505" y1="356" x2="505" y2="326" stroke="var(--mag)" stroke-width="4" marker-end="url(#ah)"/>
+    <text id="tFz" x="520" y="352" class="big" fill="var(--mag)"></text>
+    <line id="aFy" x1="420" y1="308" x2="464" y2="308" stroke="var(--mag)" stroke-width="4" marker-end="url(#ah)"/>
+    <text id="tFy" x="414" y="314" text-anchor="end" class="big" fill="var(--mag)"></text>
+    <line x1="382" y1="244" x2="382" y2="190" stroke="var(--ink)" stroke-width="3" marker-end="url(#ab)"/>
+    <text id="tR1" x="440" y="270" text-anchor="end"></text>
+    <line x1="172" y1="186" x2="172" y2="240" stroke="var(--ink)" stroke-width="3" marker-end="url(#ab)"/>
+    <text id="tR2" x="20" y="262"></text>
+    <text x="20" y="352" style="font-size:15px;fill:var(--soft)">not to scale · ⊗ = push along travel</text>
+   </svg>
+   <p class="note" id="caseNote"></p>
+  </div>
+  <div class="panel scroll">
+   <table class="stack" id="chk"><thead><tr><th>Part</th><th>Gets</th><th>Can take</th><th>Safety factor</th></tr></thead><tbody></tbody></table>
+  </div>
+ </div>
+</section>
+
+<style>
+.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:16px}
+.inputs .panel{display:grid;gap:10px;align-content:start}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 7.5em;gap:8px;align-items:center}
+.f label{color:var(--ink)}
+.f label small{display:block;color:var(--soft);font-size:13px}
+.f input.est{color:var(--soft)}
+</style>
+<section class="wrap" id="numbers">
+ <h2>Rover and motor numbers</h2>
+ <p class="note">Change any value; everything above follows. Type your measured value and it turns from grey to dark. Values are kept in this browser.</p>
+ <div class="inputs" id="inputs"></div>
+ <div style="margin-top:12px"><button id="reset">Reset to my estimates</button></div>
+</section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px;margin-top:16px}
+.steps h3{margin-bottom:6px}
+.steps p{margin:0}
+details{margin-top:18px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+details li{margin-bottom:6px}
+</style>
+<section class="wrap" id="measure">
+ <h2>Five measurements that turn estimates into facts</h2>
+ <div class="steps">
+  <div class="panel"><h3>Mass</h3><p>Stand on a bathroom scale holding the rover, subtract your own weight. Do it once the box and battery are on.</p></div>
+  <div class="panel"><h3>Motor speed constant (Kv)</h3><p>Lift the rover so the wheels hang free. Drive one wheel at a fixed duty, read the hall pulses per second in the web UI and the battery voltage. Kv = (pulses/s ÷ 90 × 60) ÷ (battery volts × duty).</p></div>
+  <div class="panel"><h3>Winding resistance</h3><p>Controller unplugged. Multimeter on Ω between two of the three thick motor wires. Touch the probes together first and subtract that. Try all three pairs and use the average.</p></div>
+  <div class="panel"><h3>Tyre stiffness</h3><p>Put one wheel on a bathroom scale. Press down on the frame above it until the scale shows 20 kg more. Measure how much the frame went down in mm. Stiffness = 196 ÷ that drop (N/mm).</p></div>
+  <div class="panel"><h3>Clamp to tyre centre</h3><p>Ruler from the outer face of the clamp nose to the middle of the tyre tread. This lever multiplies every wheel force before it reaches the bolts.</p></div>
+ </div>
+ <details>
+  <summary>How it's calculated, and the material values I used</summary>
+  <ul>
+   <li>Motor: DC model per wheel. Current = (duty × battery volts − back-EMF) ÷ winding resistance, capped by the controller limit and by tyre grip. Torque = (current − no-load current) × Kt, with Kt = 60 ÷ (2π × Kv). Battery current = duty × motor current, summed over 4 motors, with pack sag.</li>
+   <li>Speed loop runs on wheel speed (hall pulses), like the firmware. Top speed = firmware pulse limit ÷ 90 pulses per turn × wheel circumference.</li>
+   <li>Turning on the spot: the push each wheel needs = sideways grip × weight × wheelbase ÷ (4 × track). Wheels at the corners of a 4×4 scrub hardest when the wheelbase is long compared with the track.</li>
+   <li>Drop: two wheels land together, each carrying half the rover; peak force from tyre stiffness and drop height. Curb hit: one wheel stops against a step lower than the frame (9 cm), half the rover behind it.</li>
+   <li>Clamp: the wheel force sits a lever away from the clamp nose, so the axle pushes up on the top half at the nose and down on the bottom half at the inner end (62 mm apart). The inner pull goes through the inner clamp bolts (61 % to each) and up the neck bolt into the cross member.</li>
+   <li>Bolt clamping force from torque: F = torque ÷ (0.25 × 4 mm), stainless dry.</li>
+   <li>PETG at 8 walls: 40 MPa short-term bearing. Long-term (creep) keep under about 15 MPa. M4 insert, shoulder-backed: about 2.0 kN pull-out. M4 slide-in T-nut in a slot-6 20-series profile: about 1.5 kN (estimate; no maker figure found). Hoverboard axle steel: 350 MPa yield, D-shape section.</li>
+   <li>These are estimates for comparing situations, not a certified calculation. Real parts have print defects, so treat a factor under 2 as a part to watch.</li>
+  </ul>
+ </details>
+ <p class="note" style="margin:24px 0 40px">Rover parts and numbers from the project files: frame 2040, track 420 mm, wheelbase 350–390 mm, clamp v4 dimensions, firmware limits (24 A battery, 50 % turn cap, 600 pulses/s). Motor values are typical hoverboard numbers until measured.</p>
+</section>
+
+<script>
+{
+const G=9.81;
+function drive(p){
+  const r=p.D/2000, Kvr=p.Kv*2*Math.PI/60, Kt=1/Kvr, W=p.m*G, N=W/4;
+  const th=Math.atan(p.grade/100), meq=p.m+4*p.J/(r*r);
+  const Fres=W*(Math.sin(th)+p.crr*Math.cos(th)), Fgrip=p.mu*N*Math.cos(th);
+  const vcap=p.vcap/3.6, dt=0.002, out=[];
+  let v=0,ws=0,t=0,cmd=0,integ=0,Ipk=0,Ibpk=0,spin=false,batOver=0,t90=null,d=0,I=0,Ib=0,Vb=p.V;
+  const n=Math.round(p.T/dt);
+  for(let i=0;i<=n;i++){
+    cmd=Math.min(1,cmd+p.ramp*dt);
+    const vt=cmd*vcap, E=v/r/Kvr;
+    integ=Math.max(-0.3,Math.min(0.3,integ+0.6*(vt-ws)*dt));          // speed loop on hall pulses
+    const dw=Math.max(0,Math.min(1,(vt/r/Kvr)/p.V+0.25*(vt-ws)+integ));
+    d+=Math.max(-4*dt,Math.min(4*dt,dw-d));
+    for(let k=0;k<4;k++){I=(d*Vb-E)/p.R;I=Math.max(0,Math.min(I,p.Ilim));Vb=p.V-p.Rb*4*d*I;}
+    const Ispin=Fgrip*r/Kt+p.I0;                                          // above this the tyre slips
+    if(I>Ispin){I=Ispin;spin=true;ws=Math.max(v,(d*Vb-I*p.R)*Kvr*r);}else ws=v;
+    const F=Math.min(Kt*Math.max(0,I-p.I0)/r,Fgrip);
+    v=Math.max(0,v+(4*F-Fres)/meq*dt);
+    Ib=4*d*I;Ipk=Math.max(Ipk,I);Ibpk=Math.max(Ibpk,Ib);if(Ib>p.Ibat)batOver+=dt;
+    if(t90===null&&cmd>=1&&v>=0.9*vcap)t90=t;
+    if(i%25==0)out.push([t,v*3.6,I,Ib,ws*3.6]);
+    t+=dt;
+  }
+  const Fcur=4*Kt*(p.Ilim-p.I0)/r, Fcont=4*Kt*(p.Icont-p.I0)/r;
+  const grade=F=>solveGrade(x=>F-W*(Math.sin(x)+p.crr*Math.cos(x)));
+  const Tw=W*p.crr/4*r, Ic=Tw/Kt+p.I0, wc=vcap/r;
+  const Ibc=4*(Ic*(wc/Kvr)+Ic*Ic*p.R)/p.V, hours=p.Ah*0.8/Math.max(Ibc+p.Iaux,0.01);
+  return {Kt,vend:v*3.6,t90,Ipk,Ibpk,spin,batOver,out,gradeCur:grade(Fcur),gradeGrip:Math.atan(Math.max(0,p.mu-p.crr)),gradeCont:grade(Fcont),Ibc,hours};
+}
+function solveGrade(f){
+  if(f(0)<0)return 0;let lo=0,hi=80*Math.PI/180;if(f(hi)>=0)return hi;
+  for(let i=0;i<50;i++){const m=(lo+hi)/2;if(f(m)>=0)lo=m;else hi=m}return lo}
+function turn(p){
+  const r=p.D/2000, Kt=60/(2*Math.PI*p.Kv), Kvr=1/Kt, W=p.m*G, N=W/4;
+  const F=p.muLat*W*p.L/(4*p.Tr), grip=p.mu*N, I=F*r/Kt+p.I0;
+  const wheelV=p.vcap/3.6*p.turnCap, E=wheelV/r/Kvr;
+  const Ib=4*(I*E+I*I*p.R)/p.V;
+  return {F,grip,I,Ib,ratio:F/grip,yaw:2*wheelV/(p.Tr/1000)*180/Math.PI};
+}
+function loads(p,dr,tu){
+  const r=p.D/2000, Kt=60/(2*Math.PI*p.Kv), W=p.m*G, N=W/4;
+  const k=p.k*1000, arm=(p.a+8)/1000, s=0.062;
+  const mw=p.m/2*G, h=p.h/1000;
+  const Fdrop=mw+Math.sqrt(mw*mw+2*k*mw*h);              // peak tyre force on each landing wheel
+  const Fbump=p.vhit*Math.sqrt(k*p.m/2);
+  const Tstall=Kt*(p.Ilim-p.I0);
+  const Fp=p.torque/(0.25*0.004);
+  const A9021=Math.PI/4*(144-20.25), A125=Math.PI/4*(81-20.25);
+  const Zax=0.85*Math.PI*4096/32, wflat=2*Math.sqrt(8.15*8.15-5.55*5.55);
+  const N_=x=>Math.round(x).toLocaleString('en')+' N', MPa=x=>x.toFixed(1)+' MPa';
+  const cases=[
+    {id:'static',Fz:N,Fy:0,Fx:0,T:0},
+    {id:'turn',Fz:N,Fy:p.muLat*N,Fx:tu.F,T:tu.F*r},
+    {id:'stall',Fz:N,Fy:0,Fx:Math.min(Tstall/r,p.mu*N),T:Tstall},
+    {id:'drop',Fz:Fdrop,Fy:0,Fx:0,T:0},
+    {id:'bump',Fz:N,Fy:0,Fx:Fbump,T:Tstall},
+  ];
+  for(const c of cases){
+    const Mx=c.Fz*arm+c.Fy*r, Mz=c.Fx*arm;
+    c.R2v=Mx/s; c.R1v=c.Fz+c.R2v; c.R2h=Mz/s; c.R1h=c.Fx+c.R2h;
+    const extra=0.61*c.R2v, Mnose=Math.hypot(c.Fz*p.a/1000+c.Fy*r,c.Fx*p.a/1000);
+    c.checks=[
+      {name:'Clamp halves stay shut',why:'extra pull on the inner clamp bolt vs. its tightening force',load:extra,cap:Fp,fmt:N_},
+      {name:'Heat-set insert',why:'total pull on the inner M4×30 vs. insert pull-out',load:Fp+extra,cap:2000,fmt:N_},
+      {name:'PETG under clamp-bolt washer',why:'Ø12 DIN 9021 washer pressing on the bottom half',load:(Fp+extra)/A9021,cap:40,fmt:MPa},
+      {name:'PETG under neck-bolt washer',why:'Ø9 DIN 125 washer in the bore seat',load:(Fp+c.R2v)/A125,cap:40,fmt:MPa},
+      {name:'Neck bolt T-nut',why:'pull on the slide-in nut in the cross member',load:Fp+c.R2v,cap:1500,fmt:N_},
+      {name:'Bore wall at the nose',why:'axle pressing into the top half',load:Math.hypot(c.R1v,c.R1h)/(16.3*15),cap:40,fmt:MPa},
+      {name:'Clamp sliding on the frame',why:'push along travel vs. 2 frame bolts (friction + bolt bearing)',load:c.R1h,cap:2*(0.3*Fp+1440),fmt:N_},
+      {name:'D-flat edge',why:'axle twisting against the flat',load:(c.T/(0.667*wflat/1000))/(2*43),cap:40,fmt:MPa},
+      {name:'Steel axle at the nose',why:'bending stress, D-shaped Ø16',load:Mnose*1000/Zax,cap:350,fmt:MPa},
+    ];
+  }
+  return {cases,Fp,Fdrop,Fbump,Tstall};
+}
+
+
+const DEF={m:27,D:180,Kv:16,R:0.55,I0:0.8,Ilim:20,Icont:8,V:48.1,Rb:0.12,J:0.006,Ibat:24,Ah:17.5,Iaux:1.2,pps:600,ppr:90,turnCap:0.5,L:370,Tr:420,a:35,k:150,h:50,vhit:1.0,torque:0.7};
+const FIELDS=[
+ ['Rover',[['m','Mass','kg','with box and battery'],['L','Wheelbase','mm','axle to axle, 350 or 390'],['Tr','Track','mm','tyre centre to tyre centre'],['D','Wheel diameter','mm','']]],
+ ['Motors and controllers',[['Kv','Speed constant Kv','rpm/V','typical hoverboard 15–17'],['R','Winding resistance','Ω','between two phase wires'],['I0','No-load current','A','per motor'],['Ilim','Controller current limit','A','ZS-X11H peak 20'],['Icont','Motor current all day','A','before it gets hot'],['J','Rotor inertia','kg·m²','each hub']]],
+ ['Battery and firmware',[['V','Battery voltage','V','13S: 54.6 full, 48.1 mid'],['Rb','Pack resistance','Ω',''],['Ah','Capacity','Ah',''],['Iaux','Electronics draw','A','at 48 V'],['Ibat','Battery current limit','A','firmware INA228 limit'],['pps','Speed limit','pulses/s','firmware maxPps'],['ppr','Hall pulses per turn','','15 pole pairs × 6'],['turnCap','Turn-in-place cap','0–1','firmware 50 %']]],
+ ['Clamp and knocks',[['a','Clamp nose to tyre centre','mm','measure with a ruler'],['k','Tyre stiffness','N/mm','solid ~150, air ~40'],['h','Drop height','mm','e.g. off a curb'],['vhit','Curb hit speed','m/s','1 m/s = walking pace'],['torque','Bolt torque','N·m','0.6–0.8 planned']]]
+];
+const SURF=[['Concrete',0.8,0.02,0.7],['Indoor tiles',0.6,0.015,0.5],['Short grass',0.5,0.08,0.45],['Gravel',0.55,0.1,0.5],['Wet asphalt',0.5,0.025,0.45]];
+const $=i=>document.getElementById(i);
+let P={...DEF};
+try{const s=JSON.parse(localStorage.getItem('rover-sim')||'null');if(s)Object.assign(P,s)}catch(e){}
+let surfI=0, caseI=3;
+
+// ---- inputs
+$('inputs').innerHTML=FIELDS.map(([t,fs])=>`<div class="panel"><h3>${t}</h3>${fs.map(([k,l,u,h])=>`<div class="f"><label for="in-${k}">${l}${u?` <span class="note">(${u})</span>`:''}${h?`<small>${h}</small>`:''}</label><input id="in-${k}" type="number" step="any" inputmode="decimal"></div>`).join('')}</div>`).join('');
+function fill(){for(const[,fs]of FIELDS)for(const[k]of fs){const e=$('in-'+k);e.value=P[k];e.classList.toggle('est',P[k]===DEF[k])}}
+fill();
+document.querySelectorAll('#inputs input').forEach(e=>e.addEventListener('input',()=>{const k=e.id.slice(3),v=parseFloat(e.value);if(isFinite(v)&&v>=0){P[k]=v;e.classList.toggle('est',v===DEF[k]);try{localStorage.setItem('rover-sim',JSON.stringify(P))}catch(x){}run()}}));
+$('reset').addEventListener('click',()=>{P={...DEF};try{localStorage.removeItem('rover-sim')}catch(x){}fill();run()});
+
+$('surf').innerHTML=SURF.map((s,i)=>`<button type="button" data-i="${i}">${s[0]}</button>`).join('');
+$('surf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;surfI=+b.dataset.i;const s=SURF[surfI];$('mu').value=s[1];$('crr').value=s[2];$('muLat').value=s[3];run()});
+['grade','mu','crr','muLat','ramp'].forEach(i=>$(i).addEventListener('input',run));
+
+const CASES=[['static','Standing still'],['turn','Turning on the spot'],['stall','Wheel stuck at full current'],['drop','Drop onto two wheels'],['bump','Hit a curb']];
+$('cases').innerHTML=CASES.map((c,i)=>`<button type="button" data-i="${i}">${c[1]}</button>`).join('');
+$('cases').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;caseI=+b.dataset.i;run()});
+
+const f0=(x)=>Math.round(x).toLocaleString('en');
+const f1=(x)=>x.toFixed(1);
+const sfTxt=x=>x>=10?'10+':x.toFixed(1);
+
+function params(){
+  const num=i=>{const v=parseFloat($(i).value);return isFinite(v)?v:0};
+  const vcap=P.pps/P.ppr*Math.PI*P.D/1000*3.6;
+  return {...P,grade:num('grade'),mu:num('mu'),crr:num('crr'),muLat:num('muLat'),ramp:Math.max(0.1,num('ramp')),vcap,T:5};
+}
+
+let last=null;
+function run(){
+  document.querySelectorAll('#surf button').forEach((b,i)=>b.setAttribute('aria-pressed',i===surfI&&+$('mu').value===SURF[i][1]&&+$('crr').value===SURF[i][2]));
+  document.querySelectorAll('#cases button').forEach((b,i)=>b.setAttribute('aria-pressed',i===caseI));
+  const p=params();
+  $('gradeV').textContent=p.grade+' % ('+f1(Math.atan(p.grade/100)*180/Math.PI)+'°)';
+  const d=drive(p), t=turn(p), L=loads(p,d,t);
+  // safe-weather loads use flat ground for the clamp cases
+  last={p,d,t,L};
+  drawChart();
+  // drive results
+  const climbG=Math.min(d.gradeCur,d.gradeGrip);
+  const R=[
+    ['Top speed',f1(d.vend)+' km/h',d.vend<p.vcap*0.9],
+    ['To 90 % speed',d.t90==null?'not reached':f1(d.t90)+' s',d.t90==null],
+    ['Peak per motor',f1(d.Ipk)+' A',d.Ipk>16],
+    ['Peak battery',f1(d.Ibpk)+' A',d.Ibpk>p.Ibat],
+    ['Wheel spin',d.spin?'yes, grip runs out':'no',d.spin],
+  ];
+  $('driveRes').innerHTML=R.map(([l,v,w])=>`<div class="${w?'warn':''}"><span class="note">${l}</span><b>${v}</b></div>`).join('');
+  const pct=x=>f0(Math.tan(x)*100)+' %';
+  $('climbNote').innerHTML=`On this ground it can climb about <b>${pct(d.gradeGrip)}</b> before the tyres slip; the motors alone could push up <b>${d.gradeCur>1.39?'more than 500 %':pct(d.gradeCur)}</b>, and all day without overheating about <b>${pct(d.gradeCont)}</b>. Grip is the limit, not the motors.`+(d.batOver>0?` <span style="color:var(--mag)">Battery current goes over the ${p.Ibat} A firmware limit for ${f1(d.batOver)} s at the start.</span>`:'');
+  // turn
+  const need=t.F, grip=t.grip, mx=Math.max(need,grip)*1.15;
+  $('turnBars').innerHTML=`<h3>Push per wheel</h3><p class="note" style="margin:4px 0 10px">Needed to spin the rover vs. what the tyre can grip</p>
+   <span class="note">needed</span><div class="bar ${need>grip?'over':''}"><i style="width:${need/mx*100}%"></i><em>${f0(need)} N</em></div>
+   <span class="note">grip available</span><div class="bar"><i style="width:${grip/mx*100}%;background:var(--soft)"></i><em>${f0(grip)} N</em></div>`;
+  $('turnRes').innerHTML=[['Uses of grip',f0(t.ratio*100)+' %',t.ratio>0.85],['Current per motor',f1(t.I)+' A',t.I>16],['Battery current',f1(t.Ib)+' A',t.Ib>p.Ibat],['Spin rate (ideal)',f0(t.yaw)+' °/s',false]].map(([l,v,w])=>`<div class="${w?'warn':''}"><span class="note">${l}</span><b>${v}</b></div>`).join('');
+  $('turnNote').textContent=t.ratio>1?'Needs more push than the tyres can grip: the rover will judder or refuse to turn on this ground. Turn on a small circle instead of on the spot.':t.ratio>0.85?'Close to the grip limit: expect juddering on this ground. A shorter wheelbase (350) helps.':`Turns cleanly. The longer the wheelbase compared with the track (now ${f1(p.L/p.Tr*10/10)} ratio), the harder this gets.`;
+  // clamp
+  const c=L.cases[caseI];
+  $('tFz').textContent=f0(c.Fz)+' N up';
+  $('tFy').textContent=c.Fy>0?f0(c.Fy)+' N sideways':'';
+  $('aFy').style.display=c.Fy>0?'':'none';
+  $('tFx').textContent=c.Fx>0?f0(c.Fx)+' N':'';$('tFx2').textContent=c.Fx>0?'along ⊗':'';
+  $('tR1').textContent='nose up '+f0(Math.hypot(c.R1v,c.R1h))+' N';
+  $('tR2').textContent='inner end down '+f0(c.R2v)+' N';
+  const notes={static:`Just the rover's weight, ${f0(c.Fz)} N per wheel. Most of the bolt load here is the clamping force from tightening (${f0(L.Fp)} N per bolt at ${p.torque} N·m).`,
+   turn:'Scrubbing sideways adds a twist through the tyre radius and a push along the travel direction.',
+   stall:`Motor at ${p.Ilim} A against a wall: ${f1(L.Tstall)} N·m tries to turn the axle in the clamp. The D-flat takes it.`,
+   drop:`${p.h} mm drop on ${p.k} N/mm tyres: each landing wheel peaks at ${f0(L.Fdrop)} N, about ${f0(L.Fdrop/(p.m*G/4))}× what it carries standing still.`,
+   bump:`Hitting a step lower than the frame at ${p.vhit} m/s: ${f0(L.Fbump)} N backwards on the wheel. Higher steps hit the frame first (wheels sit inside the frame ends). At top speed (${f1(p.vcap/3.6)} m/s) this would be ${f0(L.Fbump/p.vhit*p.vcap/3.6)} N.`};
+  $('caseNote').textContent=notes[c.id];
+  $('chk').tBodies[0].innerHTML=c.checks.map(k=>{const sf=k.cap/Math.max(k.load,1e-9);const cl=sf<1.2?'fail':sf<2?'tight':'';return `<tr class="${cl}"><td>${k.name}<div class="note">${k.why}</div></td><td>${k.fmt(k.load)}</td><td>${k.fmt(k.cap)}</td><td><div class="sf"><b>${sfTxt(sf)}</b><span><i style="width:${Math.min(sf,4)/4*100}%"></i></span></div></td></tr>`}).join('');
+  // headline figures
+  const minSF=cs=>Math.min(...cs.flatMap(c=>c.checks.map(k=>k.cap/Math.max(k.load,1e-9))));
+  const normal=minSF(L.cases.slice(0,3)), hard=minSF(L.cases.slice(3));
+  $('figs').innerHTML=[
+    [f1(p.vcap),'km/h top speed (firmware limit)',''],
+    [pct(d.gradeGrip),'steepest slope on '+(SURF[surfI][0].toLowerCase()),''],
+    [f1(d.hours)+' h','cruising on one charge',''],
+    [sfTxt(normal),'weakest safety factor in normal driving',normal<1.5?'bad':''],
+    [sfTxt(hard),`weakest in a ${p.h} mm drop or ${p.vhit} m/s curb hit`,hard<1.5?'bad':''],
+  ].map(([b,s,c])=>`<div class="fig ${c}"><b>${b}</b><span>${s}</span></div>`).join('');
+}
+
+function drawChart(){
+  const svg=$('chart'), W=svg.clientWidth||600, H=340, {p,d}=last;
+  const padL=40,padR=12,top1=10,h1=135,top2=180,h2=130;
+  const tx=t=>padL+t/p.T*(W-padL-padR);
+  const vmax=Math.max(p.vcap*1.15,...d.out.map(o=>o[4]))*1.05;
+  const imax=Math.max(30,p.Ibat*1.2,...d.out.map(o=>o[3]))*1.05;
+  const y1=v=>top1+h1-v/vmax*h1, y2=i=>top2+h2-i/imax*h2;
+  const path=(f,y)=>d.out.map((o,i)=>(i?'L':'M')+tx(o[0]).toFixed(1)+','+y(f(o)).toFixed(1)).join('');
+  let g='';
+  const grid=(y,max,top,h,unit,step)=>{for(let v=0;v<=max;v+=step){g+=`<line x1="${padL}" x2="${W-padR}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${padL-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--soft)">${v}</text>`}g+=`<text x="${padL}" y="${top-0+ (top<20?10:-6)}" font-size="12" fill="var(--soft)" dx="4">${unit}</text>`};
+  grid(y1,vmax,top1,h1,'km/h',vmax>40?10:5);
+  grid(y2,imax,top2,h2,'A',10);
+  for(let t=0;t<=p.T;t++)g+=`<text x="${tx(t)}" y="${H-2}" font-size="12" text-anchor="middle" fill="var(--soft)">${t}s</text>`;
+  g+=`<line x1="${padL}" x2="${W-padR}" y1="${y2(p.Ibat)}" y2="${y2(p.Ibat)}" stroke="var(--soft)" stroke-dasharray="5 4"/><text x="${W-padR-4}" y="${y2(p.Ibat)-5}" text-anchor="end" font-size="12" fill="var(--soft)">firmware battery limit ${p.Ibat} A</text>`;
+  g+=`<line x1="${padL}" x2="${W-padR}" y1="${y2(16)}" y2="${y2(16)}" stroke="var(--mag)" stroke-opacity=".5" stroke-dasharray="2 4"/><text x="${W-padR-4}" y="${y2(16)+15}" text-anchor="end" font-size="12" fill="var(--mag)">ZS-X11H rated 16 A</text>`;
+  g+=`<path d="${path(o=>o[4],y1)}" fill="none" stroke="var(--blue)" stroke-width="2" stroke-dasharray="6 4"/>`;
+  g+=`<path d="${path(o=>o[1],y1)}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+  g+=`<path d="${path(o=>o[3],y2)}" fill="none" stroke="var(--soft)" stroke-width="2.5"/>`;
+  g+=`<path d="${path(o=>o[2],y2)}" fill="none" stroke="var(--mag)" stroke-width="2.5"/>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=g;
+}
+const ro=new ResizeObserver(()=>last&&drawChart());ro.observe($('chart'));
+run();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
