@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rover layout in 3D</title>
+<meta name="claude:search" content="Interactive 3D model of a small four-wheel rover chassis: aluminium profile frame, hub-motor wheels, battery low in the middle, printed posts carrying a crosswise deck under the electronics box, with LiDAR at the front and a GPS mast at the rear. You rotate it, switch views, toggle future parts like a computer compartment and a cargo rack, and tap parts to see their names and sizes.">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f7,#070f26);--panel:light-dark(#fff,#0e1a3a);--ink:light-dark(#0b1f4b,#e6ebf7);--soft:light-dark(#55627f,#9aa7c4);--line:light-dark(#d5dbe8,#24325a);--mag:#e0115f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1{font:700 clamp(22px,3.2vw,32px)/1.1 "Red Hat Display",system-ui,sans-serif;margin:0}
+button,select{font:600 15px "Red Hat Text",sans-serif;min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:#0b1f4b;color:#fff;border-color:#0b1f4b}
+button:focus-visible,label:focus-within{outline:3px solid var(--mag);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:#0b1f4b;color:#fff;padding:16px 0 14px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(12px,3vw,28px)}
+header p{margin:6px 0 0;color:#c9d3ec;font-size:15px;max-width:72ch}
+</style>
+<header><div class="wrap"><h1>Rover layout: battery low, electronics box on a printed deck</h1><p>Drag to turn, pinch or scroll to zoom, tap a part for its name. Concept sizes; post and bar positions are placeholders until the frame is measured.</p></div></header>
+
+<style>
+.stage{position:relative;height:min(72vh,720px);min-height:420px;background:light-dark(#f7f9fc,#0a1532);border-bottom:1px solid var(--line)}
+#c{width:100%;height:100%;display:block;touch-action:none}
+.lab{position:absolute;left:0;top:0;font-size:13px;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--panel) 85%,transparent);border:1px solid var(--line);border-radius:5px;padding:2px 6px;pointer-events:none;white-space:nowrap;transform:translate(-50%,-120%)}
+.lab.later{color:var(--soft);font-style:italic}
+#pick{position:absolute;left:12px;bottom:12px;right:12px;max-width:520px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--mag);border-radius:6px;padding:10px 12px;font-size:15px;display:none}
+#pick b{display:block}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft)}
+</style>
+<div class="stage"><div id="loading">Loading 3D view…</div><canvas id="c" aria-label="3D model of the rover"></canvas><div id="labels"></div><div id="pick" role="status"></div></div>
+
+<style>
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 0}
+.ctrl .sep{width:1px;height:30px;background:var(--line);margin:0 4px}
+.tog{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);font-weight:600;font-size:15px;cursor:pointer}
+.tog input{width:20px;height:20px;accent-color:#e0115f}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;padding:4px 0 28px}
+.facts div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:15px}
+.facts b{font:700 17px "Red Hat Display",sans-serif;display:block;margin-bottom:2px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style>
+<div class="wrap">
+ <div class="ctrl" id="ctrl">
+  <button data-v="iso" aria-pressed="true">3/4 view</button><button data-v="front">Front</button><button data-v="side">Side</button><button data-v="top">Top</button>
+  <span class="sep"></span>
+  <label class="tog"><input type="checkbox" id="later" checked> Later parts</label>
+  <label class="tog"><input type="checkbox" id="xray"> See-through box</label>
+  <label class="tog">Frame <select id="len" aria-label="Frame overall length" style="min-height:36px;padding:4px 8px"><option value="550">550 mm</option><option value="590" selected>590 mm</option></select></label>
+ </div>
+ <div class="facts" id="facts"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const C={alu:0xb9c0cc,dark:0x2a2f38,tyre:0x1b1d22,hub:0x8d949f,petg:0xe0115f,box:0xdfe3ea,bat:0x22324f,rail:0x4a5568,carbon:0x30343b,lidar:0x3a6ee8,red:0xd8242f,yel:0xf2c200,later:0x7d8aa8};
+const canvas=$('c'),stage=canvas.parentElement;
+const R=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+const S=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,1,10,10000);cam.up.set(0,0,1);
+const ctl=new THREE.OrbitControls(cam,canvas);ctl.enableDamping=true;ctl.target.set(0,0,200);
+S.add(new THREE.HemisphereLight(0xffffff,0x8090a0,0.75));
+const sun=new THREE.DirectionalLight(0xffffff,0.75);sun.position.set(600,-500,1200);S.add(sun);
+const fill=new THREE.DirectionalLight(0xffffff,0.3);fill.position.set(-800,700,400);S.add(fill);
+const ground=new THREE.Mesh(new THREE.CircleGeometry(1100,64),new THREE.MeshLambertMaterial({color:0xcdd3de,transparent:true,opacity:.35}));S.add(ground);
+const grid=new THREE.GridHelper(2000,20,0xaab3c4,0xc6ccd8);grid.rotation.x=Math.PI/2;grid.position.z=0.5;grid.material.transparent=true;grid.material.opacity=.35;S.add(grid);
+
+let G=null, labels=[], pickables=[];
+const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:o.r??0.6,metalness:o.m??0.1,transparent:!!o.op,opacity:o.op??1,depthWrite:o.op?false:true});
+function add(mesh,info,group){(group||G).add(mesh);if(info){mesh.userData=info;pickables.push(mesh)}return mesh}
+function box(x0,x1,y0,y1,z0,z1,m,info,group){const g=new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0);const b=new THREE.Mesh(g,m);b.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);return add(b,info,group)}
+function cyl(r,len,axis,x,y,z,m,info,group,seg=40){const g=new THREE.CylinderGeometry(r,r,len,seg);const c=new THREE.Mesh(g,m);if(axis==='y'){}else if(axis==='z')c.rotation.x=Math.PI/2;else c.rotation.z=Math.PI/2;c.position.set(x,y,z);return add(c,info,group)}
+function label(text,pos,later){const el=document.createElement('div');el.className='lab'+(later?' later':'');el.textContent=text;$('labels').appendChild(el);labels.push({el,pos:new THREE.Vector3(...pos),later})}
+
+function build(L){
+  if(G){S.remove(G);G.traverse(o=>{o.geometry?.dispose()})}
+  G=new THREE.Group();S.add(G);pickables=[];labels=[];$('labels').innerHTML='';
+  const later=new THREE.Group();later.name='later';G.add(later);
+  const wb=L-200, ax=wb/2;                // axles 100 mm in from the frame ends
+  const rb=95, rt=135;                    // rail bottom / top above ground
+  const hl=L/2;
+  const alu=mat(C.alu,{m:.5,r:.4});
+  // side rails 2040 on edge
+  for(const s of[1,-1])box(-hl+20,hl-20,s*135,s*155,rb,rt,alu,{n:'Side rail 2040',d:`${L-40} mm long, on edge (40 tall)`});
+  // end pieces
+  for(const s of[1,-1])box(s*hl-20*(s>0),s*hl+20*(s<0)-0,-155,155,rb,rt,alu,{n:(s>0?'Front':'Rear')+' end piece 2040',d:'310 mm across'});
+  // axle cross members
+  for(const s of[1,-1])box(s*ax-10,s*ax+10,-135,135,rb,rt,alu,{n:'Axle cross member 2040',d:'270 mm, over the axle; battery rail and clamp neck bolts go into it'});
+  // wheels, clamps
+  const r=82;
+  for(const sx of[1,-1])for(const sy of[1,-1]){
+    const tag=(sx>0?'front ':'rear ')+(sy>0?'left':'right');
+    box(sx*ax-27,sx*ax+27,sy*80,sy*160,rb-30,rb,mat(C.petg,{r:.5}),{n:'Axle clamp v4, '+tag,d:'PETG, two halves, 6× M4×30 into inserts'});
+    cyl(8,70,'y',sx*ax,sy*150,r,mat(C.hub,{m:.7,r:.3}));
+    cyl(r,58,'y',sx*ax,sy*193,r,mat(C.tyre,{r:.9}),{n:'Hub motor wheel, '+tag,d:'350 W hoverboard motor, ZS-X11H controller'});
+    cyl(r-26,60,'y',sx*ax,sy*193,r,mat(C.hub,{m:.6,r:.35}));
+  }
+  // battery on its rail
+  const bz=rt+10;
+  box(-190,190,-35,35,rt,bz,mat(C.rail,{m:.4}),{n:'Hailong battery rail',d:'bolted across both axle cross members with M5×12'});
+  box(-185,185,-45,45,bz,bz+130,mat(C.bat,{r:.45}),{n:'Battery, Hailong G70 13S 17.5 Ah',d:'370 × 90 × 130 mm, about 4.5 kg, lowest point of the rover'});
+  label('Battery',[185,-45,bz+90]);
+  // deck: two 2020 bars crosswise on 4 printed posts
+  const deckZ=bz+130+10, barX=[-wb/2+48,wb/2-48].map(x=>Math.round(x));
+  const petg=mat(C.petg,{r:.55});
+  for(const x of barX){
+    box(x-10,x+10,-135,135,deckZ,deckZ+20,alu,{n:'Deck bar 2020 (reused strut)',d:'270 mm, lies crosswise; box screws slide in its top slot'});
+    for(const s of[1,-1]){
+      const info={n:'Printed post (PETG)',d:'L-foot: 2× M5 down into the rail top slot, 1× M5 sideways into the inner slot; pocket holds the bar end with 1× M5'};
+      box(x-12,x+12,s*134,s*155,rt,deckZ+20,petg,info);          // column on the rail
+      box(x-12,x+12,s*118,s*136,deckZ-12,deckZ+24,petg,info);    // pocket around bar end
+      box(x-12,x+12,s*130,s*135,rb+6,rt,petg,info);              // flange down the inner face
+      box(x-22,x+22,s*134,s*155,rt,rt+6,petg,info);              // foot
+    }
+  }
+  label('Printed posts',[barX[0],-150,deckZ-40]);
+  label('2020 deck bars',[barX[1],-100,deckZ+20]);
+  // electronics box
+  const ebz=deckZ+20, bx0=(barX[0]+barX[1])/2;
+  const ebox=box(bx0-190,bx0+190,-150,150,ebz,ebz+120,mat(C.box,{r:.7}),{n:'Electronics box EC410C9',d:'380 × 300 × 120, IP56; screwed to the two deck bars'});
+  ebox.name='ebox';
+  box(bx0-190,bx0+190,-150,150,ebz+117,ebz+121,mat(0xc9ced8,{r:.6}));
+  label('Electronics box',[bx0,0,ebz+125]);
+  // inside the box (seen in x-ray)
+  const inner=new THREE.Group();inner.name='inner';G.add(inner);
+  const ins=[[-180,-128,-120,-55,'ZS-X11H'],[-180,-128,-10,55,'ZS-X11H'],[128,180,-120,-55,'ZS-X11H'],[128,180,-10,55,'ZS-X11H']];
+  for(const[a,b,c,d]of ins)box(bx0+a,bx0+b,c,d,ebz+4,ebz+39,mat(0x2c6e49),{n:'Motor controller ZS-X11H',d:'one per wheel, at the short ends of the box'},inner);
+  box(bx0-118,bx0+12,-118,-33,ebz+4,ebz+24,mat(0x1f5fbf),{n:'PDB-1',d:'power board'},inner);
+  box(bx0+18,bx0+118,-118,-8,ebz+4,ebz+24,mat(0x1f5fbf),{n:'RCB-1 + ESP32-S3-ETH',d:'main controller'},inner);
+  box(bx0-28,bx0+102,50,128,ebz+4,ebz+24,mat(0x1f5fbf),{n:'BDB-1',d:'battery / contactor board'},inner);
+  box(bx0-118,bx0-43,55,115,ebz+4,ebz+109,mat(0x333333),{n:'SW80 contactor',d:'105 tall: may need to lie down, depends on lid height'},inner);
+  box(bx0-118,bx0-41,-25,45,ebz+4,ebz+49,mat(0x777777),{n:'48 → 12 V converter',d:'77 × 70 × 45'},inner);
+  inner.visible=false;
+  // front: LiDAR + camera on the end piece
+  const fx=hl-10;
+  box(fx-40,fx+20,-50,50,rt,rt+8,petg,{n:'LiDAR plate (printed)',d:'on the front end piece'});
+  cyl(38,40,'z',fx-10,0,rt+8+20,mat(C.lidar,{r:.4,m:.2}),{n:'LiDAR',d:'model still to confirm; scan plane must stay clear'});
+  box(fx+8,fx+30,-20,20,rt+52,rt+75,mat(C.dark),{n:'Camera',d:'facing forward'});
+  label('LiDAR',[fx-10,0,rt+70]);
+  // rear: mast, GPS, E-stop, charge port
+  const mx=-hl+10;
+  cyl(5,330,'z',mx,60,rt+165,mat(C.carbon,{r:.3,m:.3}),{n:'GPS / compass mast',d:'10 mm carbon tube, about 30 cm; compass 15–20 cm from steel and motors'});
+  cyl(30,14,'z',mx,60,rt+337,mat(0xf0f0f0),{n:'GPS + compass',d:'on top of the mast'});
+  label('GPS mast',[mx,60,rt+350]);
+  cyl(20,18,'z',mx,-70,rt+18,mat(C.yel),{n:'E-stop',d:'rear, easy to hit'});
+  cyl(16,16,'z',mx,-70,rt+40,mat(C.red),{n:'E-stop',d:'rear, easy to hit'});
+  cyl(9,22,'x',mx-12,-20,rt-20,mat(0x444444),{n:'Charge port',d:'rear end piece'});
+  // later: computer compartment beside the battery, cargo rack over the box
+  const lm=mat(C.later,{op:.35,r:.8});
+  box(-120,60,-124,-52,bz+10,bz+95,lm,{n:'Later: computer compartment',d:'small IP54 box beside the battery for a Pi 5 or the NUC on edge; own fuse and converter'},later);
+  label('Later: Pi / NUC',[-30,-124,bz+60],true);
+  const rx=[bx0-215,bx0+215];
+  for(const x of rx)for(const s of[1,-1])box(x-10,x+10,s*135,s*155,rt,ebz+150,lm,{n:'Later: cargo rack leg',d:'2020 upright on the rail top, clear of the box'},later);
+  for(const s of[1,-1])box(rx[0]-10,rx[1]+10,s*135,s*155,ebz+150,ebz+170,lm,{n:'Later: cargo rack',d:'light loads only (about 5 kg); lifts off to open the lid'},later);
+  for(const x of[rx[0],bx0-70,bx0+70,rx[1]])box(x-10,x+10,-135,135,ebz+150,ebz+170,lm,{n:'Later: cargo rack',d:'light loads only (about 5 kg); lifts off to open the lid'},later);
+  label('Later: cargo rack',[bx0,0,ebz+180],true);
+  later.visible=$('later').checked;
+  setXray();
+  // facts
+  const between=wb-20;
+  const fit=between>=370+1?`fits between them (${between} mm gap) — its rail needs another support`:`rests on both (gap ${between} mm < 370)`;
+  $('facts').innerHTML=[
+   ['Wheelbase',`${wb} mm (axles 100 mm in from the ends)`],
+   ['Battery',`370 long; cross members ${wb} apart, so the battery ${fit}`],
+   ['Box height',`deck top about ${ebz} mm, box top about ${ebz+120} mm above ground`],
+   ['Deck',`2 × 2020 bars at ${barX[0]} and ${barX[1]} mm from the centre, on 4 printed posts between the axles`],
+   ['Colour key',`<span class="sw" style="background:#e0115f"></span>printed PETG <span class="sw" style="background:#b9c0cc;margin-left:8px"></span>aluminium <span class="sw" style="background:#7d8aa8;opacity:.6;margin-left:8px"></span>later`],
+  ].map(([b,t])=>`<div><b>${b}</b>${t}</div>`).join('');
+}
+function setXray(){const e=G.getObjectByName('ebox'),x=$('xray').checked;e.material.transparent=x;e.material.opacity=x?.18:1;e.material.depthWrite=!x;G.getObjectByName('inner').visible=x}
+
+const V={iso:[1150,-1050,800],front:[1700,0,260],side:[0,-1800,280],top:[1,-1,2100]};
+function view(v){const p=V[v];cam.position.set(...p);ctl.target.set(0,0,v==='top'?150:200);ctl.update();document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
+$('ctrl').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)view(b.dataset.v)});
+$('later').addEventListener('change',()=>{G.getObjectByName('later').visible=$('later').checked});
+$('xray').addEventListener('change',setXray);
+$('len').addEventListener('change',()=>build(+$('len').value));
+
+// picking
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2();let down=null,hi=null;
+canvas.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+canvas.addEventListener('pointerup',e=>{
+  if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
+  const r=canvas.getBoundingClientRect();mp.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(mp,cam);
+  const vis=pickables.filter(m=>{let o=m;while(o){if(!o.visible)return false;o=o.parent}return true});
+  const h=ray.intersectObjects(vis,false)[0];
+  if(hi){hi.material.emissive?.setHex(0);hi=null}
+  const p=$('pick');
+  if(h){hi=h.object;hi.material=hi.material.clone();hi.material.emissive.setHex(0x551030);const u=hi.userData;p.innerHTML='';const b=document.createElement('b');b.textContent=u.n;p.append(b,document.createTextNode(u.d||''));p.style.display='block'}else p.style.display='none';
+});
+
+function size(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<600?44:32;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(stage);
+const v3=new THREE.Vector3();
+function loop(){
+  ctl.update();R.render(S,cam);
+  const w=stage.clientWidth,h=stage.clientHeight,lat=$('later').checked;
+  for(const l of labels){v3.copy(l.pos).project(cam);const show=v3.z<1&&(!l.later||lat);l.el.style.display=show?'':'none';if(show)l.el.style.left=0,l.el.style.transform=`translate(${(v3.x+1)/2*w}px,${(1-v3.y)/2*h}px) translate(-50%,-120%)`}
+  requestAnimationFrame(loop);
+}
+build(590);view('iso');size();$('loading').remove();loop();
+}
+</script>
+</body>
+</html>
