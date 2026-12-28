@@ -291,7 +291,7 @@ function loads(p,dr,tu){
 }
 
 
-const DEF={m:27,D:180,Kv:16,R:0.55,I0:0.8,Ilim:20,Icont:8,V:48.1,Rb:0.12,J:0.006,Ibat:24,Ah:17.5,Iaux:1.2,pps:600,ppr:90,turnCap:0.5,L:370,Tr:420,a:35,k:150,h:50,vhit:1.0,torque:0.7};
+const DEF={m:27,D:200,Kv:16,R:0.55,I0:0.8,Ilim:20,Icont:8,V:48.1,Rb:0.12,J:0.006,Ibat:24,Ah:17.5,Iaux:1.2,pps:600,ppr:90,turnCap:0.5,L:370,Tr:420,a:35,k:150,h:50,vhit:1.0,torque:0.7};
 const FIELDS=[
  ['Rover',[['m','Mass','kg','with box and battery'],['L','Wheelbase','mm','axle to axle, 350 or 390'],['Tr','Track','mm','tyre centre to tyre centre'],['D','Wheel diameter','mm','']]],
  ['Motors and controllers',[['Kv','Speed constant Kv','rpm/V','typical hoverboard 15–17'],['R','Winding resistance','Ω','between two phase wires'],['I0','No-load current','A','per motor'],['Ilim','Controller current limit','A','ZS-X11H peak 20'],['Icont','Motor current all day','A','before it gets hot'],['J','Rotor inertia','kg·m²','each hub']]],
@@ -301,7 +301,7 @@ const FIELDS=[
 const SURF=[['Concrete',0.8,0.02,0.7],['Indoor tiles',0.6,0.015,0.5],['Short grass',0.5,0.08,0.45],['Gravel',0.55,0.1,0.5],['Wet asphalt',0.5,0.025,0.45]];
 const $=i=>document.getElementById(i);
 let P={...DEF};
-try{const s=JSON.parse(localStorage.getItem('rover-sim')||'null');if(s)Object.assign(P,s)}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('rover-sim')||'null');if(s){if(s.D===180)s.D=200;Object.assign(P,s)}}catch(e){}
 let surfI=0, caseI=3;
 
 // ---- inputs
